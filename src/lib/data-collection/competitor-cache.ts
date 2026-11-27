@@ -74,7 +74,7 @@ function stampCachedRecords(
 export async function readCompetitorCache(
   supabase: SupabaseLike | null,
   input: CompetitorQueryInput,
-  options?: { allowStale?: boolean }
+  options?: { allowStale?: boolean; onWarning?: (message: string) => void }
 ): Promise<CompetitorCacheHit | null> {
   if (!supabase) return null;
   const cacheKey = buildCompetitorCacheKey(input);
@@ -90,7 +90,11 @@ export async function readCompetitorCache(
       .gt('expires_at', minExpiresAt)
       .maybeSingle();
 
-    if (error || !data) return null;
+    if (error) {
+      options?.onWarning?.(`Competitor cache read failed: ${error.message}`);
+      return null;
+    }
+    if (!data) return null;
 
     const payload = Array.isArray(data.payload) ? (data.payload as CompetitorRecord[]) : [];
     // Do not treat empty successful caches as fabricated positive results —
@@ -104,7 +108,10 @@ export async function readCompetitorCache(
       cache_retrieved_at: nowIso,
       from_cache: true,
     };
-  } catch {
+  } catch (err) {
+    options?.onWarning?.(
+      `Competitor cache read unavailable: ${err instanceof Error ? err.message : String(err)}`
+    );
     return null;
   }
 }
@@ -117,7 +124,8 @@ export async function writeCompetitorCache(
   supabase: SupabaseLike | null,
   input: CompetitorQueryInput,
   records: CompetitorRecord[],
-  retrievedAt: string
+  retrievedAt: string,
+  options?: { onWarning?: (message: string) => void }
 ): Promise<void> {
   if (!supabase) return;
   // Never cache synthetic demo results into the shared live cache.
@@ -127,7 +135,7 @@ export async function writeCompetitorCache(
   const expiresAt = new Date(Date.parse(retrievedAt) + COMPETITOR_CACHE_TTL_MS).toISOString();
 
   try {
-    await supabase.from('competitor_query_cache').upsert(
+    const { error } = await supabase.from('competitor_query_cache').upsert(
       {
         cache_key: cacheKey,
         category: input.category,
@@ -145,8 +153,13 @@ export async function writeCompetitorCache(
       },
       { onConflict: 'cache_key' }
     );
-  } catch {
-    // Cache write failure must not fail the live collection path.
+    if (error) options?.onWarning?.(`Competitor cache write failed: ${error.message}`);
+  } catch (err) {
+    // Cache write failure must not fail the live collection path, but callers
+    // should surface it as telemetry rather than silently hiding an outage.
+    options?.onWarning?.(
+      `Competitor cache write unavailable: ${err instanceof Error ? err.message : String(err)}`
+    );
   }
 }
 
@@ -159,11 +172,12 @@ export async function writeCompetitorCache(
 export async function getCompetitorsWithCache(
   supabase: SupabaseLike | null,
   input: CompetitorQueryInput,
-  fetchLive: (input: CompetitorQueryInput) => Promise<CompetitorRecord[]>
+  fetchLive: (input: CompetitorQueryInput) => Promise<CompetitorRecord[]>,
+  onWarning?: (message: string) => void
 ): Promise<CompetitorCacheHit> {
   const cacheKey = buildCompetitorCacheKey(input);
 
-  const cached = await readCompetitorCache(supabase, input);
+  const cached = await readCompetitorCache(supabase, input, { onWarning });
   if (cached) return cached;
 
   const existing = inflight.get(cacheKey);
@@ -171,7 +185,7 @@ export async function getCompetitorsWithCache(
 
   const promise = (async (): Promise<CompetitorCacheHit> => {
     // Re-check after acquiring the lock in case another worker filled the cache.
-    const again = await readCompetitorCache(supabase, input);
+    const again = await readCompetitorCache(supabase, input, { onWarning });
     if (again) return again;
 
     try {
@@ -184,7 +198,7 @@ export async function getCompetitorsWithCache(
         attribution: r.attribution || OVERPASS_ATTRIBUTION,
       }));
 
-      await writeCompetitorCache(supabase, input, stamped, retrievedAt);
+      await writeCompetitorCache(supabase, input, stamped, retrievedAt, { onWarning });
 
       return {
         records: stamped,
@@ -196,7 +210,7 @@ export async function getCompetitorsWithCache(
     } catch (liveError) {
       // A previous real observation is preferable to inventing data, but it
       // must be labelled stale and never presented as a live result.
-      const stale = await readCompetitorCache(supabase, input, { allowStale: true });
+      const stale = await readCompetitorCache(supabase, input, { allowStale: true, onWarning });
       if (stale) return stale;
       throw liveError;
     }

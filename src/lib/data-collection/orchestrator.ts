@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getProviderBundle, DemoCompetitorProvider } from '@/lib/providers';
@@ -14,9 +15,17 @@ import {
 import { PAKISTAN_COUNTRY_CODE } from '@/lib/geo/pakistan-geography';
 import { getCompetitorsWithCache } from '@/lib/data-collection/competitor-cache';
 import { OVERPASS_ATTRIBUTION, clampRadiusKm } from '@/lib/providers/competitors/overpass';
+import { getExchangeRateInfo } from '@/lib/currency/exchange-rate';
+import {
+  CollectionSupabase,
+  acquireCollectionRun,
+  assertCollectionEligible,
+  freshnessFromProvenance,
+} from '@/lib/data-collection/collection-helpers';
 
-const STUCK_RUNNING_MS = 5 * 60 * 1000;
-const ACTIVE_RUN_GUARD_MS = 40 * 1000;
+export { CollectionInputError } from '@/lib/data-collection/collection-helpers';
+
+const PROVIDER_TIMEOUT_MS = 150 * 1000;
 
 export interface OrchestrationResult {
   success: boolean;
@@ -34,6 +43,18 @@ export interface OrchestrationResult {
 
 function asStatusDetail(partial: ProviderStatusDetail): ProviderStatusDetail {
   return partial;
+}
+
+/** A slow provider must not keep a collection run alive beyond its lease. */
+function withTimeout<T>(label: string, work: Promise<T>, timeoutMs = PROVIDER_TIMEOUT_MS): Promise<T> {
+  let timer: ReturnType<typeof setTimeout>;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${timeoutMs}ms`)),
+      timeoutMs
+    );
+  });
+  return Promise.race([work, deadline]).finally(() => clearTimeout(timer));
 }
 
 export async function runDataCollection(
@@ -58,143 +79,42 @@ export async function runDataCollection(
     throw new Error('Access denied: You do not own this project');
   }
 
-  // 2. Concurrency / idempotency: reclaim stuck runs and atomically claim one run.
-  const { data: existingRuns } = await supabase
-    .from('project_collection_runs')
-    .select('*')
-    .eq('project_id', projectId)
-    .in('status', ['running', 'pending'])
-    .order('started_at', { ascending: false })
-    .limit(5);
+  assertCollectionEligible(project);
 
-  const now = Date.now();
-  let runId: string | undefined;
-
-  if (existingRuns && existingRuns.length > 0) {
-    for (const activeRun of existingRuns) {
-      const startedAt = new Date(activeRun.started_at || activeRun.created_at).getTime();
-      const age = now - startedAt;
-
-      if (activeRun.status === 'running' && age < ACTIVE_RUN_GUARD_MS) {
-        return {
-          success: false,
-          run_id: activeRun.id,
-          status: 'running',
-          providers_status: activeRun.providers_status || {},
-          summary: {
-            competitor_count: 0,
-            market_metric_count: 0,
-            has_trend_data: false,
-            cost_estimate_count: 0,
-          },
-          error: 'A data collection run is already in progress. Retry after it completes.',
-        };
-      }
-
-      if (activeRun.status === 'running' && age >= STUCK_RUNNING_MS) {
-        await supabase
-          .from('project_collection_runs')
-          .update({
-            status: 'failed',
-            completed_at: new Date().toISOString(),
-            providers_status: {
-              ...(activeRun.providers_status || {}),
-              _system: {
-                status: 'failed',
-                provider: 'orchestrator',
-                provenance: 'manual_estimate',
-                item_count: 0,
-                error: 'Collection run marked failed after exceeding the stuck-running timeout.',
-              },
-            },
-          })
-          .eq('id', activeRun.id)
-          .eq('status', 'running');
-        continue;
-      }
-
-      // Conditional claim: only one caller can transition a given run to running.
-      if (activeRun.status === 'pending' || activeRun.status === 'running') {
-        const { data: claimed } = await supabase
-          .from('project_collection_runs')
-          .update({
-            status: 'running',
-            started_at: new Date().toISOString(),
-            providers_status: {},
-          })
-          .eq('id', activeRun.id)
-          .eq('status', activeRun.status)
-          .select('id')
-          .maybeSingle();
-
-        if (claimed?.id) {
-          runId = claimed.id;
-          break;
-        }
-      }
-    }
-  }
-
-  if (!runId) {
-    const { data: run, error: runError } = await supabase
+  // 2. Concurrency / idempotency: claim one run atomically. A live run is never
+  //    stolen; only a pending or verified stuck run may be acquired.
+  const acquired = await acquireCollectionRun(
+    supabase as unknown as CollectionSupabase,
+    projectId,
+    randomUUID()
+  );
+  if (acquired.conflict) {
+    const { data: activeRun } = await supabase
       .from('project_collection_runs')
-      .insert({
-        project_id: projectId,
-        status: 'running',
-        providers_status: {},
-        started_at: new Date().toISOString(),
-      })
-      .select('id')
+      .select('id, providers_status')
+      .eq('project_id', projectId)
+      .in('status', ['pending', 'running'])
+      .order('started_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
-
-    if (runError || !run) {
-      // The unique partial index can reject a racing insert. Claim the winner
-      // instead of reporting a false failure.
-      const { data: winner } = await supabase
-        .from('project_collection_runs')
-        .select('id')
-        .eq('project_id', projectId)
-        .in('status', ['pending', 'running'])
-        .order('started_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (!winner) {
-        throw new Error(`Failed to initialize collection run: ${runError?.message || 'unknown error'}`);
-      }
-
-      const { data: claimed } = await supabase
-        .from('project_collection_runs')
-        .update({ status: 'running', started_at: new Date().toISOString(), providers_status: {} })
-        .eq('id', winner.id)
-        .eq('status', 'pending')
-        .select('id')
-        .maybeSingle();
-
-      if (!claimed?.id) {
-        return {
-          success: false,
-          run_id: winner.id,
-          status: 'running',
-          providers_status: {},
-          summary: {
-            competitor_count: 0,
-            market_metric_count: 0,
-            has_trend_data: false,
-            cost_estimate_count: 0,
-          },
-          error: 'A data collection run is already in progress. Retry after it completes.',
-        };
-      }
-      runId = claimed.id;
-    } else {
-      runId = run.id;
-    }
+    return {
+      success: false,
+      run_id: activeRun?.id || '',
+      status: 'running',
+      providers_status: activeRun?.providers_status || {},
+      summary: {
+        competitor_count: 0,
+        market_metric_count: 0,
+        has_trend_data: false,
+        cost_estimate_count: 0,
+      },
+      error: 'A data collection run is already in progress. Retry after it completes.',
+    };
   }
-
-  if (!runId) {
-    throw new Error('Failed to acquire a collection run');
+  if (!acquired.runId) {
+    throw new Error(acquired.error || 'Failed to acquire a collection run');
   }
+  const runId = acquired.runId;
 
   const providers = getProviderBundle(options?.forceDemo);
 
@@ -213,17 +133,21 @@ export async function runDataCollection(
   let costEstimates: CostEstimateRecord[] = [];
 
   // Shared competitor cache writes use the admin client when available;
-  // cache outages must not break live collection.
+  // cache outages must not break live collection, but are surfaced in telemetry.
   let cacheClient: ReturnType<typeof createAdminClient> | null = null;
+  let cacheWarning: string | undefined;
   try {
     cacheClient = createAdminClient();
-  } catch {
+  } catch (err) {
     cacheClient = null;
+    cacheWarning = `Competitor cache unavailable: ${err instanceof Error ? err.message : String(err)}`;
   }
+
+  const cacheWarnings: string[] = cacheWarning ? [cacheWarning] : [];
 
   const [compResult, regionalResult, trendResult, costResult] = await Promise.allSettled([
     // A. Competitors
-    (async () => {
+    withTimeout('Competitor provider', (async () => {
       const start = Date.now();
       if (!hasCoordinates) {
         return {
@@ -249,7 +173,9 @@ export async function runDataCollection(
         city: project.city || undefined,
       };
 
-      if (options?.forceDemo) {
+      // FORCE_DEMO_DATA selects the demo bundle inside getProviderBundle, so
+      // check the selected provider, not only the explicit request option.
+      if (options?.forceDemo || providers.competitorProvider.provenance === 'synthetic_demo') {
         const demoComp = new DemoCompetitorProvider();
         const demoRecords = await demoComp.getCompetitors(queryInput);
         return {
@@ -259,7 +185,7 @@ export async function runDataCollection(
           freshness: 'synthetic_demo' as DataFreshness,
           latency: Date.now() - start,
           unavailable: false,
-          warning: 'Explicit demo mode enabled. Results are synthetic_demo.',
+          warning: 'Demo mode enabled. Results are synthetic_demo, not live observations.',
           attribution: undefined as string | undefined,
           requested_geo_scope: `${lat.toFixed(4)},${lng.toFixed(4)} r=${radiusKm}km`,
           actual_geo_scope: `${lat.toFixed(4)},${lng.toFixed(4)}`,
@@ -272,16 +198,23 @@ export async function runDataCollection(
         const hit = await getCompetitorsWithCache(
           cacheClient as never,
           queryInput,
-          (input) => providers.competitorProvider.getCompetitors(input)
+          (input) => providers.competitorProvider.getCompetitors(input),
+          (message) => cacheWarnings.push(message)
         );
         return {
-          records: hit.records,
+          records: hit.records.map((record) => ({
+            ...record,
+            freshness: freshnessFromProvenance(record.provenance, hit.freshness, record.freshness),
+          })),
           provider: providers.competitorProvider.name,
           provenance: providers.competitorProvider.provenance,
-          freshness: hit.freshness,
+          freshness: freshnessFromProvenance(
+            providers.competitorProvider.provenance,
+            hit.freshness
+          ),
           latency: Date.now() - start,
           unavailable: false,
-          warning: undefined as string | undefined,
+          warning: cacheWarnings.length > 0 ? cacheWarnings.join(' ') : undefined,
           attribution: OVERPASS_ATTRIBUTION,
           requested_geo_scope: `${lat.toFixed(4)},${lng.toFixed(4)} r=${radiusKm}km`,
           actual_geo_scope: `${lat.toFixed(4)},${lng.toFixed(4)}`,
@@ -298,7 +231,9 @@ export async function runDataCollection(
           latency: Date.now() - start,
           unavailable: false,
           failed: true,
-          warning: err instanceof Error ? err.message : String(err),
+          warning: [err instanceof Error ? err.message : String(err), ...cacheWarnings]
+            .filter(Boolean)
+            .join(' '),
           attribution: OVERPASS_ATTRIBUTION,
           requested_geo_scope: `${lat.toFixed(4)},${lng.toFixed(4)} r=${radiusKm}km`,
           actual_geo_scope: 'none',
@@ -306,32 +241,38 @@ export async function runDataCollection(
           cache_retrieved_at: undefined as string | undefined,
         };
       }
-    })(),
+    })()),
 
     // B. Regional demographics
-    (async () => {
+    withTimeout('Regional stats provider', (async () => {
       const start = Date.now();
       const records = await providers.regionalStatsProvider.getRegionalStats({
         city: project.city || project.district || 'Pakistan',
         region: regionName || undefined,
         country: project.country || 'Pakistan',
       });
+      const fallbackFreshness: DataFreshness =
+        providers.regionalStatsProvider.provenance === 'manual_estimate'
+          ? 'manual_estimate'
+          : 'verified_benchmark';
       return {
         records,
         provider: providers.regionalStatsProvider.name,
         provenance: providers.regionalStatsProvider.provenance,
-        freshness: providers.regionalStatsProvider.provenance === 'manual_estimate'
-          ? ('manual_estimate' as DataFreshness)
-          : ('verified_benchmark' as DataFreshness),
+        freshness: freshnessFromProvenance(
+          providers.regionalStatsProvider.provenance,
+          fallbackFreshness,
+          records[0]?.freshness
+        ),
         latency: Date.now() - start,
         requested_geo_scope: regionName || project.city || 'Pakistan',
         actual_geo_scope: records[0]?.geography || regionName || 'Pakistan',
         retrieved_at: new Date().toISOString(),
       };
-    })(),
+    })()),
 
     // C. Demand trends
-    (async () => {
+    withTimeout('Demand trend provider', (async () => {
       const start = Date.now();
       const record = await providers.demandTrendProvider.getDemandTrends({
         category: project.category,
@@ -348,11 +289,14 @@ export async function runDataCollection(
         retrieved_at: record.retrieved_at,
         cache_retrieved_at: record.cache_retrieved_at,
       };
-    })(),
+    })()),
 
     // D. Cost estimates (rent_cache read only)
-    (async () => {
+    withTimeout('Cost estimate provider', (async () => {
       const start = Date.now();
+      const benchmarkFx = getExchangeRateInfo();
+      const storedRate = Number(project.exchange_rate);
+      const exchangeRate = Number.isFinite(storedRate) && storedRate > 0 ? storedRate : benchmarkFx.rate;
       const records = await providers.costEstimateProvider.getCostEstimates({
         category: project.category,
         city: project.city || '',
@@ -364,20 +308,34 @@ export async function runDataCollection(
         footprint: project.storefront_footprint || 'boutique',
         budgetAmount: Number(project.budget_amount) || 15000,
         budgetCurrency: project.budget_currency || 'PKR',
+        exchangeRate,
+        exchangeRateSource:
+          exchangeRate === benchmarkFx.rate
+            ? benchmarkFx.source
+            : project.exchange_rate_source || 'project_record',
+        exchangeRateTimestamp:
+          exchangeRate === benchmarkFx.rate
+            ? benchmarkFx.timestamp
+            : project.exchange_rate_timestamp || benchmarkFx.timestamp,
       });
+      const rentRow = records.find((r) => r.cost_type === 'rent_monthly');
       return {
         records,
         provider: providers.costEstimateProvider.name,
         provenance: providers.costEstimateProvider.provenance,
-        freshness: 'manual_estimate' as DataFreshness,
+        freshness: freshnessFromProvenance(
+          providers.costEstimateProvider.provenance,
+          'manual_estimate',
+          rentRow?.freshness
+        ),
         latency: Date.now() - start,
         requested_geo_scope: `${project.city || ''}|${project.district || ''}|${regionName || ''}`,
-        actual_geo_scope: records.find((r) => r.cost_type === 'rent_monthly')?.assumptions?.includes('Source geography')
+        actual_geo_scope: rentRow?.assumptions?.includes('Source geography')
           ? 'rent_cache'
           : 'estimate_model',
         retrieved_at: new Date().toISOString(),
       };
-    })(),
+    })()),
   ]);
 
   // Process Competitor Result — preserve successful data independently
@@ -463,7 +421,7 @@ export async function runDataCollection(
       ...m,
       project_id: projectId,
       run_id: runId,
-      freshness: regionalResult.value.freshness,
+      freshness: freshnessFromProvenance(m.provenance, regionalResult.value.freshness, m.freshness),
     }));
     providersStatus.regional_stats = asStatusDetail({
       status: 'completed',
@@ -534,10 +492,20 @@ export async function runDataCollection(
       project_id: projectId,
       run_id: runId,
     }));
+    costEstimates = costEstimates.map((record) => ({
+      ...record,
+      freshness: freshnessFromProvenance(
+        record.provenance,
+        record.freshness || costResult.value.freshness,
+        record.freshness
+      ),
+    }));
     const rentRow = costEstimates.find((e) => e.cost_type === 'rent_monthly');
     const rentUnavailable = rentRow?.freshness === 'unavailable';
+    const rentNote = rentRow?.assumptions || '';
+    const rentBackendError = /rent cache (?:query )?unavailable|rent cache query failed/i.test(rentNote);
     providersStatus.costs = asStatusDetail({
-      status: rentUnavailable ? 'partial' : 'completed',
+      status: rentBackendError ? 'failed' : rentUnavailable ? 'partial' : 'completed',
       provider: costResult.value.provider,
       provenance: costResult.value.provenance,
       freshness: rentRow?.freshness || costResult.value.freshness,
@@ -546,7 +514,8 @@ export async function runDataCollection(
       requested_geo_scope: costResult.value.requested_geo_scope,
       actual_geo_scope: costResult.value.actual_geo_scope,
       retrieved_at: costResult.value.retrieved_at,
-      warning: rentUnavailable ? rentRow?.assumptions : undefined,
+      error: rentBackendError ? rentNote : undefined,
+      warning: rentUnavailable && !rentBackendError ? rentNote : undefined,
     });
   } else {
     providersStatus.costs = asStatusDetail({
@@ -579,6 +548,25 @@ export async function runDataCollection(
     await replaceRunRows('project_demand_trends', demandTrend ? [demandTrend] : []);
     await replaceRunRows('project_cost_estimates', costEstimates);
 
+    // Consumers read by project_id, so a completed rerun must retire rows from
+    // earlier runs. This happens only after the new snapshot inserted cleanly.
+    for (const table of [
+      'project_competitors',
+      'project_market_observations',
+      'project_demand_trends',
+      'project_cost_estimates',
+    ]) {
+      const { error: cleanupError } = await supabase
+        .from(table)
+        .delete()
+        .eq('project_id', projectId)
+        // Legacy rows may have no run_id; `neq` alone does not match NULL.
+        .or(`run_id.is.null,run_id.neq.${runId}`);
+      if (cleanupError) {
+        throw new Error(`${table} previous-run cleanup failed: ${cleanupError.message}`);
+      }
+    }
+
     if (project.report_id) {
       const qualityScore =
         (competitors.length > 0 ? 0.35 : 0) +
@@ -588,17 +576,20 @@ export async function runDataCollection(
           ? 0.15
           : 0);
 
-      const { error: reportError } = await supabase
-        .from('feasibility_reports')
-        .update({
-          competitors: competitors.slice(0, 30),
-          trend_series: demandTrend ? demandTrend.trend_series : [],
-          data_quality: Math.round(qualityScore * 100) / 100,
-        })
-        .eq('id', project.report_id);
+      // A fully empty partial run must not erase the last non-empty snapshot.
+      if (qualityScore > 0) {
+        const { error: reportError } = await supabase
+          .from('feasibility_reports')
+          .update({
+            competitors: competitors.slice(0, 30),
+            trend_series: demandTrend ? demandTrend.trend_series : [],
+            data_quality: Math.round(qualityScore * 100) / 100,
+          })
+          .eq('id', project.report_id);
 
-      if (reportError) {
-        persistenceErrors.push(`feasibility_reports update failed: ${reportError.message}`);
+        if (reportError) {
+          persistenceErrors.push(`feasibility_reports update failed: ${reportError.message}`);
+        }
       }
     }
   } catch (persistErr) {
@@ -615,32 +606,35 @@ export async function runDataCollection(
   if (persistenceErrors.length > 0) {
     const error = `Failed to persist Module 3 records: ${persistenceErrors.join('; ')}`;
     console.error(error);
-    await supabase
+    const systemStatus = {
+      ...providersStatus,
+      _system: {
+        status: 'failed' as const,
+        provider: 'orchestrator',
+        provenance: 'manual_estimate' as const,
+        item_count: 0,
+        error,
+      },
+    };
+    const { data: failedRun } = await supabase
       .from('project_collection_runs')
       .update({
         status: 'failed',
-        providers_status: {
-          ...providersStatus,
-          _system: {
-            status: 'failed',
-            provider: 'orchestrator',
-            provenance: 'manual_estimate',
-            item_count: 0,
-            error,
-          },
-        },
+        providers_status: systemStatus,
         completed_at: new Date().toISOString(),
       })
       .eq('id', runId)
-      .eq('status', 'running');
+      .eq('status', 'running')
+      .select('id')
+      .maybeSingle();
 
     return {
       success: false,
       run_id: runId,
       status: 'failed',
-      providers_status: providersStatus,
+      providers_status: systemStatus,
       summary,
-      error,
+      error: failedRun?.id ? error : `${error} (run finalization conflict)`,
     };
   }
 
@@ -658,7 +652,7 @@ export async function runDataCollection(
   const runOutcome: 'completed' | 'partial' | 'failed' =
     completedCount === 4 ? 'completed' : usableCount > 0 ? 'partial' : 'failed';
 
-  const { error: finalizeError } = await supabase
+  const { data: finalized, error: finalizeError } = await supabase
     .from('project_collection_runs')
     .update({
       status: runOutcome,
@@ -666,10 +660,14 @@ export async function runDataCollection(
       completed_at: new Date().toISOString(),
     })
     .eq('id', runId)
-    .eq('status', 'running');
+    .eq('status', 'running')
+    .select('id')
+    .maybeSingle();
 
-  if (finalizeError) {
-    const error = `Failed to finalize collection run: ${finalizeError.message}`;
+  // Supabase reports no error when zero rows match. Treat that as a conflict
+  // instead of returning success while the stored run says otherwise.
+  if (finalizeError || !finalized?.id) {
+    const error = `Failed to finalize collection run: ${finalizeError?.message || 'run is no longer active'}`;
     return {
       success: false,
       run_id: runId,

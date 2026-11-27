@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
-import { runDataCollection } from '@/lib/data-collection/orchestrator';
+import { CollectionInputError, runDataCollection } from '@/lib/data-collection/orchestrator';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -41,20 +41,32 @@ export async function POST(request: NextRequest, context: RouteContext) {
       isAdmin,
     });
 
-    return NextResponse.json({
+    const responseBody = {
       message:
         result.status === 'completed'
           ? 'Data collection completed successfully across all providers'
           : result.status === 'partial'
-          ? 'Data collection completed with partial provider coverage'
+          ? 'Data collection completed with partial provider coverage; review provider status below'
           : result.status === 'running'
           ? 'Data collection is already running for this project'
-          : 'Data collection failed',
+          : result.error || 'Data collection failed',
       ...result,
-    });
+    };
+
+    // The endpoint previously returned HTTP 200 for conflicts and total
+    // failures, so clients showed a success toast for a failed run.
+    const status = result.status === 'running' ? 409 : result.status === 'failed' ? 502 : 200;
+    return NextResponse.json(responseBody, { status });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal Server Error';
-    const status = message.includes('Access denied') ? 403 : message.includes('not found') ? 404 : 500;
+    const status =
+      err instanceof CollectionInputError
+        ? 400
+        : message.includes('Access denied')
+        ? 403
+        : message.includes('not found')
+        ? 404
+        : 500;
     return NextResponse.json({ error: message }, { status });
   }
 }

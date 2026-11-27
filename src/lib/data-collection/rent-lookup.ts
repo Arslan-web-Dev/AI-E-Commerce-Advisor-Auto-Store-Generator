@@ -1,7 +1,13 @@
-import type { RentLookupResult, ConfidenceLevel, DataProvenance } from '@/types/data-collection';
+import type {
+  RentLookupResult,
+  ConfidenceLevel,
+  DataProvenance,
+  DataFreshness,
+} from '@/types/data-collection';
 import { haversineDistanceKm, isValidCoordinate } from '@/lib/geo/distance';
 
 export const NEARBY_RENT_MAX_KM = 12;
+export const RENT_CACHE_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export interface RentCacheRow {
   city: string;
@@ -37,6 +43,27 @@ function norm(value?: string | null): string {
   return (value || '').trim().toLowerCase();
 }
 
+/** Freshness follows provenance first, then observation age. */
+function freshnessForRow(
+  provenance: DataProvenance,
+  row: RentCacheRow
+): { freshness: DataFreshness; note?: string } {
+  if (provenance === 'synthetic_demo') return { freshness: 'synthetic_demo' };
+  if (provenance === 'manual_estimate') return { freshness: 'manual_estimate' };
+  const timestamp = row.scraped_at || row.recorded_at;
+  if (!timestamp) {
+    return {
+      freshness: 'stale_cache',
+      note: 'Cached observation has no timestamp; treated as stale rather than fresh.',
+    };
+  }
+  const observedAt = new Date(timestamp).getTime();
+  if (!Number.isFinite(observedAt) || Date.now() - observedAt > RENT_CACHE_TTL_MS) {
+    return { freshness: 'stale_cache' };
+  }
+  return { freshness: 'cached' };
+}
+
 function unavailable(input: RentLookupInput, notes: string): RentLookupResult {
   return {
     status: 'unavailable',
@@ -70,6 +97,11 @@ function toResult(
   const confidence =
     confidenceOverride ||
     ((row.confidence as ConfidenceLevel) || 'low');
+  const freshnessInfo = freshnessForRow(provenance, row);
+  const observationTimestamp =
+    provenance === 'manual_estimate'
+      ? row.recorded_at || row.scraped_at || undefined
+      : row.scraped_at || undefined;
 
   return {
     status: 'found',
@@ -99,14 +131,11 @@ function toResult(
     sample_size: row.sample_size != null ? Number(row.sample_size) : undefined,
     source: row.source || undefined,
     provenance,
-    freshness: provenance === 'manual_estimate' ? 'manual_estimate' : 'cached',
+    freshness: freshnessInfo.freshness,
     confidence,
-    retrieved_at:
-      provenance === 'manual_estimate'
-        ? row.recorded_at || row.scraped_at || undefined
-        : row.scraped_at || undefined,
+    retrieved_at: observationTimestamp,
     retrieved_at_kind: provenance === 'manual_estimate' ? 'manual_estimate_recorded' : 'observation',
-    notes: row.notes || undefined,
+    notes: [row.notes, freshnessInfo.note].filter(Boolean).join(' ') || undefined,
   };
 }
 
@@ -115,7 +144,11 @@ function toResult(
  * presenting one arbitrary area row as city-wide coverage.
  */
 function cityAggregateRow(rows: RentCacheRow[], input: RentLookupInput): RentCacheRow | null {
-  const usable = rows.filter((row) => Number.isFinite(Number(row.rent_avg_pkr ?? row.rent_per_sqft_pkr)));
+  const usable = rows.filter((row) => {
+    const avg = Number(row.rent_avg_pkr ?? row.rent_per_sqft_pkr);
+    const sampleSize = row.sample_size == null ? 1 : Number(row.sample_size);
+    return Number.isFinite(avg) && avg > 0 && Number.isFinite(sampleSize) && sampleSize >= 0;
+  });
   if (usable.length === 0) return null;
 
   let weightSum = 0;
@@ -179,7 +212,8 @@ export function lookupRentFromRows(
     const rowDistrict = norm(row.district || row.city);
     const rowProvince = norm(row.province);
 
-    if (province && rowProvince && province !== rowProvince) return false;
+    // Missing province metadata is not verified province scope.
+    if (province && rowProvince !== province) return false;
 
     if (city) {
       return rowCity === city || rowDistrict === city || rowDistrict === district;

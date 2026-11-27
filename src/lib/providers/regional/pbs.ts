@@ -81,7 +81,9 @@ export class PbsRegionalStatsProvider implements IRegionalStatsProvider {
       }
     }
 
-    // Default National Urban statistics if city not explicitly listed
+    // Unknown cities receive an explicitly national estimate. It must never be
+    // labelled as the requested locality or treated as verified local coverage.
+    const nationalFallback = !stats;
     if (!stats) {
       stats = {
         population: 2500000,
@@ -92,7 +94,12 @@ export class PbsRegionalStatsProvider implements IRegionalStatsProvider {
     }
 
     const now = new Date().toISOString();
-    const geography = `${input.city || 'Pakistan'}, ${input.country || 'Pakistan'}`;
+    const geography = nationalFallback
+      ? 'Pakistan (national urban estimate)'
+      : `${input.city || 'Pakistan'}, ${input.country || 'Pakistan'}`;
+    const sourceCitation = nationalFallback
+      ? `${stats.citation}. National scope only; not a verified estimate for ${input.city || 'this locality'}.`
+      : stats.citation;
 
     return [
       {
@@ -104,7 +111,8 @@ export class PbsRegionalStatsProvider implements IRegionalStatsProvider {
         period_year: 2023,
         provider: this.name,
         provenance: this.provenance,
-        source_citation: stats.citation,
+        source_citation: sourceCitation,
+        freshness: 'manual_estimate',
         retrieved_at: now,
       },
       {
@@ -116,7 +124,8 @@ export class PbsRegionalStatsProvider implements IRegionalStatsProvider {
         period_year: 2024,
         provider: this.name,
         provenance: this.provenance,
-        source_citation: stats.citation,
+        source_citation: sourceCitation,
+        freshness: 'manual_estimate',
         retrieved_at: now,
       },
       {
@@ -128,7 +137,8 @@ export class PbsRegionalStatsProvider implements IRegionalStatsProvider {
         period_year: 2024,
         provider: this.name,
         provenance: this.provenance,
-        source_citation: stats.citation,
+        source_citation: sourceCitation,
+        freshness: 'manual_estimate',
         retrieved_at: now,
       },
     ];

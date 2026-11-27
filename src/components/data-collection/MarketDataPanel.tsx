@@ -23,9 +23,15 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
   const [demandTrend, setDemandTrend] = useState<DemandTrendRecord | null>(null);
   const [costEstimates, setCostEstimates] = useState<CostEstimateRecord[]>([]);
   const [activeTab, setActiveTab] = useState<'competitors' | 'demographics' | 'trends' | 'costs'>('competitors');
-  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [toast, setToast] = useState<{
+    message: string;
+    type: 'success' | 'warning' | 'error';
+  } | null>(null);
 
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+  const showToast = (
+    message: string,
+    type: 'success' | 'warning' | 'error' = 'success'
+  ) => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4500);
   };
@@ -91,9 +97,12 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
 
       const data = await res.json();
       if (!res.ok) {
-        showToast(data.error || 'Data collection failed', 'error');
+        showToast(data.error || data.message || 'Data collection failed', 'error');
+      } else if (data.status === 'partial') {
+        showToast(data.message || 'Data collection completed with partial coverage', 'warning');
+        await loadData();
       } else {
-        showToast(data.message, 'success');
+        showToast(data.message || 'Data collection completed', 'success');
         await loadData();
       }
     } catch {
@@ -107,7 +116,12 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
 
   const hasData = competitors.length > 0 || observations.length > 0 || demandTrend !== null || costEstimates.length > 0;
   const isDemo = competitors.some((c) => c.provenance === 'synthetic_demo') || latestRun?.providers_status?.competitors?.provenance === 'synthetic_demo';
-  const providerStatuses = Object.values(latestRun?.providers_status ?? {});
+  // `_system` is orchestrator telemetry, not a provider outcome; counting it
+  // would falsely change live/manual coverage badges.
+  const providerStatuses = Object.entries(latestRun?.providers_status ?? {})
+    .filter(([key]) => key !== '_system')
+    .map(([, status]) => status);
+  const systemStatus = latestRun?.providers_status?._system;
   const hasLiveObservation = providerStatuses.some((s) => s?.freshness === 'live');
   const hasManualEstimate = providerStatuses.some(
     (s) => s?.freshness === 'manual_estimate' || s?.provenance === 'manual_estimate'
@@ -185,13 +199,21 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
           className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all duration-300 border ${
             toast.type === 'success'
               ? 'bg-[#171f33] border-[#4edea3] text-[#4edea3]'
+              : toast.type === 'warning'
+              ? 'bg-[#171f33] border-[#d97706] text-[#d97706]'
               : 'bg-[#171f33] border-[#ffb4ab] text-[#ffb4ab]'
           }`}
         >
           <span className="material-symbols-outlined text-[18px]">
-            {toast.type === 'success' ? 'check_circle' : 'error'}
+            {toast.type === 'success' ? 'check_circle' : toast.type === 'warning' ? 'warning' : 'error'}
           </span>
           <span className="text-[13px] font-medium">{toast.message}</span>
+        </div>
+      )}
+
+      {(systemStatus?.error || systemStatus?.warning) && (
+        <div className="p-3 rounded-xl border border-[#d97706]/40 bg-[#d97706]/10 text-[12px] text-[#d97706]">
+          Orchestrator notice: {systemStatus.error || systemStatus.warning}
         </div>
       )}
 
@@ -517,7 +539,7 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
             <div className="flex items-center gap-2">
               <span className="text-[12px] text-[#bbcabf]">Trajectory:</span>
               <span className="bg-[#4edea3]/20 text-[#4edea3] text-[11px] font-bold px-2.5 py-0.5 rounded-full capitalize">
-                {demandTrend?.trend_slope || 'Stable'}
+                {demandTrend?.trend_slope || 'Unknown'}
               </span>
               {demandTrend && renderProvenanceBadge(demandTrend.provenance, demandTrend.freshness)}
             </div>
@@ -607,7 +629,11 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
               : 'No live provider observations available.'}
           </span>
         </div>
-        <span className="font-mono text-[11px] text-[#86948a]">Ready for Module 4 (Feature Engineering)</span>
+        <span className="font-mono text-[11px] text-[#86948a]">
+          {latestRun?.status === 'completed' || latestRun?.status === 'partial'
+            ? 'Available for Module 4 (Feature Engineering)'
+            : 'Not ready for Module 4 (Feature Engineering)'}
+        </span>
       </div>
     </div>
   );

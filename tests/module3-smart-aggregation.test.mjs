@@ -63,6 +63,7 @@ const rentLookupSrc = read('src/lib/data-collection/rent-lookup.ts');
 const rentCronSrc = read('src/app/api/cron/rent-cache/route.ts');
 const trendsSrc = read('src/lib/providers/trends/google-trends.ts');
 const orchSrc = read('src/lib/data-collection/orchestrator.ts');
+const collectionHelperSrc = read('src/lib/data-collection/collection-helpers.ts');
 const typesSrc = read('src/types/data-collection.ts');
 const migrationSrc = read('supabase/migrations/20261125010000_module3_smart_aggregation.sql');
 const hardeningMigrationSrc = read('supabase/migrations/20261125120000_module3_persistence_hardening.sql');
@@ -664,9 +665,13 @@ for (const state of ['pending', 'running', 'completed', 'partial', 'failed', 'un
   assertIncludes(typesSrc, `'${state}'`, `Provider state ${state} required`);
 }
 assertIncludes(orchSrc, 'Promise.allSettled', 'Independent provider execution required');
-assertIncludes(orchSrc, 'STUCK_RUNNING_MS', 'Stuck-running recovery required');
+assertIncludes(collectionHelperSrc, 'STUCK_RUNNING_MS', 'Stuck-running recovery required');
 assertIncludes(orchSrc, 'Do NOT silently substitute synthetic competitors', 'No silent demo fallback');
-assertIncludes(orchSrc, '.eq(\'status\', activeRun.status)', 'Run claim must be conditional to prevent races');
+assertIncludes(
+  collectionHelperSrc,
+  ".eq('status', 'pending')",
+  'Run claim must be conditional to prevent races'
+);
 assertIncludes(orchSrc, 'replaceRunRows', 'Reruns must replace rows instead of duplicating them');
 assertIncludes(orchSrc, 'persistenceErrors', 'Persistence failures must not be reported as success');
 assertIncludes(orchSrc, "status: 'running'", 'In-progress runs must be reported honestly');

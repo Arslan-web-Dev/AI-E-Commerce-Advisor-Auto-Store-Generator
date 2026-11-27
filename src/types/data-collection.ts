@@ -189,6 +189,8 @@ export interface CollectionRun {
     regional_stats?: ProviderStatusDetail;
     trends?: ProviderStatusDetail;
     costs?: ProviderStatusDetail;
+    /** Internal orchestration marker; never counted as a provider outcome. */
+    _system?: ProviderStatusDetail;
   };
   started_at: string;
   completed_at?: string;
@@ -244,6 +246,9 @@ export interface CostEstimateQueryInput {
   footprint: string;
   budgetAmount: number;
   budgetCurrency: 'USD' | 'PKR';
+  exchangeRate?: number;
+  exchangeRateSource?: string;
+  exchangeRateTimestamp?: string;
 }
 
 export interface ICostEstimateProvider {
