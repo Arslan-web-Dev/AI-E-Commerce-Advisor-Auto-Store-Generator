@@ -12,9 +12,15 @@ load_dotenv(REPO_ROOT / ".env.local")
 load_dotenv(REPO_ROOT / ".env")
 load_dotenv(BASE_DIR / ".env")
 
-DATASETS_DIR = BASE_DIR / "data" / "datasets"
+DATA_DIR = BASE_DIR / "data"
+DATASETS_DIR = DATA_DIR / "datasets"
 ARTIFACTS_DIR = BASE_DIR / "artifacts"
-CACHE_DIR = BASE_DIR / "data" / "cache"
+CACHE_DIR = DATA_DIR / "cache"
+# Durable sandbox state. These files are shared by workers on the same
+# filesystem and survive restarts; they are not a database and do not replace
+# Supabase RLS/ownership checks.
+JOBS_STATE_PATH = DATA_DIR / "jobs.json"
+ACTIVE_MODEL_STATE_PATH = DATA_DIR / "active_model.json"
 SCORING_CONFIG_PATH = REPO_ROOT / "config" / "module4-scoring.json"
 LABEL_POLICY_PATH = BASE_DIR / "config" / "label_approval.json"
 
@@ -58,6 +64,7 @@ def validate_risk_thresholds(payload: Any) -> Dict[str, Any]:
         )
     return {"version": version.strip(), **boundaries}
 
+DATA_DIR.mkdir(parents=True, exist_ok=True)
 DATASETS_DIR.mkdir(parents=True, exist_ok=True)
 ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 CACHE_DIR.mkdir(parents=True, exist_ok=True)

@@ -56,9 +56,9 @@ All source values are canonical PKR unless a project explicitly declares USD; th
 
 ### Background execution (FR-4.7 operational contract)
 
-`POST /train` registers a job and calls FastAPI `background_tasks.add_task(...)`; work runs after the queued response is returned. The API exposes `queued`, `running`, `completed` and `failed` states via `GET /train/{job_id}` and `GET /jobs`, rejects duplicate active jobs for the same dataset/target/problem with `409`, and stores only a bounded sanitized exception summary on failure. The Next.js admin UI polls the real job state and displays no simulated progress. Registry metadata is written by `/api/ml/train/sync` only after the service reports a completed job; the client cannot forge results or approval.
+`POST /train` registers a job and calls FastAPI `background_tasks.add_task(...)`; work runs after the immediate response is returned. The API exposes DB-aligned `pending`, `running`, `completed` and `failed` states via `GET /train/{job_id}` and `GET /jobs`, rejects duplicate active jobs for the same dataset/target/problem with `409`, and stores only a bounded sanitized exception summary on failure. Jobs and activation are mirrored to atomic JSON files under `ml-service/data`; legacy `queued` state is normalized, interrupted jobs fail closed on restart, and the documented limitation is last-write-wins across concurrent workers. The Next.js admin UI polls the real job state and displays no simulated progress. Registry metadata is written by `/api/ml/train/sync` only after the service reports a completed job; the client cannot forge results or approval.
 
-Jobs, dataset entries and the active model id live in process memory only. They are lost on restart, are not shared between uvicorn workers, and are not a durable job queue. A production deployment needs an auditable durable store.
+Dataset entries still live in process memory, while jobs and the active model id are mirrored to atomic JSON files under `ml-service/data`. The file store survives a single-worker restart but is not transactional across concurrent uvicorn workers; a production deployment still needs an auditable, database-backed registry and job queue.
 
 ## 5. Risk bands, explainability and disclaimers
 

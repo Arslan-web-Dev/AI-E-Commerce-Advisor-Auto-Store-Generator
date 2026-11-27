@@ -18,9 +18,11 @@ import pandas as pd
 from config import (
     BASE_DIR,
     DATASET_SCHEMA_VERSION,
+    FEATURE_SCHEMA_VERSION,
     SYNTHETIC_DATA_SOURCE,
     TRAINING_RANDOM_SEED,
 )
+from security import constant_time_text_compare
 
 DISTRICT_DATA = {
     "Lahore": {"pop_urban": 13000000, "urban_rate": 100.0, "rent_mean": 240.0, "rent_std": 60.0, "ppi": 88.5, "comp_mean": 24, "logistics": 9.5},
@@ -50,6 +52,8 @@ AUDIENCES = ["Mass Market", "Middle Income", "Premium & Affluent", "Youth & Stud
 LOCATION_TYPES = ["High Street", "Shopping Mall", "Neighborhood", "Markaz"]
 
 DATASET_VERSION = "synthetic-fr4-v2"
+
+GENERATOR_ID = "ml-service/datasets/sample_dataset_generator.py"
 
 PROVENANCE_COLUMNS = ("data_source", "dataset_version", "schema_version")
 
@@ -98,6 +102,7 @@ def dataset_schema() -> Dict[str, Any]:
     """Machine-readable column dictionary for the synthetic sandbox."""
     return {
         "schema_version": DATASET_SCHEMA_VERSION,
+        "feature_schema_version": FEATURE_SCHEMA_VERSION,
         "dataset_version": DATASET_VERSION,
         "data_source": SYNTHETIC_DATA_SOURCE,
         "primary_key": None,
@@ -145,6 +150,15 @@ def dataset_schema() -> Dict[str, Any]:
 def _dataset_fingerprint(df: pd.DataFrame) -> str:
     canonical = df.to_csv(index=False).encode("utf-8")
     return hashlib.sha256(canonical).hexdigest()
+
+
+def compute_dataset_fingerprint(dataset_path: Path) -> str:
+    """Hash the bytes actually on disk; a sidecar value is never authoritative."""
+    digest = hashlib.sha256()
+    with open(dataset_path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def validate_dataset(df: pd.DataFrame) -> Dict[str, Any]:
@@ -391,14 +405,16 @@ def save_sample_dataset(
         raise ValueError(f"Generated synthetic dataset failed validation: {validation}")
 
     df.to_csv(output_path, index=False)
-    fingerprint = hashlib.sha256(output_path.read_bytes()).hexdigest()
+    fingerprint = compute_dataset_fingerprint(output_path)
     metadata = {
         "schema_version": DATASET_SCHEMA_VERSION,
+        "feature_schema_version": FEATURE_SCHEMA_VERSION,
         "dataset_version": DATASET_VERSION,
         "data_source": SYNTHETIC_DATA_SOURCE,
         "dataset_fingerprint": fingerprint,
         "generated_at": pd.Timestamp.utcnow().isoformat(),
-        "generator": "ml-service/datasets/sample_dataset_generator.py",
+        "generator": GENERATOR_ID,
+        "provenance_verified": True,
         "random_seed": random_seed,
         "num_samples": num_samples,
         "missing_rate": missing_rate,
@@ -413,23 +429,92 @@ def save_sample_dataset(
     return output_path
 
 
-def load_dataset_metadata(dataset_path: Path) -> Dict[str, Any]:
-    sidecar = metadata_path_for(Path(dataset_path))
-    if not sidecar.exists():
-        return {
-            "data_source": "uploaded_unverified",
-            "dataset_provenance": {
-                "data_source": "uploaded_unverified",
-                "note": "No synthetic sidecar; uploaded data is not treated as verified market evidence.",
-            },
-        }
-    payload = json.loads(sidecar.read_text(encoding="utf-8"))
+def _unverified_metadata(dataset_path: Path, reasons: List[str]) -> Dict[str, Any]:
+    """Fail closed: uploads and broken sidecars are never production evidence."""
     return {
-        "data_source": payload.get("data_source", SYNTHETIC_DATA_SOURCE),
-        "dataset_fingerprint": payload.get("dataset_fingerprint"),
+        "data_source": "uploaded_unverified",
+        "dataset_fingerprint": compute_dataset_fingerprint(dataset_path),
+        "dataset_fingerprint_verified": False,
+        "dataset_version": None,
+        "schema_version": None,
+        "feature_schema_version": FEATURE_SCHEMA_VERSION,
+        "feature_schema_version_valid": False,
+        "provenance_status": "unverified",
+        "provenance_valid": False,
+        "provenance_reasons": reasons,
+        "dataset_provenance": {
+            "data_source": "uploaded_unverified",
+            "approved_for_production": False,
+            "label_approval_status": "BLOCKED",
+            "note": "Uploaded/unverified data is not verified market evidence and cannot be production-labelled.",
+            "reasons": reasons,
+        },
+    }
+
+
+def load_dataset_metadata(dataset_path: Path) -> Dict[str, Any]:
+    """Validate a synthetic sidecar against the actual file before trusting it.
+
+    Synthetic provenance is recognised only when every contract field is
+    present, the generated feature schema matches and the sidecar fingerprint
+    equals the SHA-256 of the file bytes. Everything else is uploaded/unverified,
+    including sidecars that claim approval or omit the required schema version.
+    """
+    dataset_path = Path(dataset_path)
+    sidecar = metadata_path_for(dataset_path)
+    if not sidecar.exists():
+        return _unverified_metadata(dataset_path, ["No synthetic provenance sidecar."])
+
+    try:
+        payload = json.loads(sidecar.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("sidecar payload is not an object")
+    except Exception as exc:
+        return _unverified_metadata(
+            dataset_path, [f"Synthetic provenance sidecar is unreadable: {type(exc).__name__}."]
+        )
+
+    fingerprint = compute_dataset_fingerprint(dataset_path)
+    reasons: List[str] = []
+    if payload.get("data_source") != SYNTHETIC_DATA_SOURCE:
+        reasons.append("sidecar does not declare synthetic data_source")
+    if payload.get("schema_version") != DATASET_SCHEMA_VERSION:
+        reasons.append("sidecar dataset schema_version is missing or incompatible")
+    if payload.get("feature_schema_version") != FEATURE_SCHEMA_VERSION:
+        reasons.append("required feature_schema_version is missing or incompatible")
+    if payload.get("generator") != GENERATOR_ID:
+        reasons.append("sidecar generator is not the trusted synthetic generator")
+    if not isinstance(payload.get("dataset_fingerprint"), str) or not constant_time_text_compare(
+        str(payload.get("dataset_fingerprint", "")), fingerprint
+    ):
+        reasons.append("sidecar fingerprint does not match the actual dataset bytes")
+    if payload.get("approved_for_production") is not False:
+        reasons.append("sidecar must not claim production approval")
+    if str(payload.get("label_approval_status", "")).upper() not in {"BLOCKED", "BLOCKED_OI6"}:
+        reasons.append("sidecar must not claim label approval")
+
+    if reasons:
+        return _unverified_metadata(dataset_path, reasons)
+
+    provenance = dict(payload)
+    provenance.update({
+        "approved_for_production": False,
+        "label_approval_status": "BLOCKED_OI6",
+        "provenance_verified": True,
+        "dataset_fingerprint": fingerprint,
+    })
+    return {
+        "data_source": SYNTHETIC_DATA_SOURCE,
+        "dataset_fingerprint": fingerprint,
+        "dataset_fingerprint_verified": True,
         "dataset_version": payload.get("dataset_version"),
         "schema_version": payload.get("schema_version"),
-        "dataset_provenance": payload,
+        "feature_schema_version": payload.get("feature_schema_version"),
+        "feature_schema_version_valid": True,
+        "provenance_status": "verified_synthetic",
+        "provenance_valid": True,
+        "provenance_reasons": [],
+        "dataset_provenance": provenance,
     }
 
 

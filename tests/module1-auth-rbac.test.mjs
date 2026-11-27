@@ -127,8 +127,15 @@ assert.ok(
   mlClientCode.includes('FAIL-CLOSED') && mlClientCode.includes('DISALLOWED_DEFAULT_SECRETS'),
   'Next.js ML client must fail closed and reject placeholder keys'
 );
+const mlMainCode = fs.readFileSync('ml-service/main.py', 'utf8');
+const mlSecurityCode = fs.existsSync('ml-service/security.py')
+  ? fs.readFileSync('ml-service/security.py', 'utf8')
+  : '';
 assert.ok(
-  mlConfigCode.includes('secrets.compare_digest') || fs.readFileSync('ml-service/main.py', 'utf8').includes('secrets.compare_digest'),
+  mlConfigCode.includes('secrets.compare_digest') ||
+    mlMainCode.includes('secrets.compare_digest') ||
+    (mlMainCode.includes('constant_time_text_compare') &&
+      mlSecurityCode.includes('secrets.compare_digest')),
   'ML service must authenticate endpoints using constant-time comparison'
 );
 console.log('PASS: ML microservice fails closed, rejects placeholders, and uses constant-time auth.');

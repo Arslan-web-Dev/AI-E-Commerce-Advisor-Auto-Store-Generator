@@ -1,15 +1,18 @@
 """Punjab E-Commerce ML & Market Intelligence API (Task 5 / Module 4).
 
-Training jobs, dataset entries and the active model id are held in process
-memory only. This is intentional for the sandbox: they are NOT durable, are
-lost on restart, and are not shared across multiple uvicorn workers. Production
-deployment requires a durable job/registry store and a supervised OI-6 decision.
+Training jobs and the active model id are mirrored to JSON files under
+``ml-service/data`` so they survive a restart and can be read by workers on the
+same filesystem. This is a minimum safe sandbox store, not a database: writes
+are atomic per file but concurrent writers are last-write-wins, and Supabase
+RLS/ownership remains the authoritative production registry. Production serving
+still requires a genuine supervised OI-6 decision and a verified dataset.
 """
 
+import datetime
 import hashlib
 import json
+import os
 import re
-import secrets
 import threading
 import uuid
 from pathlib import Path
@@ -26,11 +29,14 @@ from fastapi.security.api_key import APIKeyHeader
 from pydantic import BaseModel
 
 from config import (
+    ACTIVE_MODEL_STATE_PATH,
     ALLOWED_ORIGINS,
     ARTIFACTS_DIR,
     CACHE_DIR,
     DATASETS_DIR,
+    DISALLOWED_DEFAULT_SECRETS,
     FEATURE_SCHEMA_VERSION,
+    JOBS_STATE_PATH,
     MAX_FILE_SIZE_BYTES,
     ML_SERVICE_API_KEY,
     ML_SERVICE_HOST,
@@ -39,6 +45,7 @@ from config import (
     TRAINING_RANDOM_SEED,
     validate_risk_thresholds,
 )
+from security import constant_time_text_compare
 from datasets.manager import inspect_dataset
 from datasets.sample_dataset_generator import save_sample_dataset
 from models.candidate_models import (
@@ -86,7 +93,12 @@ def verify_api_key(api_key: Optional[str] = Security(api_key_header)):
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Authentication required. Missing x-api-key header.",
         )
-    if not secrets.compare_digest(api_key, ML_SERVICE_API_KEY):
+    if str(api_key).strip().lower() in DISALLOWED_DEFAULT_SECRETS:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid or unauthorized API key.",
+        )
+    if not constant_time_text_compare(api_key, ML_SERVICE_API_KEY):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Invalid or unauthorized API key.",
@@ -94,15 +106,22 @@ def verify_api_key(api_key: Optional[str] = Security(api_key_header)):
     return api_key
 
 
-# In-memory sandbox stores. Protected by a lock because FastAPI runs background
-# tasks in a worker thread while request handlers may read the same objects.
-_JOBS_LOCK = threading.Lock()
+# Sandbox stores. Jobs and activation are mirrored to disk; DATASETS_STORE is
+# rebuilt from dataset files on boot. The lock protects in-process reads/writes.
+_JOBS_LOCK = threading.RLock()
 TRAINING_JOBS: Dict[str, Dict[str, Any]] = {}
 DATASETS_STORE: Dict[str, Dict[str, Any]] = {}
 ACTIVE_MODEL_ID: Optional[str] = None
 
-_ACTIVE_JOB_STATES = frozenset({"queued", "running"})
-_JOB_STORAGE_NOTE = "In-memory only: jobs are lost on restart and are not shared across workers."
+# New jobs use the Supabase ml_training_jobs enum value ``pending``; legacy
+# ``queued`` values are normalized on load and never re-enter runtime state.
+_ACTIVE_JOB_STATES = frozenset({"pending", "running"})
+_JOB_STORAGE_NOTE = (
+    "File-backed: jobs in ml-service/data/jobs.json and activation in "
+    "ml-service/data/active_model.json; atomic writes survive restarts and are "
+    "shared on the same filesystem. Concurrent workers are last-write-wins; "
+    "Supabase remains the authoritative production registry."
+)
 
 
 def _fingerprint_file(path: str) -> str:
@@ -120,10 +139,130 @@ def _safe_error_text(exc: Exception) -> str:
     return f"{type(exc).__name__}: {text}" if text else type(exc).__name__
 
 
+def _atomic_write_json(path: Path, payload: Any) -> None:
+    """Write a whole JSON snapshot atomically on the same filesystem."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        temp_path.write_text(
+            json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8"
+        )
+        os.replace(temp_path, path)
+    finally:
+        temp_path.unlink(missing_ok=True)
+
+
+def _normalize_job(raw: Any) -> Optional[Dict[str, Any]]:
+    if not isinstance(raw, dict):
+        return None
+    job_id = str(raw.get("job_id") or "").strip()
+    if not job_id:
+        return None
+    status = str(raw.get("status", "pending")).strip().lower()
+    if status == "queued":
+        status = "pending"
+    if status not in {"pending", "running", "completed", "failed", "cancelled"}:
+        status = "pending"
+    # A persisted active job has no live background task after a restart.
+    # Reporting it as pending/running forever would be misleading to clients
+    # and to the Supabase job enum, so fail it closed with a sanitized reason.
+    interrupted = status in {"pending", "running"}
+    if interrupted:
+        status = "failed"
+    job = dict(raw)
+    job.update({
+        "job_id": job_id,
+        "status": status,
+        "db_status": status,
+        "progress_pct": float(raw.get("progress_pct") or 0.0),
+        "results": raw.get("results"),
+        "best_model_id": raw.get("best_model_id"),
+        "error_message": (
+            "TrainingJobInterrupted: job did not survive a service restart"
+            if interrupted else raw.get("error_message")
+        ),
+        "current_step": (
+            "Interrupted by service restart" if interrupted
+            else str(raw.get("current_step") or "")
+        ),
+        "storage_note": _JOB_STORAGE_NOTE,
+    })
+    return job
+
+
+def _load_jobs_state() -> None:
+    global TRAINING_JOBS
+    try:
+        payload = json.loads(JOBS_STATE_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        TRAINING_JOBS = {}
+        return
+    if isinstance(payload, dict) and isinstance(payload.get("jobs"), list):
+        raw_jobs = payload["jobs"]
+    elif isinstance(payload, dict):
+        raw_jobs = list(payload.values())
+    else:
+        raw_jobs = []
+    normalized = {}
+    for raw in raw_jobs:
+        job = _normalize_job(raw)
+        if job:
+            normalized[job["job_id"]] = job
+    TRAINING_JOBS = normalized
+
+
+def _persist_jobs_state_locked() -> None:
+    try:
+        _atomic_write_json(
+            JOBS_STATE_PATH,
+            {
+                "jobs": list(TRAINING_JOBS.values()),
+                "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+            },
+        )
+    except OSError:
+        # Persistence is best-effort at the sandbox boundary; never fail a job
+        # transition because a local file is temporarily unwritable.
+        pass
+
+
+def _load_active_state() -> None:
+    global ACTIVE_MODEL_ID
+    try:
+        payload = json.loads(ACTIVE_MODEL_STATE_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        ACTIVE_MODEL_ID = None
+        return
+    if isinstance(payload, dict):
+        ACTIVE_MODEL_ID = payload.get("active_model_id")
+    elif isinstance(payload, str):
+        ACTIVE_MODEL_ID = payload
+    else:
+        ACTIVE_MODEL_ID = None
+
+
+def _persist_active_state() -> None:
+    with _JOBS_LOCK:
+        try:
+            _atomic_write_json(
+                ACTIVE_MODEL_STATE_PATH,
+                {
+                    "active_model_id": ACTIVE_MODEL_ID,
+                    "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+                },
+            )
+        except OSError:
+            pass
+
+
 def _update_job(job_id: str, **changes: Any) -> None:
     with _JOBS_LOCK:
         if job_id in TRAINING_JOBS:
             TRAINING_JOBS[job_id].update(changes)
+            if "status" in changes:
+                TRAINING_JOBS[job_id]["db_status"] = changes["status"]
+            _persist_jobs_state_locked()
 
 
 def _init_storage():
@@ -138,6 +277,7 @@ def _init_storage():
         report = inspect_dataset(file_path)
         dataset_id = file_path.stem
         DATASETS_STORE[dataset_id] = {
+            **report,
             "id": dataset_id,
             "name": file_path.name.replace("_", " ").title(),
             "file_name": file_path.name,
@@ -148,21 +288,33 @@ def _init_storage():
                 or "punjab_retail" in file_path.name
                 or report.get("data_source") == "synthetic"
             ),
-            **report,
+            "approved_for_production": False,
+            "is_production_labelled": False,
         }
 
     # Legacy/unversioned artifacts are not serving-ready. In particular the
     # committed gradient-boosting bundle leaked feasibility_score and must never
     # become the active production model after a restart.
+    persisted_active_id = ACTIVE_MODEL_ID
+    servable_ids = set()
     for file_path in ARTIFACTS_DIR.glob("*.joblib"):
         try:
             bundle = joblib.load(file_path)
-            if not ACTIVE_MODEL_ID and artifact_ready_for_serving(bundle):
-                ACTIVE_MODEL_ID = bundle.get("model_id")
+            if artifact_ready_for_serving(bundle):
+                servable_ids.add(bundle.get("model_id"))
         except Exception:
             pass
 
+    if ACTIVE_MODEL_ID and ACTIVE_MODEL_ID not in servable_ids:
+        ACTIVE_MODEL_ID = None
+    if not ACTIVE_MODEL_ID and servable_ids:
+        ACTIVE_MODEL_ID = sorted(servable_ids)[0]
+    if ACTIVE_MODEL_ID != persisted_active_id or ACTIVE_MODEL_ID:
+        _persist_active_state()
 
+
+_load_jobs_state()
+_load_active_state()
 _init_storage()
 
 
@@ -280,13 +432,20 @@ async def upload_dataset(
 
     report = inspect_dataset(saved_path, target_col=target_column)
     entry = {
+        **report,
         "id": dataset_id,
         "name": name or Path(file.filename).stem.replace("_", " ").title(),
         "file_name": saved_path.name,
         "file_path": str(saved_path),
         "file_size_bytes": saved_path.stat().st_size,
         "is_sample": False,
-        **report,
+        "data_source": "uploaded_unverified",
+        "provenance_status": "unverified",
+        "provenance_valid": False,
+        "dataset_fingerprint_verified": False,
+        "approved_for_production": False,
+        "is_production_labelled": False,
+        "production_label": "uploaded_unverified",
     }
     DATASETS_STORE[dataset_id] = entry
     return entry
@@ -323,13 +482,17 @@ def generate_sample_dataset(
     report = inspect_dataset(sample_file)
     dataset_id = sample_file.stem
     entry = {
+        **report,
         "id": dataset_id,
         "name": f"Unapproved synthetic feasibility sandbox ({num_samples:,} samples)",
         "file_name": sample_file.name,
         "file_path": str(sample_file),
         "file_size_bytes": sample_file.stat().st_size,
         "is_sample": True,
-        **report,
+        "data_source": "synthetic",
+        "approved_for_production": False,
+        "is_production_labelled": False,
+        "production_label": "synthetic_sandbox",
     }
     DATASETS_STORE[dataset_id] = entry
     return entry
@@ -379,7 +542,8 @@ def _run_training_job_task(job_id: str, req: TrainRequest):
             cv_folds=req.cv_folds or 5,
             test_size=req.test_size or 0.2,
             progress_callback=progress_callback,
-            dataset_fingerprint=dataset_entry.get("dataset_fingerprint") or _fingerprint_file(file_path),
+            # Re-hash the bytes being trained on; never reuse a sidecar value.
+            dataset_fingerprint=_fingerprint_file(file_path),
             dataset_ref=req.dataset_id,
             dataset_info=dataset_entry,
             training_provenance=policy_decision,
@@ -445,17 +609,19 @@ def start_training(req: TrainRequest, background_tasks: BackgroundTasks):
             "dataset_id": req.dataset_id,
             "target_column": target_column,
             "problem_type": req.problem_type,
-            "status": "queued",
+            "status": "pending",
+            "db_status": "pending",
             "progress_pct": 0.0,
-            "current_step": "Job queued",
+            "current_step": "Job pending",
             "results": None,
             "best_model_id": None,
             "error_message": None,
             "storage_note": _JOB_STORAGE_NOTE,
         }
+        _persist_jobs_state_locked()
 
     background_tasks.add_task(_run_training_job_task, job_id, req)
-    return TRAINING_JOBS[job_id]
+    return dict(TRAINING_JOBS[job_id])
 
 
 def _dataset_columns(dataset_entry: Dict[str, Any]) -> List[str]:
@@ -543,11 +709,13 @@ def activate_model(model_id: str):
                 ),
             )
         ACTIVE_MODEL_ID = model_id
+        _persist_active_state()
         return {
             "status": "success",
             "active_model_id": ACTIVE_MODEL_ID,
             "approved_for_production": True,
             "label_policy_status": load_label_policy()["status"],
+            "storage_note": _JOB_STORAGE_NOTE,
         }
     raise HTTPException(status_code=404, detail="Model artifact not found.")
 
@@ -583,10 +751,13 @@ def validate_prediction_features(features: Dict[str, Any]) -> None:
 @app.post("/predict", dependencies=[Depends(verify_api_key)])
 def predict_feasibility(req: PredictRequest):
     category = req.input_features.get("business_category")
-    if category is not None and category not in APPROVED_MODULE4_CATEGORIES:
+    if not isinstance(category, str) or category not in APPROVED_MODULE4_CATEGORIES:
         raise HTTPException(
             status_code=422,
-            detail=f"Unapproved business_category '{category}'. Use one of the five approved categories.",
+            detail=(
+                "business_category is required and must be one of the five approved "
+                "Module 4 categories."
+            ),
         )
     validate_prediction_features(req.input_features)
 
@@ -649,13 +820,32 @@ def predict_feasibility(req: PredictRequest):
 
     prob_map: Dict[str, float] = {}
     confidence = None
+    probability_basis = None
     try:
-        estimator = pipeline.named_steps.get("model", pipeline)
-        if hasattr(estimator, "predict_proba"):
-            probabilities = estimator.predict_proba(input_df)[0]
-            classes = [str(value) for value in getattr(estimator, "classes_", [f"class_{i}" for i in range(len(probabilities))])]
-            prob_map = {classes[i]: float(probabilities[i]) for i in range(len(probabilities))}
+        # Probabilities must pass through the fitted preprocessing pipeline.
+        # Calling the final estimator with the raw DataFrame silently reorders
+        # one-hot columns and can produce a confidence for the wrong class.
+        if hasattr(pipeline, "predict_proba"):
+            probabilities = pipeline.predict_proba(input_df)[0]
+            estimator = (
+                pipeline.named_steps.get("model", pipeline)
+                if hasattr(pipeline, "named_steps") else pipeline
+            )
+            class_values = getattr(pipeline, "classes_", None)
+            if class_values is None:
+                class_values = getattr(estimator, "classes_", None)
+            classes = [
+                str(value) for value in (
+                    class_values if class_values is not None
+                    else [f"class_{i}" for i in range(len(probabilities))]
+                )
+            ]
+            prob_map = {
+                classes[i]: float(probabilities[i])
+                for i in range(min(len(classes), len(probabilities)))
+            }
             confidence = float(max(prob_map.values())) if prob_map else None
+            probability_basis = "fitted_preprocessing_pipeline"
     except Exception:
         pass
 
@@ -691,13 +881,25 @@ def predict_feasibility(req: PredictRequest):
         "prediction": raw_pred if isinstance(raw_pred, (str, int, float)) else str(raw_pred),
         "feasibility_score": numeric_score,
         "risk_level": risk_level,
+        "score_derivation": (
+            "raw_model_score" if numeric_score is not None
+            else "not_available_for_non_numeric_model_output"
+        ),
+        "risk_level_basis": (
+            "raw_score_and_configured_risk_bands" if risk_level is not None else None
+        ),
+        "production_metadata_basis": (
+            "raw score/risk bands only; never inferred from unverified labels"
+        ),
         "confidence_score": confidence,
+        "probability_basis": probability_basis,
         "class_probabilities": prob_map,
         "local_explanation_factors": local_factors,
         "top_global_drivers": target_bundle.get("global_importances", [])[:5],
         "threshold_version": applied_thresholds["version"],
         "artifact_threshold_version": target_bundle.get("risk_threshold_version", SCORING_CONFIG["version"]),
         "label_approval_status": target_bundle.get("label_approval_status", "BLOCKED"),
+        "live_label_approval_status": load_label_policy()["status"],
         "serving_ready": True,
         "sandbox_only": True,
         "project_report_persisted": False,
@@ -721,6 +923,7 @@ def get_trends(
 
 @app.post("/market/demand-analysis", dependencies=[Depends(verify_api_key)])
 def get_market_demand_analysis(req: MarketDemandRequest, api_key: str = Depends(verify_api_key)):
+    caller_provided = req.district_data is not None
     district_data = req.district_data or {
         "district": req.district,
         "purchasing_power_index": 78.0,
@@ -728,12 +931,22 @@ def get_market_demand_analysis(req: MarketDemandRequest, api_key: str = Depends(
         "commercial_rent_sqft_avg": 180.0,
         "retail_density_score": 75.0,
     }
-    return compute_market_demand_analysis(
+    result = compute_market_demand_analysis(
         primary_keyword=req.primary_keyword,
         district_data=district_data,
         comparison_keywords=req.comparison_keywords,
         geo=req.geo or "PK",
     )
+    result["district_data_provenance"] = (
+        "caller_provided" if caller_provided
+        else "server_assumed_placeholders_not_verified_market_data"
+    )
+    result["district_data_is_verified"] = False
+    if not caller_provided:
+        result["district_data_caveat"] = (
+            "District metrics are illustrative placeholders, not verified market observations."
+        )
+    return result
 
 
 if __name__ == "__main__":

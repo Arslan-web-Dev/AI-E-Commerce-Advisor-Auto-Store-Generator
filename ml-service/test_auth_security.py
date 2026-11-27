@@ -45,6 +45,17 @@ def test_valid_api_key():
     assert result == ML_SERVICE_API_KEY, "Expected valid API key to return from dependency"
     print("PASS: Valid API key successfully verified and accepted.")
 
+def test_non_ascii_api_key_is_rejected_safely():
+    """Non-ASCII headers must compare as bytes, never raise TypeError or echo."""
+    try:
+        main.verify_api_key("tést-κλειδί-🔑-not-the-secret")
+        assert False, "Expected 403 HTTPException for a non-ASCII invalid key"
+    except HTTPException as exc:
+        assert exc.status_code == 403, f"Expected status 403, got {exc.status_code}"
+        assert "tést" not in str(exc.detail), "API key detail echoed the supplied secret"
+        print("PASS: Non-ASCII API key is rejected with HTTP 403 without echoing it.")
+
+
 def test_protected_routes_registered():
     """Verify that all sensitive ML endpoints have the verify_api_key dependency registered."""
     protected_paths = [
@@ -93,6 +104,7 @@ if __name__ == "__main__":
     test_missing_api_key()
     test_invalid_api_key()
     test_valid_api_key()
+    test_non_ascii_api_key_is_rejected_safely()
     test_protected_routes_registered()
     test_cors_security()
     test_disallowed_default_keys()

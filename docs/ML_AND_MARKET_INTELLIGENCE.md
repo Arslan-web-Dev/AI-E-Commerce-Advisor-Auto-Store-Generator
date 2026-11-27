@@ -40,7 +40,7 @@ The pipeline evaluates multiple algorithms simultaneously on the same hold-out a
 - Serializes the best-performing candidate pipeline with an artifact version, dataset fingerprint, CV/holdout metrics and provenance into `ml-service/artifacts/`.
 - Candidate selection does **not** auto-promote. Activation is an explicit admin action and is refused for unversioned, leaky, experimental or OI-6-unapproved feasibility bundles.
 - `feasibility_class` / `feasibility_score` training is allowed as an experimental sandbox run while OI-6 is blocked; its artifact is stamped `experimental_sandbox` and can never serve customer requests. Eight classifiers and eight regressors, including XGBoost, are attempted as separate problem-type pipelines.
-- `POST /train` returns a job id immediately; the Python service runs the work in a FastAPI background task and exposes real queued/running/completed/failed states. Jobs are in-memory and non-durable by design.
+- `POST /train` returns a job id immediately; the Python service runs the work in a FastAPI background task and exposes real `pending`/`running`/`completed`/`failed` states. Jobs and activation are mirrored to atomic JSON files in `ml-service/data`; active jobs interrupted by a restart fail closed. This remains a sandbox store, not a transactional database.
 
 ### Feature attribution and explainability
 - **Global feature importance:** normalized model-derived importances are returned only when an artifact provides them.

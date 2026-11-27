@@ -18,7 +18,7 @@ Module 4:
 
 ## 2. Feature formulations and units (FR-4.1)
 
-A missing or non-positive denominator yields `null` (`N/A` in UI). No zero, Punjab/Lahore default, or synthetic value is substituted for an unavailable local observation. Canonical money is integer PKR; a documented `278 PKR/USD` rate is used only for explicit currency conversion.
+A missing or non-positive denominator yields `null` (`N/A` in UI). No zero, Punjab/Lahore default, or synthetic value is substituted for an unavailable local observation. Canonical money is integer PKR; USD conversion uses a sourced rate from the project record or the documented `278 PKR/USD` configured benchmark, and the source/timestamp are disclosed in the cost assumptions.
 
 | Feature | Formula | Unit / null condition |
 | --- | --- | --- |

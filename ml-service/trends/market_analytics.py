@@ -57,6 +57,16 @@ def compute_market_demand_analysis(
         recommendation = "High Barrier / Saturated: Cautious entry recommended due to high rent burden or low localized search demand."
         status = "challenging"
 
+    trends_provenance = trends_result.get("data_provenance") or {}
+    is_synthetic = bool(
+        trends_result.get("is_synthetic", False)
+        or trends_provenance.get("is_synthetic", False)
+    )
+    if is_synthetic:
+        recommendation = (
+            "Illustrative baseline only (not live search data): " + recommendation
+        )
+
     return {
         "primary_keyword": primary_keyword,
         "geo": geo,
@@ -74,5 +84,13 @@ def compute_market_demand_analysis(
             "demographic_score": round(demo_score, 1),
             "market_room_score": round(market_room_score, 1)
         },
+        "trends_source": trends_result.get("source"),
+        "trends_is_synthetic": is_synthetic,
+        "trends_are_live": bool(trends_result.get("observations_are_live", False)),
+        "search_data_provenance": trends_provenance,
+        "search_component_caveat": (
+            "Search-interest component is a synthetic empirical baseline, not verified demand."
+            if is_synthetic else None
+        ),
         "trends_data": trends_result
     }

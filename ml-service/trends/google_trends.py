@@ -1,11 +1,21 @@
-import time
-import json
+"""Google Trends adapter with explicit live/cached/baseline provenance.
+
+Only genuine ``pytrends`` responses are labelled as live Google Trends
+observations and written to the fresh cache. When live data is unavailable a
+stale live cache is preferred; the last resort is a deterministic empirical
+baseline that is labelled synthetic everywhere it is returned.
+"""
+
+import copy
 import hashlib
+import json
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import List, Dict, Any, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
+
 import numpy as np
 import pandas as pd
+
 from config import CACHE_DIR
 
 try:
@@ -16,6 +26,12 @@ except ImportError:
 
 CACHE_FILE = CACHE_DIR / "trends_cache.json"
 DEFAULT_TTL_HOURS = 24
+LIVE_SOURCE = "live_google_trends"
+EMPIRICAL_SOURCE = "empirical_market_baseline"
+BASELINE_DISCLAIMER = (
+    "Deterministic illustrative baseline; not live Google Trends observations "
+    "and not verified market evidence."
+)
 
 
 def _get_cache_key(keywords: List[str], geo: str, timeframe: str) -> str:
@@ -35,18 +51,26 @@ def _load_cache_file() -> Dict[str, Any]:
         return {}
 
 
+def _is_live_cached_payload(payload: Any) -> bool:
+    """Never return an old synthetic/empirical payload as live observations."""
+    if not isinstance(payload, dict):
+        return False
+    if str(payload.get("source", "")) != LIVE_SOURCE:
+        return False
+    provenance = payload.get("data_provenance") or {}
+    if isinstance(provenance, dict) and provenance.get("is_synthetic") is True:
+        return False
+    return payload.get("is_synthetic") is not True
+
+
 def _read_cache(cache_key: str, allow_stale: bool = False) -> Optional[Tuple[Dict[str, Any], bool]]:
-    """
-    Returns (payload, is_stale) when a usable cache entry exists.
-    Fresh hits prefer expires_at in the future. Stale hits are returned only
-    when allow_stale=True and a payload still exists.
-    """
+    """Return (payload, is_stale) only for genuine cached live observations."""
     data = _load_cache_file()
     entry = data.get(cache_key)
     if not entry or not isinstance(entry, dict):
         return None
     payload = entry.get("payload")
-    if not isinstance(payload, dict):
+    if not _is_live_cached_payload(payload):
         return None
     try:
         expires_at = datetime.fromisoformat(entry["expires_at"])
@@ -61,10 +85,17 @@ def _read_cache(cache_key: str, allow_stale: bool = False) -> Optional[Tuple[Dic
 
 
 def _write_cache(cache_key: str, payload: Dict[str, Any], ttl_hours: int = DEFAULT_TTL_HOURS):
+    # Defensive: baseline payloads must never become a "live" cache entry.
+    if not _is_live_cached_payload(payload):
+        return
     try:
         data = _load_cache_file()
         expires_at = (datetime.now() + timedelta(hours=ttl_hours)).isoformat()
-        data[cache_key] = {"expires_at": expires_at, "payload": payload, "stored_at": datetime.now().isoformat()}
+        data[cache_key] = {
+            "expires_at": expires_at,
+            "payload": payload,
+            "stored_at": datetime.now().isoformat(),
+        }
         CACHE_FILE.parent.mkdir(parents=True, exist_ok=True)
         with open(CACHE_FILE, "w", encoding="utf-8") as f:
             json.dump(data, f)
@@ -72,25 +103,95 @@ def _write_cache(cache_key: str, payload: Dict[str, Any], ttl_hours: int = DEFAU
         pass
 
 
+def _label_payload(
+    payload: Dict[str, Any],
+    *,
+    source: str,
+    is_cached: bool,
+    is_stale: bool,
+    is_synthetic: bool,
+    observations_are_live: bool,
+    reason: Optional[str] = None,
+) -> Dict[str, Any]:
+    """Stamp provenance on the envelope and every observation/derived value."""
+    result = copy.deepcopy(payload)
+    is_baseline = source == EMPIRICAL_SOURCE
+    provenance = {
+        "source": source,
+        "label": (
+            "synthetic empirical baseline"
+            if is_baseline else
+            ("cached Google Trends observations" if is_cached else "live Google Trends observations")
+        ),
+        "is_synthetic": is_synthetic,
+        "is_empirical_fallback": is_baseline,
+        "observations_are_live": observations_are_live,
+        "is_cached": is_cached,
+        "is_stale": is_stale,
+    }
+    result.update({
+        "source": source,
+        "is_cached": is_cached,
+        "is_stale": is_stale,
+        "is_synthetic": is_synthetic,
+        "is_empirical_fallback": is_baseline,
+        "observations_are_live": observations_are_live,
+        "data_provenance": provenance,
+    })
+    if reason:
+        result["fallback_reason"] = reason
+    if is_baseline:
+        result["disclaimer"] = BASELINE_DISCLAIMER
+
+    observation_source = (
+        "synthetic_empirical_baseline" if is_baseline
+        else ("cached_google_trends" if is_cached else "live_google_trends")
+    )
+    for row in result.get("interest_over_time") or []:
+        if isinstance(row, dict):
+            row["observation_source"] = observation_source
+            row["is_synthetic"] = is_synthetic
+            row["observations_are_live"] = observations_are_live
+
+    for analytics in (result.get("analytics") or {}).values():
+        if isinstance(analytics, dict):
+            analytics["is_synthetic"] = is_synthetic
+            analytics["data_provenance"] = provenance
+
+    for related in (result.get("related_queries") or {}).values():
+        if not isinstance(related, dict):
+            continue
+        related["is_synthetic"] = is_synthetic
+        related["data_provenance"] = provenance
+        for bucket in ("top", "rising"):
+            for item in related.get(bucket) or []:
+                if isinstance(item, dict):
+                    item["is_synthetic"] = is_synthetic
+                    item["observation_source"] = (
+                        "synthetic_baseline" if is_baseline else "google_trends_related_queries"
+                    )
+    return result
+
+
 def fetch_google_trends(
     keywords: List[str],
     geo: str = "PK",
     timeframe: str = "today 12-m",
-    category: int = 0
+    category: int = 0,
 ) -> Dict[str, Any]:
-    """
-    Fetches Google Trends interest over time for keywords.
-    Cache policy: fresh 24h cache first; on live failure, return stale cache
-    when available. Never invent observations as live_google_trends.
-    """
+    """Fetch live Trends data, prefer stale cache, then use labelled baseline."""
     cache_key = _get_cache_key(keywords, geo, timeframe)
     cached = _read_cache(cache_key, allow_stale=False)
     if cached:
         payload, _is_stale = cached
-        result = dict(payload)
-        result["is_cached"] = True
-        result["is_stale"] = False
-        return result
+        return _label_payload(
+            payload,
+            source=LIVE_SOURCE,
+            is_cached=True,
+            is_stale=False,
+            is_synthetic=False,
+            observations_are_live=False,
+        )
 
     clean_keywords = [k.strip() for k in keywords if k.strip()][:5]
     if not clean_keywords:
@@ -98,7 +199,6 @@ def fetch_google_trends(
 
     interest_data: List[Dict[str, Any]] = []
     related_queries_map: Dict[str, Any] = {}
-    source = "live_google_trends"
     live_error: Optional[str] = None
 
     if PYTRENDS_AVAILABLE:
@@ -135,41 +235,63 @@ def fetch_google_trends(
     else:
         live_error = "pytrends_unavailable"
 
-    # Prefer stale cache over inventing live observations.
+    # Prefer stale *live* cache over inventing observations.
     if live_error or not interest_data:
         stale = _read_cache(cache_key, allow_stale=True)
         if stale:
             payload, _ = stale
-            result = dict(payload)
-            result["is_cached"] = True
-            result["is_stale"] = True
-            result["stale_reason"] = live_error or "empty_live_response"
-            return result
+            return _label_payload(
+                payload,
+                source=LIVE_SOURCE,
+                is_cached=True,
+                is_stale=True,
+                is_synthetic=False,
+                observations_are_live=False,
+                reason=live_error or "empty_live_response",
+            )
 
-        # Last resort: clearly labelled empirical baseline (never as live).
-        source = "empirical_market_baseline"
-        interest_data, related_queries_map = _generate_empirical_trends(clean_keywords, timeframe)
+        interest_data, related_queries_map = _generate_empirical_trends(
+            clean_keywords, timeframe
+        )
+        raw_result = {
+            "geo": geo,
+            "timeframe": timeframe,
+            "keywords": clean_keywords,
+            "interest_over_time": interest_data,
+            "related_queries": related_queries_map,
+            "analytics": _analyze_trend_trajectories(interest_data, clean_keywords),
+            "fetched_at": datetime.now().isoformat(),
+        }
+        return _label_payload(
+            raw_result,
+            source=EMPIRICAL_SOURCE,
+            is_cached=False,
+            is_stale=False,
+            is_synthetic=True,
+            observations_are_live=False,
+            reason=live_error or "empty_live_response",
+        )
 
     analytics = _analyze_trend_trajectories(interest_data, clean_keywords)
-
     result = {
-        "source": source,
         "geo": geo,
         "timeframe": timeframe,
         "keywords": clean_keywords,
         "interest_over_time": interest_data,
         "related_queries": related_queries_map,
         "analytics": analytics,
-        "is_cached": False,
-        "is_stale": False,
-        "fetched_at": datetime.now().isoformat()
+        "fetched_at": datetime.now().isoformat(),
     }
-
-    # Only persist genuine live Google Trends payloads into the fresh cache.
-    if source == "live_google_trends" and interest_data:
-        _write_cache(cache_key, result, ttl_hours=DEFAULT_TTL_HOURS)
-
-    return result
+    labelled = _label_payload(
+        result,
+        source=LIVE_SOURCE,
+        is_cached=False,
+        is_stale=False,
+        is_synthetic=False,
+        observations_are_live=True,
+    )
+    _write_cache(cache_key, labelled, ttl_hours=DEFAULT_TTL_HOURS)
+    return labelled
 
 
 def _analyze_trend_trajectories(interest_data: List[Dict[str, Any]], keywords: List[str]) -> Dict[str, Any]:
@@ -216,23 +338,19 @@ def _analyze_trend_trajectories(interest_data: List[Dict[str, Any]], keywords: L
             "trend_direction": direction,
             "peak_month": peak_month,
             "peak_value": int(series.max()),
-            "latest_value": int(series.iloc[-1]) if len(series) > 0 else 0
+            "latest_value": int(series.iloc[-1]) if len(series) > 0 else 0,
         }
 
     return trajectories
 
 
 def _generate_empirical_trends(keywords: List[str], timeframe: str) -> tuple:
-    """
-    Deterministic empirical baseline curves used only when live + stale cache
-    are unavailable. Callers must treat source as empirical_market_baseline.
-    """
+    """Deterministic synthetic baseline used only when live + stale are absent."""
     weeks = 52
     end_date = datetime.now()
     dates = [(end_date - timedelta(weeks=weeks - i)).strftime("%Y-%m-%d") for i in range(weeks)]
 
     interest_data = []
-    # Deterministic seed from keywords so results are reproducible, not random noise.
     seed = int(hashlib.md5(",".join(sorted(keywords)).encode()).hexdigest()[:8], 16) % (2**31)
     rng = np.random.default_rng(seed)
 
@@ -250,12 +368,18 @@ def _generate_empirical_trends(keywords: List[str], timeframe: str) -> tuple:
             "top": [
                 {"query": f"best {kw} online pakistan", "value": 100},
                 {"query": f"{kw} price in pakistan", "value": 85},
-                {"query": f"buy {kw} cash on delivery", "value": 72}
+                {"query": f"buy {kw} cash on delivery", "value": 72},
             ],
             "rising": [
                 {"query": f"new {kw} 2026 collection", "value": 250},
-                {"query": f"{kw} wholesale pakistan", "value": 180}
-            ]
+                {"query": f"{kw} wholesale pakistan", "value": 180},
+            ],
+            "is_synthetic": True,
+            "data_provenance": {
+                "source": EMPIRICAL_SOURCE,
+                "label": "synthetic empirical baseline",
+                "is_synthetic": True,
+            },
         }
 
     return interest_data, related

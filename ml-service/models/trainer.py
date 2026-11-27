@@ -27,6 +27,7 @@ from config import (
     SCORING_CONFIG,
     TRAINING_RANDOM_SEED,
 )
+from datasets.sample_dataset_generator import compute_dataset_fingerprint
 from models.candidate_models import (
     INELIGIBLE_CANDIDATES,
     XGBOOST_AVAILABLE,
@@ -38,6 +39,7 @@ from models.candidate_models import (
 from models.evaluator import evaluate_classification, evaluate_regression
 from models.explainability import compute_global_feature_importances
 from models.label_policy import (
+    APPROVED_MODULE4_CATEGORIES,
     is_rule_generated_target,
     load_label_policy,
     target_derived_columns,
@@ -62,6 +64,35 @@ def _aggregate_fold_metrics(metric_rows: List[Dict[str, Any]]) -> Dict[str, Any]
                 "std": round(float(np.std(numeric)), 4),
             }
     return aggregated
+
+
+def _production_dataset_eligible(dataset_info: Dict[str, Any]) -> bool:
+    """Only an explicitly verified, non-synthetic outcome dataset can be production evidence.
+
+    Uploaded/unverified and synthetic sandbox datasets never satisfy this, even
+    after OI-6 approval is recorded. No code path in this service currently
+    grants ``verified_market`` status; it is reserved for a future reviewed
+    data contract.
+    """
+    return (
+        str(dataset_info.get("data_source", "")).strip().lower() == "verified_market"
+        and dataset_info.get("provenance_status") == "verified"
+        and dataset_info.get("approved_for_production") is True
+        and dataset_info.get("dataset_fingerprint_verified") is True
+    )
+
+
+def _resolve_dataset_fingerprint(
+    dataset_info: Dict[str, Any], provided: Optional[str]
+) -> tuple:
+    """Re-hash the actual file when a path is available; never trust a sidecar."""
+    file_path = dataset_info.get("file_path")
+    if file_path:
+        try:
+            return compute_dataset_fingerprint(Path(file_path)), True
+        except OSError:
+            return provided, False
+    return provided, False
 
 
 class _DecodedClassifier:
@@ -144,12 +175,37 @@ def train_and_compare_models(
         dataset_info.get("is_sample") is True
         or str(dataset_info.get("data_source") or "").lower() == "synthetic"
     )
+    dataset_production_verified = _production_dataset_eligible(dataset_info)
     approved_for_production = (
         bool(oi6["approved"])
         and not synthetic_training
+        and dataset_production_verified
         and is_rule_generated_target(target_col)
     )
     training_mode = "production" if approved_for_production else "experimental_sandbox"
+
+    # business_category is a required FR-4.1 field for feasibility labels. An
+    # unapproved or missing category must not be silently trained as numeric
+    # noise; generic sandbox targets do not carry this contract.
+    if is_rule_generated_target(target_col):
+        if "business_category" not in df.columns:
+            raise ValueError("business_category is required for feasibility training.")
+        bad_categories = sorted(
+            {
+                str(value)
+                for value in df["business_category"].dropna().unique().tolist()
+            }
+            - set(APPROVED_MODULE4_CATEGORIES)
+        )
+        if bad_categories:
+            raise ValueError(
+                "business_category contains unapproved categories: "
+                f"{bad_categories}. Use only the five approved Module 4 categories."
+            )
+
+    dataset_fingerprint, dataset_fingerprint_verified = _resolve_dataset_fingerprint(
+        dataset_info, dataset_fingerprint
+    )
 
     clean_df = df.dropna(subset=[target_col]).copy()
     if clean_df.empty:
@@ -346,7 +402,11 @@ def train_and_compare_models(
         "data_source": dataset_info.get("data_source", provenance.get("data_source", "uploaded_unverified")),
         "dataset_is_sample": bool(dataset_info.get("is_sample", False)),
         "dataset_fingerprint": dataset_fingerprint,
+        "dataset_fingerprint_source": "raw_file_bytes" if dataset_fingerprint_verified else "caller_provided",
+        "dataset_fingerprint_verified": dataset_fingerprint_verified,
         "dataset_ref": dataset_ref,
+        "provenance_status": dataset_info.get("provenance_status", "unverified"),
+        "dataset_production_verified": dataset_production_verified,
         "problem_type": problem_type,
         "target_col": target_col,
         "random_seed": TRAINING_RANDOM_SEED,
@@ -402,6 +462,12 @@ def train_and_compare_models(
             "oi6_status": label_approval_status,
             "training_mode": training_mode,
             "approved_for_production": approved_for_production,
+            "dataset_production_verified": dataset_production_verified,
+            "production_eligibility_basis": (
+                "live OI-6 approval plus verified non-synthetic outcome dataset"
+                if approved_for_production
+                else "experimental sandbox; no verified outcome dataset or incomplete approval"
+            ),
             "reasons": [] if oi6["approved"] else oi6["reasons"],
         },
         "disclaimer": SCORING_CONFIG["limited_data_disclaimer"],
@@ -433,6 +499,12 @@ def train_and_compare_models(
         "label_approval_snapshot": policy_decision,
         "training_mode": training_mode,
         "approved_for_production": approved_for_production,
+        "dataset_production_verified": dataset_production_verified,
+        "production_eligibility_basis": (
+            "live OI-6 approval plus verified non-synthetic outcome dataset"
+            if approved_for_production
+            else "experimental sandbox; no verified outcome dataset or incomplete approval"
+        ),
         "training_provenance": provenance,
         "comparison_report_path": str(comparison_path),
         "comparison_report": comparison_report,
@@ -472,6 +544,8 @@ def train_and_compare_models(
         "label_approval_status": label_approval_status,
         "training_mode": training_mode,
         "approved_for_production": approved_for_production,
+        "dataset_production_verified": dataset_production_verified,
+        "dataset_fingerprint_verified": dataset_fingerprint_verified,
         "sample_split": {
             "train_size": int(len(X_train)),
             "test_size": int(len(X_test)),

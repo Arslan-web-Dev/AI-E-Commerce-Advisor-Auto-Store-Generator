@@ -11,11 +11,15 @@ approved_at and evidence_reference are genuine, non-placeholder values.
 """
 
 import json
+import re
 from datetime import datetime
-from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional
 
-from config import BASE_DIR, LABEL_POLICY_PATH
+from config import (
+    ARTIFACT_SCHEMA_VERSION,
+    FEATURE_SCHEMA_VERSION,
+    LABEL_POLICY_PATH,
+)
 
 APPROVED_MODULE4_CATEGORIES = (
     "Grocery / General Stores",
@@ -28,6 +32,25 @@ APPROVED_MODULE4_CATEGORIES = (
 RULE_LABEL_TARGETS = frozenset({"feasibility_class", "feasibility_score"})
 
 _PLACEHOLDERS = {"", "null", "none", "n/a", "na", "pending", "tbd", "unknown", "unapproved", "-"}
+
+# Prefixes/suffixes used for copies, exports and aliases of a leakage column.
+# A prefixed or renamed rule label must not slip through the serving gate.
+_LEAKAGE_PREFIXES = frozenset({
+    "raw", "original", "source", "input", "target", "label", "derived",
+    "x", "feat", "feature", "pre", "old", "legacy", "combined",
+})
+_LEAKAGE_SUFFIXES = frozenset({
+    "raw", "target", "label", "original", "source", "derived", "value",
+    "copy", "copied", "true", "actual",
+})
+_GENERIC_LEAKAGE_ALIASES = frozenset({
+    "target", "label", "outcome", "ground_truth", "groundtruth", "y_true",
+    "true_label", "true_value", "prediction", "predicted_label",
+})
+_RULE_LEAKAGE_ALIASES = frozenset({
+    "feasibility", "feasibilityscore", "feasibilityclass", "feasibility_label",
+    "feasibility_category", "feasibility_value", "score", "class",
+})
 
 
 class LabelApprovalBlocked(RuntimeError):
@@ -148,28 +171,52 @@ def assert_production_approval(target_col: str) -> Dict[str, Any]:
     return validation
 
 
-def target_derived_columns(target_col: str, columns: Iterable[str]) -> List[str]:
-    """Return only known target companions, preserving unrelated features.
+def normalize_column_name(value: Any) -> str:
+    """Canonicalise column aliases such as ``raw_feasibility_score``.
 
-    The previous implementation dropped every column containing "score", which
-    accidentally removed `logistics_accessibility_score` from classification.
+    Only separators and known copy prefixes/suffixes are removed, so unrelated
+    features like ``logistics_accessibility_score`` keep their identity.
     """
-    normalized = str(target_col).strip().lower()
-    companions = {
-        "feasibility_class": {"feasibility_score"},
-        "feasibility_score": {"feasibility_class"},
-    }.get(normalized, set())
-    return [column for column in columns if column.lower() in companions]
+    normalized = re.sub(r"[^a-z0-9]+", "_", str(value).strip().lower()).strip("_")
+    parts = [part for part in normalized.split("_") if part]
+    while len(parts) > 1 and parts[0] in _LEAKAGE_PREFIXES:
+        parts.pop(0)
+    while len(parts) > 1 and parts[-1] in _LEAKAGE_SUFFIXES:
+        parts.pop()
+    return "_".join(parts)
+
+
+def target_derived_columns(target_col: str, columns: Iterable[str]) -> List[str]:
+    """Return target companions and leaky aliases, preserving real features.
+
+    Both rule-generated targets are leakage for one another. Generic aliases
+    (``target``, ``label``, ``outcome``) and prefixed/renamed copies of a target
+    are also treated as leakage; unrelated score-named features are retained.
+    """
+    target_name = normalize_column_name(target_col)
+    if is_rule_generated_target(target_col):
+        companions = {
+            "feasibility_class", "feasibility_score", "feasibility",
+            "feasibilityscore", "feasibilityclass",
+        } | set(_RULE_LEAKAGE_ALIASES) | set(_GENERIC_LEAKAGE_ALIASES)
+        companions.discard(target_name)
+    else:
+        companions = {target_name} | set(_GENERIC_LEAKAGE_ALIASES)
+    companions.discard("")
+    return [column for column in columns if normalize_column_name(column) in companions]
 
 
 def artifact_ready_for_serving(bundle: Dict[str, Any]) -> bool:
     """Only explicitly promoted, versioned, leakage-free artifacts may serve.
 
-    The live policy is re-read here. An artifact stamped APPROVED while OI-6 was
-    open must not become servable after the decision is revoked or found
-    incomplete.
+    The frozen *schema* version is the contract; the human-facing
+    ``artifact_version`` is descriptive and cannot stand in for it. The live
+    policy is re-read here, so an artifact stamped APPROVED while OI-6 was open
+    must not become servable after approval is revoked or found incomplete.
     """
-    if bundle.get("artifact_version") != "v2.0-fr4":
+    if bundle.get("artifact_schema_version") != ARTIFACT_SCHEMA_VERSION:
+        return False
+    if bundle.get("feature_schema_version") != FEATURE_SCHEMA_VERSION:
         return False
     if not bundle.get("cv_metrics") or not bundle.get("feature_columns"):
         return False
@@ -196,12 +243,18 @@ def artifact_ready_for_serving(bundle: Dict[str, Any]) -> bool:
     live_validation = load_label_policy()["oi6_validation"]
     if not live_validation["approved"]:
         return False
-    # A rule-generated label learned from the synthetic sandbox is pipeline
-    # validation evidence, not a production feasibility outcome dataset.
+
+    # Rule labels learned from a synthetic sandbox or an unverified upload are
+    # pipeline evidence, never a production feasibility outcome dataset.
     provenance = bundle.get("training_provenance") or {}
-    if isinstance(provenance, dict) and (
-        provenance.get("dataset_is_sample") is True
-        or provenance.get("data_source") == "synthetic"
-    ):
+    if not isinstance(provenance, dict):
+        return False
+    if provenance.get("dataset_is_sample") is True:
+        return False
+    if str(provenance.get("data_source", "")).strip().lower() == "synthetic":
+        return False
+    if provenance.get("dataset_production_verified") is not True:
+        return False
+    if provenance.get("dataset_fingerprint_verified") is not True:
         return False
     return True

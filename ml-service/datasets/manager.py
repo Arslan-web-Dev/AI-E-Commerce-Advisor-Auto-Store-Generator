@@ -1,11 +1,13 @@
-import io
-import math
 from pathlib import Path
 from typing import Dict, Any, List, Optional
-import numpy as np
 import pandas as pd
 
-from datasets.sample_dataset_generator import load_dataset_metadata, validate_dataset
+from config import FEATURE_SCHEMA_VERSION, SYNTHETIC_DATA_SOURCE
+from datasets.sample_dataset_generator import (
+    compute_dataset_fingerprint,
+    load_dataset_metadata,
+    validate_dataset,
+)
 
 def inspect_dataset(file_path: Path, target_col: Optional[str] = None) -> Dict[str, Any]:
     """
@@ -105,6 +107,32 @@ def inspect_dataset(file_path: Path, target_col: Optional[str] = None) -> Dict[s
     if duplicates > 0:
         warnings.append(f"Dataset contains {duplicates} duplicate rows.")
 
+    # Always hash the bytes being inspected; a sidecar value is advisory only.
+    actual_fingerprint = compute_dataset_fingerprint(file_path)
+    provenance = load_dataset_metadata(file_path)
+    provenance = dict(provenance)
+    provenance_reasons = list(provenance.get("provenance_reasons") or [])
+
+    # Row-level source identity must agree with the trusted sidecar as well.
+    if "data_source" in df.columns:
+        row_sources = {
+            str(value).strip().lower()
+            for value in df["data_source"].dropna().unique().tolist()
+        }
+        if row_sources != {SYNTHETIC_DATA_SOURCE}:
+            provenance_reasons.append(
+                "Dataset rows do not uniformly declare synthetic provenance."
+            )
+
+    provenance_valid = bool(provenance.get("provenance_valid")) and not provenance_reasons
+    data_source = (
+        SYNTHETIC_DATA_SOURCE if provenance_valid else "uploaded_unverified"
+    )
+    if provenance_reasons:
+        warnings.append(
+            "Dataset provenance is unverified; it cannot be labelled production evidence."
+        )
+
     quality_report = {
         "missing_cells_total": int(df.isna().sum().sum()),
         "duplicate_rows": duplicates,
@@ -114,13 +142,18 @@ def inspect_dataset(file_path: Path, target_col: Optional[str] = None) -> Dict[s
         "schema_validation": None,
     }
 
-    provenance = load_dataset_metadata(file_path)
-    if provenance.get("data_source") == "synthetic":
+    if provenance_valid:
         validation = validate_dataset(df)
         quality_report["schema_validation"] = validation
         if not validation["valid"]:
             warnings.append("Synthetic dataset schema validation failed.")
-            quality_report["warnings"] = warnings
+            quality_report["warnings"] = list(warnings)
+
+    dataset_provenance = dict(provenance.get("dataset_provenance") or {})
+    dataset_provenance.update({
+        "approved_for_production": False,
+        "label_approval_status": "BLOCKED_OI6" if provenance_valid else "BLOCKED",
+    })
 
     return {
         "row_count": row_count,
@@ -129,9 +162,22 @@ def inspect_dataset(file_path: Path, target_col: Optional[str] = None) -> Dict[s
         "problem_type": problem_type,
         "columns_metadata": columns_metadata,
         "data_quality_report": quality_report,
-        "data_source": provenance["data_source"],
-        "dataset_fingerprint": provenance.get("dataset_fingerprint"),
+        "data_source": data_source,
+        "dataset_fingerprint": actual_fingerprint,
+        "dataset_fingerprint_source": "raw_file_bytes",
+        "dataset_fingerprint_verified": provenance_valid,
         "dataset_version": provenance.get("dataset_version"),
         "schema_version": provenance.get("schema_version"),
-        "dataset_provenance": provenance.get("dataset_provenance", {}),
+        "feature_schema_version": FEATURE_SCHEMA_VERSION,
+        "feature_schema_version_valid": bool(
+            provenance.get("feature_schema_version_valid")
+        ) and provenance_valid,
+        "provenance_status": "verified_synthetic" if provenance_valid else "unverified",
+        "provenance_valid": provenance_valid,
+        "provenance_reasons": provenance_reasons,
+        "is_synthetic": provenance_valid,
+        "approved_for_production": False,
+        "is_production_labelled": False,
+        "production_label": "synthetic_sandbox" if provenance_valid else "uploaded_unverified",
+        "dataset_provenance": dataset_provenance,
     }
