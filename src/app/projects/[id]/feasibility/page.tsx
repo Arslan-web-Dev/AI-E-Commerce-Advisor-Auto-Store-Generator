@@ -28,6 +28,13 @@ interface FeasibilityRun {
   training_provenance?: Record<string, unknown> | null;
 }
 
+interface CollectionRunSummary {
+  id: string;
+  status?: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+}
+
 interface ProjectFeatures {
   competitor_density_per_km2?: number | null;
   competitors_count?: number | null;
@@ -68,6 +75,10 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
   const [run, setRun] = useState<FeasibilityRun | null>(null);
   const [features, setFeatures] = useState<ProjectFeatures | null>(null);
   const [latestProcessingRunId, setLatestProcessingRunId] = useState<string | null>(null);
+  const [processingRunStatus, setProcessingRunStatus] = useState<string | null>(null);
+  const [collectionRun, setCollectionRun] = useState<CollectionRunSummary | null>(null);
+  // Captured in an effect so render stays pure; it anchors snapshot-age copy.
+  const [snapshotEvaluatedAt, setSnapshotEvaluatedAt] = useState<number | null>(null);
   const [competitors, setCompetitors] = useState<FeasibilityCompetitor[]>([]);
   const [competitorTotal, setCompetitorTotal] = useState(0);
   const [competitorLoad, setCompetitorLoad] = useState<CompetitorLoadResult<FeasibilityCompetitor> | null>(null);
@@ -106,15 +117,26 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
         if (res.ok) {
           const data = await res.json();
           setRun(data.data || null);
+        } else {
+          const failure = await res.json().catch(() => ({}));
+          setError(failure.error || 'Feasibility run could not be loaded.');
         }
 
-        // 3. Fetch engineered features and the processing run they came from.
-        //    These are real stored values; unavailable sources remain N/A.
+        // 3. Fetch engineered features together with the processing run and
+        //    collection snapshot they were derived from. Unavailable sources
+        //    stay N/A; a provenance mismatch is reported by the API.
         const featRes = await fetch(`/api/projects/${projectId}/features`);
         if (featRes.ok) {
           const featData = await featRes.json();
           setFeatures(featData.features || null);
           setLatestProcessingRunId(featData.latest_run?.id ?? null);
+          setProcessingRunStatus(featData.latest_run?.status ?? null);
+          setCollectionRun(featData.collection_run ?? featData.latest_run?.collection_run ?? null);
+          // Captured after an asynchronous fetch, not during render/effect setup.
+          setSnapshotEvaluatedAt(Date.now());
+        } else {
+          const failure = await featRes.json().catch(() => ({}));
+          setError(failure.error || 'Feature provenance could not be loaded.');
         }
 
         // 4. Fetch real demand trend observations when present. No embedded
@@ -225,6 +247,18 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
     );
   }
 
+  // Feature freshness is reported from the linked collection snapshot, never
+  // inferred from the presence of a feature row.
+  const snapshotTimestamp = collectionRun?.completed_at || collectionRun?.started_at || null;
+  const parsedSnapshotTime = snapshotTimestamp ? Date.parse(snapshotTimestamp) : NaN;
+  const snapshotAgeDays =
+    Number.isFinite(parsedSnapshotTime) && snapshotEvaluatedAt != null
+      ? Math.floor((snapshotEvaluatedAt - parsedSnapshotTime) / 86_400_000)
+      : null;
+  const featuresStale = snapshotAgeDays != null && snapshotAgeDays > 30;
+  const featuresPartial = collectionRun?.status === 'partial';
+  const featuresProvenanceUnknown = Boolean(features) && !collectionRun;
+
   // No synthetic fallback: an unscored project explicitly shows N/A.
   const hasScore = run?.score_value != null && Number.isFinite(Number(run.score_value));
   const scoreVal = hasScore ? Number(run!.score_value) : null;
@@ -234,10 +268,14 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
     scoringMode === 'provisional_mcda'
       ? 'Provisional MCDA'
       : scoringMode === 'supervised_model'
-        ? 'Supervised ML'
+        ? 'Supervised ML (legacy; not served under OI-6)'
         : scoringMode === 'unavailable'
           ? 'Unavailable'
           : 'Not scored';
+  const scoreDisclosure =
+    hasScore && scoringMode === 'provisional_mcda'
+      ? 'The displayed index is explicitly provisional MCDA, not production ML and not a calibrated probability.'
+      : 'No production ML score is served. Any provisional MCDA index is explicitly labelled, is not production ML and is never presented as a calibrated probability.';
   const saturationPer100k =
     features?.saturation_index != null &&
     Number.isFinite(Number(features.saturation_index)) &&
@@ -320,7 +358,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
               Location Feasibility Score
             </span>
             <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0.25rem 0 0.5rem', color: '#dae2fd' }}>
-              {project?.title || 'Retail Venture'}
+              {project?.title || 'Untitled project'}
             </h1>
             <p style={{ opacity: 0.7, fontSize: '0.875rem', margin: 0 }}>
               Target Area: <strong>{project?.target_location || project?.city || 'Not specified'}</strong> · Radius: {radiusKm ?? 'N/A'} km
@@ -352,11 +390,29 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
           ⚠️ <strong>Limited Data Advisory:</strong>{' '}
           <strong>{LIMITED_DATA_DISCLAIMER}</strong>.{' '}
           {run?.disclaimer ?? ''}{' '}
+          OI-6 blocks supervised ML serving: no approved supervised model may be used for a
+          production score. {scoreDisclosure}{' '}
           {regionInfo?.analysis_enabled
-            ? 'Punjab is the verified coverage region. Nationwide OpenStreetMap competition indicators are shown with their own scope and are never relabelled as local observations. The score is a provisional MCDA index, not a calibrated supervised-model probability.'
+            ? 'Punjab is the verified coverage region. Nationwide OpenStreetMap competition indicators are shown with their own scope and are never relabelled as local observations.'
             : `${regionLabel ? regionLabel : 'This region'} is recognised nationally, but verified local benchmarks are not yet available. Punjab benchmarks are never substituted as local evidence.`}{' '}
           Always verify on-ground lease terms before committing capital.
         </div>
+
+        {(featuresStale || featuresPartial || featuresProvenanceUnknown) && (
+          <div role="status" style={{ padding: '0.75rem 1.25rem', backgroundColor: '#f59e0b12', border: '1px solid #f59e0b55', borderRadius: '0.5rem', fontSize: '0.78rem', color: '#fbbf24', lineHeight: 1.5 }}>
+            <strong>Feature freshness warning:</strong>{' '}
+            {featuresStale
+              ? `These features come from a ${snapshotAgeDays}-day-old collection snapshot. Re-collect and re-process before relying on this analysis. `
+              : ''}
+            {featuresPartial
+              ? 'They were derived from a partial collection snapshot; unavailable domains remain N/A. '
+              : ''}
+            {featuresProvenanceUnknown
+              ? 'The linked collection snapshot is unknown for this stored feature row; treat the values as unverified. '
+              : ''}
+            No value is substituted for a missing or out-of-scope source.
+          </div>
+        )}
 
         {/* 2-Column Analytics Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>
@@ -438,7 +494,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
           </div>
           <TrendChart
             trendSeries={trendSeries}
-            category={project?.category || 'Retail'}
+            category={project?.category || 'Unspecified category'}
             slope={demandTrend?.trend_slope ?? null}
             sourceIsUsable={isUsableDemandTrend(demandTrend, project)}
             isCached={demandTrend?.freshness === 'cached'}
@@ -483,7 +539,9 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
             <div>Saturation index: <strong>{displayMetric(features?.saturation_index, 2)} / 100k residents</strong></div>
           </div>
           <p style={{ fontSize: '0.72rem', opacity: 0.65, margin: '0.75rem 0 0 0' }}>
-            N/A means the source was unavailable or out of scope; no value was imputed for display.
+            Collection snapshot: <strong>{collectionRun?.id ? collectionRun.id.slice(0, 8) : 'Unknown'}</strong> · Processing status:{' '}
+            <strong>{processingRunStatus ?? 'Unknown'}</strong>. N/A means the source was unavailable or out of
+            scope; no value was imputed for display.
           </p>
         </div>
       </div>

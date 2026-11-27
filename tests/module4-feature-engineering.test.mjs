@@ -277,6 +277,9 @@ function mockSupabase({ runProjectId = 'project-1', runStatus = 'completed', con
       const builder = {
         select() { return builder; },
         eq(field, value) { builder._eq = { field, value }; return builder; },
+        in() { return builder; },
+        order() { return builder; },
+        limit() { return builder; },
         single() {
           if (table === 'project_processing_runs') {
             return Promise.resolve({ data: { project_id: runProjectId, status: runStatus, quality_score: 90, data_completeness: 'complete' }, error: null });

@@ -12,6 +12,11 @@ import type {
   DataCompleteness,
 } from '@/types/feature-processing';
 import { isUsableDemandTrend } from './trend-validity';
+import {
+  getRegion,
+  PAKISTAN_COUNTRY,
+  PAKISTAN_COUNTRY_CODE,
+} from '@/lib/geo/pakistan-geography';
 
 export interface CleanedDataset {
   competitors: CompetitorRecord[];
@@ -39,6 +44,10 @@ export interface CleanedDataset {
 }
 
 const PKR_TO_USD_RATE = 278;
+const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+/** Manual estimates stay usable but must remain labelled as estimates. */
+const TRUSTED_EVIDENCE_FRESHNESS = new Set(['live', 'cached', 'verified_benchmark', 'manual_estimate']);
+const TRUSTED_EVIDENCE_PROVENANCE = new Set(['external_api', 'licensed_dataset', 'manual_estimate']);
 type TrendProject = Pick<Project, 'city' | 'district' | 'region' | 'lat' | 'lng' | 'target_location'>;
 
 function finiteInRange(value: unknown, min: number, max: number): value is number {
@@ -54,6 +63,116 @@ function validCostMidpoint(record: CostEstimateRecord | undefined): number | nul
   return (amount_min + amount_max) / 2;
 }
 
+function normaliseScope(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim().toLowerCase();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function scopeTokens(value: unknown): string[] {
+  const scope = normaliseScope(value);
+  if (!scope) return [];
+  return scope
+    .split(/[,;()]/)
+    .map((token) => token.replace(/[~0-9.]+\s*km.*$/i, '').trim())
+    .filter((token) => token.length > 0);
+}
+
+function isNationalScope(value: string): boolean {
+  return (
+    value === PAKISTAN_COUNTRY.toLowerCase() ||
+    value === PAKISTAN_COUNTRY_CODE.toLowerCase() ||
+    value.includes('national')
+  );
+}
+
+function projectScopes(project: TrendProject | null): string[] {
+  if (!project) return [];
+  const region = getRegion(project.region ?? null);
+  return [project.city, project.district, project.region, project.target_location, region?.name, region?.code]
+    .map(normaliseScope)
+    .filter((value): value is string => value !== null);
+}
+
+/** National fallbacks are not local evidence when the project has a local scope. */
+function geographyMatchesProject(geography: unknown, project: TrendProject | null): boolean {
+  const tokens = scopeTokens(geography);
+  if (tokens.length === 0) return false;
+  const accepted = projectScopes(project);
+  if (tokens.some((token) => accepted.includes(token))) return true;
+  if (
+    project?.lat != null &&
+    project?.lng != null &&
+    Number.isFinite(Number(project.lat)) &&
+    Number.isFinite(Number(project.lng)) &&
+    normaliseScope(geography)?.replace(/\s+/g, '') ===
+      `${Number(project.lat).toFixed(4)},${Number(project.lng).toFixed(4)}`
+  ) {
+    return true;
+  }
+  const hasLocalScope = accepted.some((scope) => !isNationalScope(scope));
+  return tokens.some(isNationalScope) && !hasLocalScope;
+}
+
+/** Cost rows carry their source geography only in the rent assumptions text. */
+function costGeographyMatches(record: CostEstimateRecord, project: TrendProject | null): boolean {
+  if (!project || typeof record.assumptions !== 'string') return true;
+  const source = record.assumptions.match(/Source geography:\s*([^\.]+)/i);
+  if (!source) return true;
+  const tokens = scopeTokens(source[1]);
+  if (tokens.length === 0) return true;
+  const accepted = projectScopes(project);
+  if (tokens.some((token) => accepted.includes(token))) return true;
+  const hasLocalScope = accepted.some((scope) => !isNationalScope(scope));
+  return tokens.some(isNationalScope) && !hasLocalScope;
+}
+
+function evidenceIsFresh(
+  record: { freshness?: unknown; retrieved_at?: unknown; period_year?: unknown },
+  nowMs: number
+): boolean {
+  const freshness = typeof record.freshness === 'string' ? record.freshness.toLowerCase() : '';
+  if (freshness && !TRUSTED_EVIDENCE_FRESHNESS.has(freshness)) return false;
+  const retrievedAt = typeof record.retrieved_at === 'string' ? Date.parse(record.retrieved_at) : NaN;
+  if (!Number.isFinite(retrievedAt) || retrievedAt > nowMs + FUTURE_TOLERANCE_MS) return false;
+  if (
+    typeof record.period_year === 'number' &&
+    record.period_year > new Date(nowMs).getUTCFullYear()
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function evidenceIsTrusted(provenance: unknown): boolean {
+  return typeof provenance === 'string' && TRUSTED_EVIDENCE_PROVENANCE.has(provenance.toLowerCase());
+}
+
+function citationIsConsistent(
+  provenance: unknown,
+  provider: string,
+  citation: string | undefined
+): boolean {
+  if (
+    /synthetic[\s_]demo|demo mode/i.test(`${provider} ${citation ?? ''}`) &&
+    provenance !== 'synthetic_demo'
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/**
+ * A rent row can quote a cached rate while carrying a different provenance
+ * label. Treat that mismatch as unverified rather than as sourced evidence.
+ */
+function costAssumptionsAreConsistent(record: CostEstimateRecord): boolean {
+  if (typeof record.assumptions === 'string' && /provenance:\s*synthetic_demo/i.test(record.assumptions)) {
+    return false;
+  }
+  return citationIsConsistent(record.provenance, record.provider, record.assumptions);
+}
+
 export function cleanAndValidateData(
   competitors: CompetitorRecord[],
   observations: MarketObservation[],
@@ -64,6 +183,24 @@ export function cleanAndValidateData(
 ): CleanedDataset {
   let imputations_count = 0;
   let score = 0;
+  const nowMs = Date.now();
+
+  // Stale, future-dated, out-of-scope or synthetic/mislabelled rows are stored
+  // for audit but never verified as evidence for a feature or a quality point.
+  const acceptedObservations = observations.filter(
+    (o) =>
+      evidenceIsTrusted(o.provenance) &&
+      evidenceIsFresh(o, nowMs) &&
+      citationIsConsistent(o.provenance, o.provider, o.source_citation) &&
+      geographyMatchesProject(o.geography, project)
+  );
+  const acceptedCosts = costs.filter(
+    (c) =>
+      evidenceIsTrusted(c.provenance) &&
+      evidenceIsFresh(c, nowMs) &&
+      costAssumptionsAreConsistent(c) &&
+      costGeographyMatches(c, project)
+  );
 
   // 1. Process Competitors Domain (Max 25 pts)
   const validCompetitors = competitors.filter(
@@ -76,11 +213,14 @@ export function cleanAndValidateData(
   score += competitorsQuality;
 
   // 2. Process Regional Demographics Domain (Max 25 pts)
-  const popObs = observations.find((o) => o.metric_name === 'population');
-  const netObs = observations.find((o) => o.metric_name === 'internet_penetration_pct');
-  const ecomObs = observations.find((o) => o.metric_name === 'ecommerce_growth_rate_pct');
+  const popObs = acceptedObservations.find((o) => o.metric_name === 'population');
+  const netObs = acceptedObservations.find((o) => o.metric_name === 'internet_penetration_pct');
+  const ecomObs = acceptedObservations.find((o) => o.metric_name === 'ecommerce_growth_rate_pct');
 
   const demoMissingFields: string[] = [];
+  if (acceptedObservations.length < observations.length) {
+    demoMissingFields.push('observations_unverified_stale_future_or_out_of_scope');
+  }
   let population: number | null = null;
   if (popObs && finiteInRange(popObs.metric_value, 1, Number.MAX_SAFE_INTEGER)) {
     population = Math.round(popObs.metric_value);
@@ -111,7 +251,12 @@ export function cleanAndValidateData(
   // observations are retained for audit but score no quality points.
   const trendsMissingFields: string[] = [];
   let trendsQuality = 0;
-  const usableTrend = isUsableDemandTrend(trends, project);
+  const usableTrend = Boolean(
+    trends &&
+      evidenceIsTrusted(trends.provenance) &&
+      evidenceIsFresh(trends, nowMs) &&
+      isUsableDemandTrend(trends, project)
+  );
   if (usableTrend && trends && trends.trend_series && trends.trend_series.length >= 6) {
     trendsQuality = 25;
   } else if (usableTrend && trends) {
@@ -126,10 +271,13 @@ export function cleanAndValidateData(
 
   // 4. Process Costs Domain (Max 25 pts)
   const costsMissingFields: string[] = [];
-  const setupRecord = costs.find((c) => c.cost_type === 'setup');
-  const rentRecord = costs.find((c) => c.cost_type === 'rent_monthly');
-  const mktRecord = costs.find((c) => c.cost_type === 'marketing_initial');
-  const logRecord = costs.find((c) => c.cost_type === 'logistics_per_order');
+  if (acceptedCosts.length < costs.length) {
+    costsMissingFields.push('cost_estimates_unverified_stale_future_or_out_of_scope');
+  }
+  const setupRecord = acceptedCosts.find((c) => c.cost_type === 'setup');
+  const rentRecord = acceptedCosts.find((c) => c.cost_type === 'rent_monthly');
+  const mktRecord = acceptedCosts.find((c) => c.cost_type === 'marketing_initial');
+  const logRecord = acceptedCosts.find((c) => c.cost_type === 'logistics_per_order');
 
   const setupMidpoint = validCostMidpoint(setupRecord);
   const rentMidpoint = validCostMidpoint(rentRecord);
@@ -184,9 +332,9 @@ export function cleanAndValidateData(
   // Compute Provenance Breakdown
   const provenances: DataProvenance[] = [
     ...competitors.map((c) => c.provenance),
-    ...observations.map((o) => o.provenance),
-    ...(trends ? [trends.provenance] : []),
-    ...costs.map((c) => c.provenance),
+    ...acceptedObservations.map((o) => o.provenance),
+    ...(usableTrend && trends ? [trends.provenance] : []),
+    ...acceptedCosts.map((c) => c.provenance),
   ];
 
   const breakdown: ProvenanceBreakdown = {
@@ -227,8 +375,8 @@ export function cleanAndValidateData(
       missing_fields: compMissingFields,
     },
     regional_stats: {
-      available: observations.length > 0,
-      item_count: observations.length,
+      available: acceptedObservations.length > 0,
+      item_count: acceptedObservations.length,
       provenance: popObs?.provenance || 'unavailable',
       quality_pct: Math.round(
         (((population !== null ? 15 : 0) +
@@ -238,16 +386,16 @@ export function cleanAndValidateData(
       missing_fields: demoMissingFields,
     },
     trends: {
-      available: Boolean(trends),
-      item_count: trends?.trend_series?.length || 0,
-      provenance: trends?.provenance || 'unavailable',
+      available: usableTrend,
+      item_count: usableTrend && trends ? trends.trend_series?.length || 0 : 0,
+      provenance: usableTrend && trends ? trends.provenance : 'unavailable',
       quality_pct: Math.round((trendsQuality / 25) * 100),
       missing_fields: trendsMissingFields,
     },
     costs: {
-      available: costs.length > 0,
-      item_count: costs.length,
-      provenance: costs[0]?.provenance || 'unavailable',
+      available: acceptedCosts.length > 0,
+      item_count: acceptedCosts.length,
+      provenance: acceptedCosts[0]?.provenance || 'unavailable',
       quality_pct: Math.round((costsQuality / 25) * 100),
       missing_fields: costsMissingFields,
     },
@@ -261,7 +409,9 @@ export function cleanAndValidateData(
     population,
     internet_penetration_pct,
     ecommerce_growth_rate_pct,
-    demand_trend: trends,
+    // A stale, cross-region, synthetic or future-dated trend is nulled here
+    // even when the raw row is still available in storage for audit.
+    demand_trend: usableTrend ? trends : null,
     rent_per_sqft: rentPerSqft,
     rent_available: rentAvailable,
     costs: normalizedCosts,

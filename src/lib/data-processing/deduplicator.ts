@@ -1,5 +1,5 @@
-import { CompetitorRecord } from '@/types/data-collection';
-import { DeduplicationStats } from '@/types/feature-processing';
+import type { CompetitorRecord } from '@/types/data-collection';
+import type { DeduplicationStats } from '@/types/feature-processing';
 
 /**
  * Calculates great-circle distance between two coordinates in kilometers using Haversine formula.

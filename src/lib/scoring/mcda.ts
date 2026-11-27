@@ -25,6 +25,14 @@ export const DEFAULT_MCDA_CONFIG = {
 export type ScoringMode = 'supervised_model' | 'provisional_mcda' | 'unavailable';
 export type Classification = 'High Feasibility' | 'Medium Feasibility' | 'Low Feasibility' | 'Not Feasible';
 
+/** OI-6 is open, so no supervised model may be served as a production score. */
+const OI6_SERVING_DISCLAIMER =
+  ' OI-6 blocks supervised ML serving; this provisional MCDA index is not production ML.';
+
+function reportDisclaimer(): string {
+  return `${LIMITED_DATA_DISCLAIMER} ${PROVISIONAL_DISCLAIMER}${OI6_SERVING_DISCLAIMER}`;
+}
+
 /** Backwards-compatible classifier that now uses the SRS threshold contract. */
 export function classifyScore(
   score: number,
@@ -193,7 +201,7 @@ function buildUnavailableReport(
   reason: string,
   missingDrivers: string[] = []
 ) {
-  const disclaimer = `${LIMITED_DATA_DISCLAIMER} ${PROVISIONAL_DISCLAIMER}`;
+  const disclaimer = reportDisclaimer();
   return {
     project_id: projectId,
     processing_run_id: processingRunId,
@@ -233,6 +241,62 @@ function hasEssentialScoringDrivers(vector: EngineeredVector): boolean {
   return vector.norm_budget_ratio != null && vector.norm_avg_demand != null;
 }
 
+/**
+ * Reuse an existing completed report for the same processing run instead of
+ * appending another one. No rows are deleted; without a dedicated unique
+ * constraint this is a read-then-insert guard (with a conflict re-read).
+ */
+async function findCompletedReport(
+  supabase: SupabaseClient,
+  projectId: string,
+  processingRunId: string
+) {
+  const { data, error } = await supabase
+    .from('project_feasibility_runs')
+    .select('*')
+    .eq('project_id', projectId)
+    .eq('processing_run_id', processingRunId)
+    .eq('status', 'completed')
+    // Limit explicitly: a legacy duplicate must not turn the guard into a
+    // PGRST116 "multiple rows" error. Choose the newest surviving report.
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) {
+    return { error: `Failed to check existing feasibility run: ${error.message}`, status: 500 };
+  }
+  return { data: data?.id ? data : null };
+}
+
+async function persistFeasibilityReport(
+  supabase: SupabaseClient,
+  result: Record<string, unknown>,
+  projectId: string,
+  processingRunId: string
+) {
+  const existing = await findCompletedReport(supabase, projectId, processingRunId);
+  if (existing.error) {
+    return { data: null, error: existing.error, status: existing.status };
+  }
+  if (existing.data) return { data: existing.data, error: null };
+
+  const { data, error } = await supabase
+    .from('project_feasibility_runs')
+    .insert(result)
+    .select()
+    .single();
+
+  // A future/already-deployed unique constraint may reject a racing insert.
+  // Return the winning row rather than deleting anyone's report.
+  if (error?.code === '23505') {
+    const winner = await findCompletedReport(supabase, projectId, processingRunId);
+    if (winner.data) return { data: winner.data, error: null };
+  }
+
+  return { data, error };
+}
+
 export async function processFeasibility(
   supabase: SupabaseClient,
   projectId: string,
@@ -260,6 +324,7 @@ export async function processFeasibility(
   const { data: features, error: featErr } = await supabase
     .from('project_features')
     .select('*')
+    .eq('project_id', projectId)
     .eq('processing_run_id', processingRunId)
     .single();
 
@@ -281,13 +346,7 @@ export async function processFeasibility(
       thresholds,
       'Data quality is too poor or essential features are unavailable.'
     );
-    const { data: inserted, error: insertErr } = await supabase
-      .from('project_feasibility_runs')
-      .insert(result)
-      .select()
-      .single();
-
-    return { data: inserted, error: insertErr };
+    return await persistFeasibilityReport(supabase, result, projectId, processingRunId);
   }
 
   // OI-6 is open: supervised feasibility inference is intentionally disabled.
@@ -313,13 +372,7 @@ export async function processFeasibility(
       'Essential budget or in-scope demand drivers are unavailable; no score was computed.',
       missing
     );
-    const { data: inserted, error: insertErr } = await supabase
-      .from('project_feasibility_runs')
-      .insert(result)
-      .select()
-      .single();
-
-    return { data: inserted, error: insertErr };
+    return await persistFeasibilityReport(supabase, result, projectId, processingRunId);
   }
 
   const roundedScore = roundFeasibilityScore(score);
@@ -346,7 +399,7 @@ export async function processFeasibility(
       oi_id: 'OI-6',
       artifact: null,
     },
-    disclaimer: `${LIMITED_DATA_DISCLAIMER} ${PROVISIONAL_DISCLAIMER}`,
+    disclaimer: reportDisclaimer(),
     explanations: {
       factors: explanations,
       missing_drivers,
@@ -355,16 +408,11 @@ export async function processFeasibility(
       risk_label: risk.label,
       data_quality: run.quality_score,
       completeness: run.data_completeness,
-      disclaimer: `${LIMITED_DATA_DISCLAIMER} ${PROVISIONAL_DISCLAIMER}`,
+      disclaimer: reportDisclaimer(),
       label_approval_status: 'BLOCKED',
+      oi_id: 'OI-6',
     },
   };
 
-  const { data: inserted, error: insertErr } = await supabase
-    .from('project_feasibility_runs')
-    .insert(result)
-    .select()
-    .single();
-
-  return { data: inserted, error: insertErr };
+  return await persistFeasibilityReport(supabase, result, projectId, processingRunId);
 }

@@ -1,12 +1,12 @@
-import { SupabaseClient } from '@supabase/supabase-js';
-import { Project } from '@/types/project';
-import {
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { Project } from '@/types/project';
+import type {
   CompetitorRecord,
   MarketObservation,
   DemandTrendRecord,
   CostEstimateRecord,
 } from '@/types/data-collection';
-import {
+import type {
   FeatureProcessingResult,
   ProcessingRunRecord,
   ProjectFeatureRecord,
@@ -14,56 +14,149 @@ import {
 import { deduplicateCompetitors } from './deduplicator';
 import { cleanAndValidateData } from './cleaner';
 import { engineerFeatures } from './feature-engineer';
+import { isUsableDemandTrend } from './trend-validity';
+
+const ELIGIBLE_COLLECTION_STATUSES = ['completed', 'partial'];
+const TRUSTED_TREND_PROVENANCE = new Set(['external_api', 'licensed_dataset', 'manual_estimate']);
+const FUTURE_TOLERANCE_MS = 5 * 60 * 1000;
+
+function assertNoError(label: string, error: { message: string } | null | undefined): void {
+  if (error) {
+    throw new Error(`${label}: ${error.message}`);
+  }
+}
+
+/** A timestamp must exist and must not be in the future (small clock skew allowed). */
+function freshTimestamp(value: string | null | undefined, nowMs: number): boolean {
+  if (typeof value !== 'string' || !value.trim()) return false;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) && parsed <= nowMs + FUTURE_TOLERANCE_MS;
+}
+
+function hasValidTrendSeries(trend: DemandTrendRecord): boolean {
+  const series = trend.trend_series;
+  return (
+    Array.isArray(series) &&
+    series.length > 0 &&
+    series.every(
+      (point) =>
+        point != null &&
+        typeof point.month === 'string' &&
+        point.month.trim().length > 0 &&
+        typeof point.index === 'number' &&
+        Number.isFinite(point.index) &&
+        point.index >= 0 &&
+        point.index <= 100
+    )
+  );
+}
+
+/**
+ * Within one collection snapshot, pick the newest trend that can actually be
+ * used as local evidence. A newer stale/cross-region/malformed row must not
+ * hide an older usable row, and an unusable newest row never becomes a score.
+ */
+export function selectUsableDemandTrend(
+  trends: DemandTrendRecord[],
+  project: Project,
+  nowMs: number = Date.now()
+): DemandTrendRecord | null {
+  const newestFirst = [...trends].sort((a, b) => {
+    const aTime = Date.parse(a.retrieved_at || '') || 0;
+    const bTime = Date.parse(b.retrieved_at || '') || 0;
+    return bTime - aTime;
+  });
+
+  return (
+    newestFirst.find(
+      (trend) =>
+        isUsableDemandTrend(trend, project) &&
+        TRUSTED_TREND_PROVENANCE.has(String(trend.provenance ?? '').toLowerCase()) &&
+        // A demo provider cannot become verified evidence by relabelling its
+        // provenance as external_api.
+        !/synthetic[\s_]demo|demo mode/i.test(String(trend.provider ?? '')) &&
+        hasValidTrendSeries(trend) &&
+        typeof trend.avg_interest === 'number' &&
+        Number.isFinite(trend.avg_interest) &&
+        trend.avg_interest >= 0 &&
+        trend.avg_interest <= 100 &&
+        freshTimestamp(trend.retrieved_at, nowMs) &&
+        (!trend.cache_retrieved_at || freshTimestamp(trend.cache_retrieved_at, nowMs))
+    ) ?? null
+  );
+}
 
 export async function processProjectFeatures(
   supabase: SupabaseClient,
   project: Project
 ): Promise<FeatureProcessingResult> {
   const startedAt = new Date().toISOString();
+  const nowMs = Date.now();
 
-  // 1. Fetch latest collection run if any
-  const { data: latestColRun } = await supabase
+  // 1. Bind this processing run to exactly one eligible collection snapshot.
+  //    Failed, pending and running collections are never a valid source.
+  const { data: collectionRun, error: collectionError } = await supabase
     .from('project_collection_runs')
-    .select('id')
+    .select('id, project_id, status')
     .eq('project_id', project.id)
+    .in('status', ELIGIBLE_COLLECTION_STATUSES)
     .order('started_at', { ascending: false })
     .limit(1)
     .maybeSingle();
 
-  const collectionRunId = latestColRun?.id || null;
+  assertNoError('Failed to read the collection run', collectionError);
+  if (!collectionRun?.id) {
+    throw new Error(
+      'No completed or partial collection run is available. Collect project data before engineering features.'
+    );
+  }
+  const collectionRunId = String(collectionRun.id);
 
-  // 2. Fetch raw collected records
+  // 2. Read only rows belonging to that snapshot. A read failure is an error,
+  //    never an empty dataset that would look like a successful run.
   const [
-    { data: rawCompetitors },
-    { data: observations },
-    { data: trends },
-    { data: costs },
+    competitorsResult,
+    observationsResult,
+    trendsResult,
+    costsResult,
   ] = await Promise.all([
     supabase
       .from('project_competitors')
       .select('*')
-      .eq('project_id', project.id),
+      .eq('project_id', project.id)
+      .eq('run_id', collectionRunId),
     supabase
       .from('project_market_observations')
       .select('*')
-      .eq('project_id', project.id),
+      .eq('project_id', project.id)
+      .eq('run_id', collectionRunId),
     supabase
       .from('project_demand_trends')
       .select('*')
       .eq('project_id', project.id)
+      .eq('run_id', collectionRunId)
       .order('retrieved_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
+      .limit(100),
     supabase
       .from('project_cost_estimates')
       .select('*')
-      .eq('project_id', project.id),
+      .eq('project_id', project.id)
+      .eq('run_id', collectionRunId),
   ]);
 
-  const competitorList: CompetitorRecord[] = rawCompetitors || [];
-  const observationList: MarketObservation[] = observations || [];
-  const demandTrendRecord: DemandTrendRecord | null = trends || null;
-  const costList: CostEstimateRecord[] = costs || [];
+  assertNoError('Failed to read collected competitors', competitorsResult.error);
+  assertNoError('Failed to read collected market observations', observationsResult.error);
+  assertNoError('Failed to read collected demand trends', trendsResult.error);
+  assertNoError('Failed to read collected cost estimates', costsResult.error);
+
+  const competitorList: CompetitorRecord[] = (competitorsResult.data ?? []) as CompetitorRecord[];
+  const observationList: MarketObservation[] = (observationsResult.data ?? []) as MarketObservation[];
+  const demandTrendRecord: DemandTrendRecord | null = selectUsableDemandTrend(
+    (trendsResult.data ?? []) as DemandTrendRecord[],
+    project,
+    nowMs
+  );
+  const costList: CostEstimateRecord[] = (costsResult.data ?? []) as CostEstimateRecord[];
 
   // 3. Deduplicate Competitors
   const { deduplicated, stats: deduplicationStats } = deduplicateCompetitors(competitorList);
@@ -78,7 +171,8 @@ export async function processProjectFeatures(
     project
   );
 
-  // 5. Create initial processing run record in database
+  // 5. Create initial processing run record in database, explicitly tied to
+  //    the collection snapshot whose rows were read above.
   const { data: runRecord, error: runError } = await supabase
     .from('project_processing_runs')
     .insert({
@@ -101,7 +195,7 @@ export async function processProjectFeatures(
   }
 
   try {
-    // 6. Engineer Features & ML Vector
+    // 6. Engineer Features & deterministic vector for provisional scoring
     const engineeredFeatures = engineerFeatures(project, cleanedDataset, runRecord.id);
 
     // 7. Persist Features

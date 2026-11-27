@@ -8,9 +8,15 @@ interface FeatureQualityPanelProps {
   isSubmitted: boolean;
 }
 
+function displayValue(value: number | null | undefined, digits = 0): string {
+  if (value == null || !Number.isFinite(Number(value))) return 'N/A';
+  return Number(value).toFixed(digits);
+}
+
 export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQualityPanelProps) {
   const [features, setFeatures] = useState<ProjectFeatureRecord | null>(null);
   const [latestRun, setLatestRun] = useState<ProcessingRunRecord | null>(null);
+  const [collectionRunId, setCollectionRunId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,10 +31,19 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
         const data = await res.json();
         setFeatures(data.features);
         setLatestRun(data.latest_run);
+        setCollectionRunId(data.collection_run?.id ?? null);
       } else {
+        // Never keep a previously loaded row on screen when provenance cannot
+        // be verified for the current request.
+        setFeatures(null);
+        setLatestRun(null);
+        setCollectionRunId(null);
         setError('Failed to fetch processed features.');
       }
     } catch {
+      setFeatures(null);
+      setLatestRun(null);
+      setCollectionRunId(null);
       setError('Network error fetching feature records.');
     } finally {
       setLoading(false);
@@ -57,6 +72,7 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
       if (res.ok && data.success) {
         setFeatures(data.features);
         setLatestRun(data.run);
+        setCollectionRunId(data.run?.collection_run_id ?? null);
       } else {
         setError(data.error || 'Failed to process features.');
       }
@@ -117,7 +133,7 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
               </span>
             </div>
             <p className="text-[12px] text-[#bbcabf] mt-0.5">
-              Deterministic deduplication, metric imputation, and ML-ready vector extraction
+              Deterministic deduplication, explicit N/A for unavailable sources, and a bounded vector for provisional scoring
             </p>
           </div>
         </div>
@@ -159,7 +175,7 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
           <span className="material-symbols-outlined text-[40px] text-[#4cd7f6]/60">query_stats</span>
           <h3 className="text-[15px] font-semibold text-[#dae2fd]">Feature Pipeline Not Yet Run</h3>
           <p className="text-[12px] text-[#bbcabf] max-w-md">
-            Raw market data collected in Module 3 has not been transformed into engineered features. Click &quot;Run Feature Pipeline&quot; above to calculate category saturation, budget ratios, and the normalized ML vector.
+            No completed or partial collection snapshot has been transformed into features yet. Click &quot;Run Feature Pipeline&quot; above to derive category saturation, budget ratios, and a bounded feature vector from that snapshot. Unavailable sources stay N/A.
           </p>
         </div>
       ) : (
@@ -174,18 +190,21 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-[26px] font-bold text-[#dae2fd]">
-                  {features.competitors_count}
+                  {displayValue(features.competitors_count)}
                 </span>
                 <span className="text-[11px] text-[#bbcabf]">unique POIs</span>
               </div>
               <div className="text-[11px] text-[#bbcabf]">
-                {latestRun?.deduplication_stats?.duplicates_removed !== undefined &&
-                latestRun.deduplication_stats.duplicates_removed > 0 ? (
-                  <span className="text-[#4edea3]">
-                    {latestRun.deduplication_stats.duplicates_removed} duplicate nodes merged
-                  </span>
+                {latestRun?.deduplication_stats?.duplicates_removed != null ? (
+                  latestRun.deduplication_stats.duplicates_removed > 0 ? (
+                    <span className="text-[#4edea3]">
+                      {latestRun.deduplication_stats.duplicates_removed} duplicate nodes merged
+                    </span>
+                  ) : (
+                    <span>No duplicate nodes detected</span>
+                  )
                 ) : (
-                  <span>No duplicate nodes detected</span>
+                  <span>Deduplication stats unavailable</span>
                 )}
               </div>
             </div>
@@ -197,10 +216,10 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
                 <span className="material-symbols-outlined text-[16px] text-[#4edea3]">donut_large</span>
               </div>
               <div className="flex items-baseline gap-2">
-                {features.category_saturation !== null ? (
+                {features.category_saturation != null && Number.isFinite(Number(features.category_saturation)) ? (
                   <>
                     <span className="text-[22px] font-bold text-[#dae2fd]">
-                      {(features.category_saturation * 100000).toFixed(2)}
+                      {(Number(features.category_saturation) * 100000).toFixed(2)}
                     </span>
                     <span className="text-[11px] text-[#bbcabf]">per 100k pop</span>
                   </>
@@ -209,10 +228,10 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
                 )}
               </div>
               <div className="text-[11px] text-[#bbcabf] truncate">
-                {features.population ? (
-                  <span>Pop: {(features.population / 1_000_000).toFixed(1)}M residents</span>
+                {features.population != null && Number.isFinite(Number(features.population)) && Number(features.population) > 0 ? (
+                  <span>Pop: {(Number(features.population) / 1_000_000).toFixed(1)}M residents</span>
                 ) : (
-                  <span className="text-[#fbbf24]">Population datum missing</span>
+                  <span className="text-[#fbbf24]">Population datum unavailable</span>
                 )}
               </div>
             </div>
@@ -225,13 +244,19 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
               </div>
               <div className="flex items-baseline gap-2">
                 <span className="text-[26px] font-bold text-[#dae2fd]">
-                  {features.budget_ratio !== null ? `${features.budget_ratio}x` : 'N/A'}
+                  {features.budget_ratio != null && Number.isFinite(Number(features.budget_ratio))
+                    ? `${displayValue(features.budget_ratio, 2)}x`
+                    : 'N/A'}
                 </span>
                 <span className="text-[11px] text-[#bbcabf]">of 1-yr cost</span>
               </div>
               <div className="text-[11px] text-[#bbcabf] truncate">
                 <span>
-                  Est. Annual: {features.currency} {features.total_estimated_annual_cost?.toLocaleString()}
+                  Est. Annual:{' '}
+                  {features.total_estimated_annual_cost != null &&
+                  Number.isFinite(Number(features.total_estimated_annual_cost))
+                    ? `${features.currency || 'Unknown currency'} ${displayValue(features.total_estimated_annual_cost, 0)}`
+                    : 'N/A'}
                 </span>
               </div>
             </div>
@@ -244,7 +269,9 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-[26px] font-bold text-[#dae2fd]">
-                  {features.avg_demand_index ?? 50}
+                  {features.avg_demand_index != null && Number.isFinite(Number(features.avg_demand_index))
+                    ? displayValue(features.avg_demand_index, 2)
+                    : 'Unavailable'}
                 </span>
                 <span className="text-[11px] text-[#bbcabf]">/ 100 interest</span>
               </div>
@@ -258,10 +285,12 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
                       : 'text-[#bbcabf]'
                   }`}
                 >
-                  Trend: {features.trend_slope || 'Stable'}
+                  Trend: {features.trend_slope ?? 'Unavailable'}
                 </span>
                 <span className="text-[#4cd7f6] font-mono">
-                  {latestRun?.quality_score}% Quality
+                  {latestRun?.quality_score != null && Number.isFinite(Number(latestRun.quality_score))
+                    ? `${displayValue(latestRun.quality_score, 0)}% Quality`
+                    : 'Quality unavailable'}
                 </span>
               </div>
             </div>
@@ -275,7 +304,9 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
                 Audit Traceability &amp; Provenance
               </span>
               <span className="text-[#bbcabf] text-[11px] font-mono">
-                Run ID: {latestRun?.id?.slice(0, 8)}... | Feature Schema: {features.feature_version}
+                Processing run: {latestRun?.id ? latestRun.id.slice(0, 8) : 'Unknown'} | Collection snapshot:{' '}
+                {collectionRunId ? collectionRunId.slice(0, 8) : 'Unknown'} | Feature schema:{' '}
+                {features.feature_version || 'Unknown'}
               </span>
             </div>
 
@@ -283,16 +314,19 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
               <div className="bg-[#171f33] p-3 rounded-lg border border-[#2d3449]/50 flex flex-col gap-1">
                 <span className="text-[#bbcabf] font-medium">Deduplication Details</span>
                 <span className="text-[#dae2fd]">
-                  Raw POIs: {latestRun?.deduplication_stats?.raw_count ?? features.competitors_count} → Unique: {features.competitors_count}
+                  Raw POIs: {displayValue(latestRun?.deduplication_stats?.raw_count)} → Unique:{' '}
+                  {displayValue(features.competitors_count)}
                 </span>
               </div>
 
               <div className="bg-[#171f33] p-3 rounded-lg border border-[#2d3449]/50 flex flex-col gap-1">
-                <span className="text-[#bbcabf] font-medium">Imputations Applied</span>
+                <span className="text-[#bbcabf] font-medium">Unavailable Sources</span>
                 <span className="text-[#dae2fd]">
-                  {latestRun?.imputations_count === 0
-                    ? '0 missing fields imputed'
-                    : `${latestRun?.imputations_count} benchmark metric(s) imputed`}
+                  {latestRun?.imputations_count == null
+                    ? 'Record unavailable'
+                    : Number(latestRun.imputations_count) === 0
+                      ? '0 missing fields recorded'
+                      : `${displayValue(latestRun.imputations_count)} missing field(s) recorded as N/A; no benchmark imputation`}
                 </span>
               </div>
 
@@ -313,7 +347,7 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
             >
               <div className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[16px] text-[#4cd7f6]">code_blocks</span>
-                <span>Engineered Machine Learning Vector (Normalized [0, 1])</span>
+                <span>Deterministic Feature Vector (bounded [0, 1] where available; provisional MCDA only)</span>
               </div>
               <div className="flex items-center gap-1 text-[#bbcabf]">
                 <span>{showVector ? 'Hide' : 'Inspect Feature Vector'}</span>
@@ -331,6 +365,12 @@ export default function FeatureQualityPanel({ projectId, isSubmitted }: FeatureQ
               </div>
             )}
           </div>
+
+          <p className="text-[11px] text-[#bbcabf]">
+            These are stored values from the linked collection snapshot, not verified market data by
+            default. Synthetic sources remain labelled as synthetic. OI-6 blocks supervised ML
+            serving; this vector supports only an explicitly provisional MCDA index, not production ML.
+          </p>
         </>
       )}
     </div>
