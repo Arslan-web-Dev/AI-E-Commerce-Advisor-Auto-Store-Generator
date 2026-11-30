@@ -16,7 +16,10 @@ import './helpers/ts-loader.mjs';
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
 const assertIncludes = (haystack, needle, message) =>
-  assert.ok(haystack.includes(needle), message);
+  assert.ok(
+    haystack.replace(/\r\n/g, '\n').includes(needle.replace(/\r\n/g, '\n')),
+    message
+  );
 
 console.log('\n================ BATCH 2 PIPELINE REGRESSION ================');
 
