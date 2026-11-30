@@ -4,7 +4,9 @@ import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import {
   clearCheckoutAttemptKey,
+  clearCheckoutCart,
   getCheckoutAttemptKey,
+  getCheckoutStorage,
   rememberLastCheckoutPhone,
 } from '@/lib/store-management/checkout-attempt';
 
@@ -44,7 +46,8 @@ export default function CheckoutPage() {
         const id = container.dataset.storeId!;
         setStoreId(id);
         try {
-          const stored = JSON.parse(sessionStorage.getItem(`store_cart_${id}`) || '[]');
+          const storage = getCheckoutStorage();
+          const stored = JSON.parse(storage?.getItem(`store_cart_${id}`) || '[]');
           setCart(stored);
           if (stored.length === 0) router.replace(`/${slug}/cart`);
         } catch {}
@@ -68,7 +71,8 @@ export default function CheckoutPage() {
     try {
       // A single checkout attempt keeps one key across retries. Changing the
       // cart or delivery details creates a new fingerprint and a new key.
-      const idempotencyKey = getCheckoutAttemptKey(sessionStorage, storeId, cart, form);
+      const storage = getCheckoutStorage();
+      const idempotencyKey = getCheckoutAttemptKey(storage, storeId, cart, form);
       const res = await fetch(`/api/storefront/${slug}/orders`, {
         method: 'POST',
         headers: {
@@ -89,9 +93,9 @@ export default function CheckoutPage() {
 
       // Only clear attempt state after a verified successful response. Network
       // failures leave the key in place so retries cannot create a second order.
-      clearCheckoutAttemptKey(sessionStorage, storeId);
-      rememberLastCheckoutPhone(sessionStorage, storeId, form.phone);
-      sessionStorage.removeItem(`store_cart_${storeId}`);
+      clearCheckoutAttemptKey(storage, storeId);
+      rememberLastCheckoutPhone(storage, storeId, form.phone);
+      clearCheckoutCart(storage, storeId);
       router.push(`/${slug}/checkout/confirmation?order=${encodeURIComponent(data.order_number)}`);
     } catch {
       setError('Network error. Please check your connection and try again.');

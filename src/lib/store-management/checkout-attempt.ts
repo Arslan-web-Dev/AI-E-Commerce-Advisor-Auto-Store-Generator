@@ -8,6 +8,8 @@ export interface CheckoutAttemptStorage {
   removeItem(key: string): void;
 }
 
+export type OptionalCheckoutStorage = CheckoutAttemptStorage | null | undefined;
+
 export interface CheckoutAttemptCartItem {
   id: string;
   qty: number;
@@ -25,6 +27,13 @@ interface StoredCheckoutAttempt {
   fingerprint: string;
   key: string;
 }
+
+/**
+ * Per-page fallback. Module state is scoped to the current browser document,
+ * so it survives failed requests and storage errors without becoming a
+ * long-lived browser identifier like localStorage or a cookie.
+ */
+const CHECKOUT_ATTEMPT_MEMORY = new Map<string, StoredCheckoutAttempt>();
 
 export function checkoutAttemptFingerprint(
   storeId: string,
@@ -56,13 +65,51 @@ export function generateCheckoutAttemptKey(): string {
   throw new Error('A secure random generator is required for checkout idempotency keys.');
 }
 
+/** Access sessionStorage defensively; browsers may deny storage access. */
+export function getCheckoutStorage(): CheckoutAttemptStorage | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
+function parseStoredAttempt(raw: string | null, fingerprint: string): StoredCheckoutAttempt | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw) as Partial<StoredCheckoutAttempt>;
+    if (
+      parsed?.fingerprint === fingerprint &&
+      typeof parsed.key === 'string' &&
+      CHECKOUT_ATTEMPT_KEY_PATTERN.test(parsed.key)
+    ) {
+      return { fingerprint, key: parsed.key };
+    }
+  } catch {
+    // Corrupt storage is treated as no stored attempt.
+  }
+  return null;
+}
+
+function isValidMemoryAttempt(
+  value: StoredCheckoutAttempt | undefined,
+  fingerprint: string
+): value is StoredCheckoutAttempt {
+  return (
+    value?.fingerprint === fingerprint &&
+    typeof value.key === 'string' &&
+    CHECKOUT_ATTEMPT_KEY_PATTERN.test(value.key)
+  );
+}
+
 /**
  * Reuse the key while the store, cart and delivery details are unchanged.
- * Any meaningful edit produces a new key so a genuinely new checkout cannot
- * replay an earlier order.
+ * sessionStorage is preferred, but the module-level fallback keeps one key for
+ * retries in the current page lifecycle when storage is missing or throws.
  */
 export function getCheckoutAttemptKey(
-  storage: CheckoutAttemptStorage,
+  storage: OptionalCheckoutStorage,
   storeId: string,
   cart: CheckoutAttemptCartItem[],
   form: CheckoutAttemptForm
@@ -70,55 +117,77 @@ export function getCheckoutAttemptKey(
   const fingerprint = checkoutAttemptFingerprint(storeId, cart, form);
   const storageKey = `store_checkout_attempt_${storeId}`;
 
+  let attempt: StoredCheckoutAttempt | null = null;
   try {
-    const raw = storage.getItem(storageKey);
-    if (raw) {
-      const stored = JSON.parse(raw) as Partial<StoredCheckoutAttempt>;
-      if (
-        stored?.fingerprint === fingerprint &&
-        typeof stored.key === 'string' &&
-        CHECKOUT_ATTEMPT_KEY_PATTERN.test(stored.key)
-      ) {
-        return stored.key;
-      }
+    attempt = parseStoredAttempt(storage?.getItem(storageKey) ?? null, fingerprint);
+  } catch {
+    // Fall through to the in-memory attempt for this page lifecycle.
+  }
+
+  if (!attempt) {
+    const remembered = CHECKOUT_ATTEMPT_MEMORY.get(storeId);
+    if (isValidMemoryAttempt(remembered, fingerprint)) attempt = remembered;
+  }
+
+  if (attempt) {
+    CHECKOUT_ATTEMPT_MEMORY.set(storeId, attempt);
+    return attempt.key;
+  }
+
+  attempt = { fingerprint, key: generateCheckoutAttemptKey() };
+  CHECKOUT_ATTEMPT_MEMORY.set(storeId, attempt);
+  try {
+    storage?.setItem(storageKey, JSON.stringify(attempt));
+  } catch {
+    // The in-memory fallback still holds the key for this page lifecycle.
+  }
+  return attempt.key;
+}
+
+export function clearCheckoutAttemptKey(
+  storage: OptionalCheckoutStorage,
+  storeId: string
+): void {
+  const storageKey = `store_checkout_attempt_${storeId}`;
+  CHECKOUT_ATTEMPT_MEMORY.delete(storeId);
+
+  try {
+    storage?.removeItem(storageKey);
+  } catch {
+    // If removal is blocked, invalidate any stale stored value so the next
+    // checkout cannot replay a completed attempt from persistent storage.
+    try {
+      storage?.setItem(storageKey, JSON.stringify({ fingerprint: '', key: '' }));
+    } catch {
+      // Memory has already been cleared; nothing else can be done safely.
     }
-  } catch {
-    // Treat unreadable or corrupt attempt state as a new attempt.
-  }
-
-  const key = generateCheckoutAttemptKey();
-  try {
-    const next: StoredCheckoutAttempt = { fingerprint, key };
-    storage.setItem(storageKey, JSON.stringify(next));
-  } catch {
-    // The key is still returned; the request remains valid without persistence.
-  }
-  return key;
-}
-
-export function clearCheckoutAttemptKey(storage: CheckoutAttemptStorage, storeId: string): void {
-  try {
-    storage.removeItem(`store_checkout_attempt_${storeId}`);
-  } catch {
-    // Nothing else to do; the cart has already been cleared by the caller.
   }
 }
 
-export function readLastCheckoutPhone(storage: CheckoutAttemptStorage, storeId: string): string {
+/** Cart cleanup is part of checkout completion and must not mask a success. */
+export function clearCheckoutCart(storage: OptionalCheckoutStorage, storeId: string): void {
   try {
-    return storage.getItem(`store_last_order_phone_${storeId}`)?.trim() ?? '';
+    storage?.removeItem(`store_cart_${storeId}`);
+  } catch {
+    // The order is already placed; storage cleanup is best-effort.
+  }
+}
+
+export function readLastCheckoutPhone(storage: OptionalCheckoutStorage, storeId: string): string {
+  try {
+    return storage?.getItem(`store_last_order_phone_${storeId}`)?.trim() ?? '';
   } catch {
     return '';
   }
 }
 
 export function rememberLastCheckoutPhone(
-  storage: CheckoutAttemptStorage,
+  storage: OptionalCheckoutStorage,
   storeId: string,
   phone: string
 ): void {
   try {
-    storage.setItem(`store_last_order_phone_${storeId}`, phone.trim());
+    storage?.setItem(`store_last_order_phone_${storeId}`, phone.trim());
   } catch {
     // Phone is re-entered by the shopper if session storage is unavailable.
   }
