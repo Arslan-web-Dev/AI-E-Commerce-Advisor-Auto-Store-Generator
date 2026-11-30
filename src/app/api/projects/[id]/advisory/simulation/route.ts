@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { requireProjectAccess } from '@/lib/security/project-authorization-route';
 import type { Project, BudgetCurrency } from '@/types/project';
 import type {
   CompetitorRecord,
@@ -23,6 +24,8 @@ export async function POST(request: Request, { params }: Context) {
   }
 
   const { id: projectId } = await params;
+  const { response: accessDenied } = await requireProjectAccess(supabase, projectId, user.id);
+  if (accessDenied) return accessDenied;
 
   let body: unknown;
   try {

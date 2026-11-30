@@ -532,7 +532,7 @@ assertIncludes(
   ".in('scoring_mode', ['provisional_mcda', 'unavailable'])",
   'Supervised rows must never be served while OI-6 is open'
 );
-assertIncludes(feasibilityRouteSrc, 'authorizeProject', 'Feasibility reads need explicit ownership checks');
+assertIncludes(feasibilityRouteSrc, 'requireProjectAccess(', 'Feasibility reads need explicit ownership checks');
 assertIncludes(mcdaSrc, 'persistFeasibilityReport', 'Scoring must reuse a report for the same run');
 assertIncludes(
   mcdaSrc,

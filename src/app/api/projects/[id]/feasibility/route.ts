@@ -1,45 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { requireProjectAccess } from '@/lib/security/project-authorization-route';
 import { processFeasibility } from '@/lib/scoring/mcda';
 
 type RouteContext = { params: Promise<{ id: string }> };
-type SupabaseServerClient = Awaited<ReturnType<typeof createClient>>;
 
 const READY_PROCESSING_STATUSES = ['completed', 'partial'];
-
-/** Explicit ownership/admin check; RLS remains the second line of defence. */
-async function authorizeProject(
-  supabase: SupabaseServerClient,
-  projectId: string,
-  userId: string
-): Promise<NextResponse | null> {
-  const { data: project, error: projectError } = await supabase
-    .from('projects')
-    .select('id, owner_id')
-    .eq('id', projectId)
-    .maybeSingle();
-
-  if (projectError) {
-    return NextResponse.json({ error: projectError.message }, { status: 500 });
-  }
-  if (!project) {
-    return NextResponse.json({ error: 'Project not found' }, { status: 404 });
-  }
-
-  const { data: profile, error: profileError } = await supabase
-    .from('profiles')
-    .select('role')
-    .eq('id', userId)
-    .maybeSingle();
-
-  if (profileError) {
-    return NextResponse.json({ error: profileError.message }, { status: 500 });
-  }
-  if (project.owner_id !== userId && profile?.role !== 'admin') {
-    return NextResponse.json({ error: 'Access denied' }, { status: 403 });
-  }
-  return null;
-}
 
 // GET latest completed feasibility score for a project
 export async function GET(request: Request, { params }: RouteContext) {
@@ -55,8 +21,8 @@ export async function GET(request: Request, { params }: RouteContext) {
     }
 
     const { id: projectId } = await params;
-    const denied = await authorizeProject(supabase, projectId, user.id);
-    if (denied) return denied;
+    const { response: accessDenied } = await requireProjectAccess(supabase, projectId, user.id);
+    if (accessDenied) return accessDenied;
 
     const { data: run, error } = await supabase
       .from('project_feasibility_runs')
@@ -104,8 +70,8 @@ export async function POST(request: Request, { params }: RouteContext) {
     }
 
     const { id: projectId } = await params;
-    const denied = await authorizeProject(supabase, projectId, user.id);
-    if (denied) return denied;
+    const { response: accessDenied } = await requireProjectAccess(supabase, projectId, user.id);
+    if (accessDenied) return accessDenied;
 
     let body: unknown;
     try {
