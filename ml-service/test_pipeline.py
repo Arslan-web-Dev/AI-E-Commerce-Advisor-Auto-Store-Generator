@@ -61,6 +61,7 @@ from models.label_policy import (
     load_label_policy,
     target_derived_columns,
 )
+from models.artifact_integrity import write_artifact_manifest
 from models.preprocessor import build_preprocessor, validate_input_schema
 from trends import google_trends
 from trends.market_analytics import compute_market_demand_analysis
@@ -418,7 +419,9 @@ def test_prediction_contract_uses_srs_risk_bands():
     try:
         with tempfile.TemporaryDirectory() as tmp:
             main.ARTIFACTS_DIR = Path(tmp)
-            joblib.dump(_servable_bundle(), main.ARTIFACTS_DIR / "fixture.joblib")
+            _fixture_path = main.ARTIFACTS_DIR / "fixture.joblib"
+            joblib.dump(_servable_bundle(), _fixture_path)
+            write_artifact_manifest(_fixture_path, _servable_bundle())
             main.ACTIVE_MODEL_ID = "contract-model"
 
             result = main.predict_feasibility(main.PredictRequest(input_features=_predict_features(), feature_schema_version=FEATURE_SCHEMA_VERSION))
@@ -431,31 +434,33 @@ def test_prediction_contract_uses_srs_risk_bands():
             check("probabilities come from the fitted pipeline", result["probability_basis"] == "fitted_preprocessing_pipeline")
 
             custom = {"version": "v-test-thresholds", "low_risk_min": 0.9, "moderate_risk_min": 0.6, "high_risk_min": 0.3}
-            custom_result = main.predict_feasibility(main.PredictRequest(input_features=_predict_features(), risk_thresholds=custom))
+            custom_result = main.predict_feasibility(main.PredictRequest(input_features=_predict_features(), risk_thresholds=custom, feature_schema_version=FEATURE_SCHEMA_VERSION))
             check("admin threshold version reaches the scorer", custom_result["threshold_version"] == "v-test-thresholds")
             check("custom bands are applied to the same score", custom_result["risk_level"] == "moderate")
 
             try:
-                main.predict_feasibility(main.PredictRequest(input_features=_predict_features(), risk_thresholds={"version": "bad", "low_risk_min": 0.5, "moderate_risk_min": 0.9, "high_risk_min": 0.3}))
+                main.predict_feasibility(main.PredictRequest(input_features=_predict_features(), risk_thresholds={"version": "bad", "low_risk_min": 0.5, "moderate_risk_min": 0.9, "high_risk_min": 0.3}, feature_schema_version=FEATURE_SCHEMA_VERSION))
                 raise AssertionError("FAIL: unordered thresholds were accepted")
             except HTTPException as exc:
                 check("unordered thresholds are rejected at inference", exc.status_code == 422)
 
             try:
-                main.predict_feasibility(main.PredictRequest(input_features=_predict_features(unexpected=2)))
+                main.predict_feasibility(main.PredictRequest(input_features=_predict_features(unexpected=2), feature_schema_version=FEATURE_SCHEMA_VERSION))
                 raise AssertionError("FAIL: schema drift was accepted")
             except HTTPException as exc:
                 check("prediction schema drift is rejected", exc.status_code == 422)
 
-            joblib.dump(_servable_bundle(model_id="legacy-class-model", target_col="feasibility_class", feature_names=["feasibility_score"], feature_columns=["feature_a"], label_approval_status="APPROVED"), main.ARTIFACTS_DIR / "legacy.joblib")
+            _legacy_path = main.ARTIFACTS_DIR / "legacy.joblib"
+            joblib.dump(_servable_bundle(model_id="legacy-class-model", target_col="feasibility_class", feature_names=["feasibility_score"], feature_columns=["feature_a"], label_approval_status="APPROVED"), _legacy_path)
+            write_artifact_manifest(_legacy_path, _servable_bundle(model_id="legacy-class-model", target_col="feasibility_class", feature_names=["feasibility_score"], feature_columns=["feature_a"], label_approval_status="APPROVED"))
             try:
-                main.predict_feasibility(main.PredictRequest(model_id="legacy-class-model", input_features=_predict_features()))
+                main.predict_feasibility(main.PredictRequest(model_id="legacy-class-model", input_features=_predict_features(), feature_schema_version=FEATURE_SCHEMA_VERSION))
                 raise AssertionError("FAIL: explicit model_id bypassed the gate")
             except HTTPException as exc:
                 check("explicit model_id cannot bypass the serving gate", exc.status_code == 422)
 
             try:
-                main.predict_feasibility(main.PredictRequest(input_features=_predict_features(business_category="Fashion & Apparel")))
+                main.predict_feasibility(main.PredictRequest(input_features=_predict_features(business_category="Fashion & Apparel"), feature_schema_version=FEATURE_SCHEMA_VERSION))
                 raise AssertionError("FAIL: legacy category was accepted")
             except HTTPException as exc:
                 check("legacy category is rejected at inference", exc.status_code == 422)

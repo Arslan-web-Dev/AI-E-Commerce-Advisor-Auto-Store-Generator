@@ -44,6 +44,7 @@ from models.label_policy import (
     load_label_policy,
     target_derived_columns,
 )
+from models.artifact_integrity import write_artifact_manifest
 from models.preprocessor import build_preprocessor, get_transformed_feature_names
 
 
@@ -520,7 +521,19 @@ def train_and_compare_models(
             "joblib": joblib.__version__,
         },
     }
+    live_policy = load_label_policy()
+    live_oi6 = live_policy["oi6_validation"]
+    if (
+        oi6.get("approved") != live_oi6.get("approved")
+        or oi6.get("approved_by") != live_oi6.get("approved_by")
+        or oi6.get("approved_at") != live_oi6.get("approved_at")
+        or oi6.get("evidence_reference") != live_oi6.get("evidence_reference")
+    ):
+        raise ValueError("OI-6 approval changed during training; artifact promotion aborted.")
+
+    artifact_bundle["artifact_manifest_path"] = str(Path(str(artifact_path) + ".manifest.json"))
     joblib.dump(artifact_bundle, artifact_path)
+    write_artifact_manifest(artifact_path, artifact_bundle)
 
     if progress_callback:
         progress_callback(100.0, f"Completed. Best model: {best_candidate['spec'].get('name', best_key)}")

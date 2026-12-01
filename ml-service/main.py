@@ -11,6 +11,7 @@ still requires a genuine supervised OI-6 decision and a verified dataset.
 import datetime
 import hashlib
 import json
+import math
 import os
 import re
 import threading
@@ -62,6 +63,7 @@ from models.label_policy import (
     artifact_ready_for_serving,
     load_label_policy,
 )
+from models.artifact_integrity import load_verified_artifact
 from models.preprocessor import validate_input_schema
 from models.trainer import train_and_compare_models
 from trends.google_trends import fetch_google_trends
@@ -299,7 +301,7 @@ def _init_storage():
     servable_ids = set()
     for file_path in ARTIFACTS_DIR.glob("*.joblib"):
         try:
-            bundle = joblib.load(file_path)
+            bundle = load_verified_artifact(file_path)
             if artifact_ready_for_serving(bundle):
                 servable_ids.add(bundle.get("model_id"))
         except Exception:
@@ -332,7 +334,7 @@ class PredictRequest(BaseModel):
     model_id: Optional[str] = None
     input_features: Dict[str, Any]
     risk_thresholds: Optional[Dict[str, Any]] = None
-    feature_schema_version: Optional[str] = None
+    feature_schema_version: str
 
 
 class MarketDemandRequest(BaseModel):
@@ -641,7 +643,7 @@ def list_models():
     models = []
     for file_path in ARTIFACTS_DIR.glob("*.joblib"):
         try:
-            bundle = joblib.load(file_path)
+            bundle = load_verified_artifact(file_path)
             models.append({
                 "model_id": bundle["model_id"],
                 "name": bundle["name"],
@@ -673,7 +675,7 @@ def list_models():
 def get_model(model_id: str):
     for file_path in ARTIFACTS_DIR.glob("*.joblib"):
         try:
-            bundle = joblib.load(file_path)
+            bundle = load_verified_artifact(file_path)
         except Exception:
             continue
         if bundle.get("model_id") == model_id:
@@ -689,7 +691,7 @@ def activate_model(model_id: str):
     global ACTIVE_MODEL_ID
     for file_path in ARTIFACTS_DIR.glob("*.joblib"):
         try:
-            bundle = joblib.load(file_path)
+            bundle = load_verified_artifact(file_path)
         except Exception:
             continue
         if bundle.get("model_id") != model_id:
@@ -744,7 +746,10 @@ def validate_prediction_features(features: Dict[str, Any]) -> None:
         value = features[key]
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             raise HTTPException(status_code=422, detail=f"{key} must be a finite number.")
-        if not lower <= float(value) <= upper:
+        numeric_value = float(value)
+        if not math.isfinite(numeric_value):
+            raise HTTPException(status_code=422, detail=f"{key} must be a finite number.")
+        if not lower <= numeric_value <= upper:
             raise HTTPException(status_code=422, detail=f"{key} must be between {lower} and {upper}.")
 
 
@@ -780,7 +785,7 @@ def predict_feasibility(req: PredictRequest):
     target_bundle = None
     for file_path in ARTIFACTS_DIR.glob("*.joblib"):
         try:
-            bundle = joblib.load(file_path)
+            bundle = load_verified_artifact(file_path)
         except Exception:
             continue
         if bundle.get("model_id") == target_model_id:
@@ -844,7 +849,13 @@ def predict_feasibility(req: PredictRequest):
                 classes[i]: float(probabilities[i])
                 for i in range(min(len(classes), len(probabilities)))
             }
-            confidence = float(max(prob_map.values())) if prob_map else None
+            predicted_class = str(raw_pred)
+            if predicted_class in prob_map:
+                confidence = float(prob_map[predicted_class])
+            elif prob_map:
+                confidence = float(max(prob_map.values()))
+            else:
+                confidence = None
             probability_basis = "fitted_preprocessing_pipeline"
     except Exception:
         pass
@@ -856,17 +867,21 @@ def predict_feasibility(req: PredictRequest):
         confidence_score=confidence,
     )
 
-    numeric_score = None
-    if isinstance(raw_pred, (int, float)) and not isinstance(raw_pred, bool) and 0 <= float(raw_pred) <= 1:
-        numeric_score = round(float(raw_pred), 2)
+    raw_score = None
+    if isinstance(raw_pred, (int, float)) and not isinstance(raw_pred, bool):
+        raw_score = float(raw_pred)
+        if not math.isfinite(raw_score) or not 0 <= raw_score <= 1:
+            raw_score = None
+
+    numeric_score = round(raw_score, 2) if raw_score is not None else None
 
     risk_level = None
-    if numeric_score is not None:
-        if numeric_score >= applied_thresholds["low_risk_min"]:
+    if raw_score is not None:
+        if raw_score >= applied_thresholds["low_risk_min"]:
             risk_level = "low"
-        elif numeric_score >= applied_thresholds["moderate_risk_min"]:
+        elif raw_score >= applied_thresholds["moderate_risk_min"]:
             risk_level = "moderate"
-        elif numeric_score >= applied_thresholds["high_risk_min"]:
+        elif raw_score >= applied_thresholds["high_risk_min"]:
             risk_level = "high"
         else:
             risk_level = "critical"

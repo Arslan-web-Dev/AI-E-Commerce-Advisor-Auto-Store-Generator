@@ -70,6 +70,13 @@ def _meaningful_text(value: Any) -> bool:
     return isinstance(value, str) and value.strip().lower() not in _PLACEHOLDERS
 
 
+def _valid_evidence_reference(value: Any) -> bool:
+    if not isinstance(value, str):
+        return False
+    cleaned = value.strip()
+    return len(cleaned) >= 8 and cleaned.lower() not in _PLACEHOLDERS
+
+
 def evaluate_label_policy(policy: Dict[str, Any], target_col: Optional[str] = None) -> Dict[str, Any]:
     """Validate every OI-6 field independently; never infer approval."""
     reasons: List[str] = []
@@ -88,6 +95,8 @@ def evaluate_label_policy(policy: Dict[str, Any], target_col: Optional[str] = No
             reasons.append("approved_at must be an ISO-8601 timestamp")
     if not _meaningful_text(policy.get("evidence_reference")):
         reasons.append("evidence_reference must point to a genuine approval record")
+    elif not _valid_evidence_reference(policy.get("evidence_reference")):
+        reasons.append("evidence_reference must be a non-placeholder approval record of at least 8 characters")
     if target_col is not None and is_rule_generated_target(target_col):
         scope = policy.get("target_scope") or []
         if not isinstance(scope, list) or str(target_col) not in {str(item) for item in scope}:
