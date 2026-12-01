@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     fallbackTitle: `About ${store.name} — Cash on Delivery in Pakistan`,
     fallbackDescription: `Learn about ${store.name} and shop with cash on delivery across Punjab, Pakistan.`,
   });
-  const canonical = buildCanonicalUrl({ slug, host: store.verifiedHost, path: 'about', config: tenantConfigFromEnv() });
+  const canonical = buildCanonicalUrl({ slug, baseUrl: store.baseUrl, path: 'about', config: tenantConfigFromEnv() });
   return {
     title,
     description,

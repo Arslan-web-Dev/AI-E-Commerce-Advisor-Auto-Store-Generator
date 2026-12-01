@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<RouteParams
     fallbackTitle: `${product.name} — Buy Online in Pakistan`,
     fallbackDescription: `${product.name} is available from ${store.name} with cash on delivery across Punjab, Pakistan.`,
   });
-  const canonical = buildCanonicalUrl({ slug: store.slug, host: store.verifiedHost, path: `products/${product.id}` });
+  const canonical = buildCanonicalUrl({ slug: store.slug, baseUrl: store.baseUrl, path: `products/${product.id}` });
   return {
     title,
     description,
@@ -47,7 +47,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<Ro
   const inStock = product.stock > 0;
   const canonical = buildCanonicalUrl({
     slug: store.slug,
-    host: store.verifiedHost,
+    baseUrl: store.baseUrl,
     path: `products/${product.id}`,
   });
 

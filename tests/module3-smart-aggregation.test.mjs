@@ -71,7 +71,7 @@ const pyTrendsSrc = read('ml-service/trends/google_trends.py');
 const cronAuthSrc = read('src/lib/security/cron-auth.ts');
 const panelSrc = read('src/components/data-collection/MarketDataPanel.tsx');
 const benchmarkSrc = read('src/lib/providers/costs/benchmark.ts');
-const adminSyncSrc = read('src/app/api/admin/sync/route.ts');
+const adminSyncSrc = read('src/lib/store-management/admin-sync.ts');
 const submitSrc = read('src/app/api/projects/[id]/submit/route.ts');
 
 const COMPETITOR_INPUT = {

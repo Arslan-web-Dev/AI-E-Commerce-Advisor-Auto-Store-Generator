@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     fallbackTitle: `Contact ${store.name} — Cash on Delivery Support`,
     fallbackDescription: description,
   });
-  const canonical = buildCanonicalUrl({ slug, host: store.verifiedHost, path: 'contact', config: tenantConfigFromEnv() });
+  const canonical = buildCanonicalUrl({ slug, baseUrl: store.baseUrl, path: 'contact', config: tenantConfigFromEnv() });
   return {
     title,
     description: validatedDescription,

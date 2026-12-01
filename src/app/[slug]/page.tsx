@@ -40,7 +40,7 @@ export default async function StorefrontHomePage({ params }: { params: Promise<{
   if (!data) notFound();
   const { store, products } = data;
   const t = store.theme;
-  const canonical = buildCanonicalUrl({ slug, host: store.verifiedHost, config: tenantConfigFromEnv() });
+  const canonical = buildCanonicalUrl({ slug, baseUrl: store.baseUrl, config: tenantConfigFromEnv() });
 
   const categories = [...new Set(products.map((p) => p.category || 'General'))];
 
