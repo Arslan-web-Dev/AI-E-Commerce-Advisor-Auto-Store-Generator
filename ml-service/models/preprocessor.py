@@ -72,7 +72,11 @@ def validate_input_schema(
     unexpected = [column for column in actual if column not in expected]
     order_mismatch = [column for column in expected if column in actual and actual.index(column) != expected.index(column)]
 
-    if provided_schema_version is not None and str(provided_schema_version) != str(schema_version):
+    if provided_schema_version is None or str(provided_schema_version).strip() == "":
+        raise ValueError(
+            f"Feature schema version is required: expected {schema_version}."
+        )
+    if str(provided_schema_version) != str(schema_version):
         raise ValueError(
             f"Feature schema version mismatch: expected {schema_version}, got {provided_schema_version}."
         )
