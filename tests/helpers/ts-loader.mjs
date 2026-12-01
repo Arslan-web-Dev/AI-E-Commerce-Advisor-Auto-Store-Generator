@@ -21,6 +21,11 @@ registerHooks({
       };
     }
 
+    // Node's ESM resolver needs explicit files for these Next.js subpaths.
+    if (specifier === 'next/server' || specifier === 'next/headers') {
+      return nextResolve(`${specifier}.js`, context);
+    }
+
     if (specifier.startsWith('@/')) {
       target = path.join(projectRoot, 'src', specifier.slice(2));
     } else if (specifier.startsWith('.') && context.parentURL) {

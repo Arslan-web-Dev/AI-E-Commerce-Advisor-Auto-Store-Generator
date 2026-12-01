@@ -2,6 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import {
+  clearCheckoutAttemptKey,
+  clearCheckoutCart,
+  getCheckoutAttemptKey,
+  getCheckoutStorage,
+  rememberLastCheckoutPhone,
+} from '@/lib/store-management/checkout-attempt';
 
 interface CartItem {
   id: string;
@@ -39,7 +46,8 @@ export default function CheckoutPage() {
         const id = container.dataset.storeId!;
         setStoreId(id);
         try {
-          const stored = JSON.parse(sessionStorage.getItem(`store_cart_${id}`) || '[]');
+          const storage = getCheckoutStorage();
+          const stored = JSON.parse(storage?.getItem(`store_cart_${id}`) || '[]');
           setCart(stored);
           if (stored.length === 0) router.replace(`/${slug}/cart`);
         } catch {}
@@ -61,13 +69,19 @@ export default function CheckoutPage() {
     setError(null);
 
     try {
+      // A single checkout attempt keeps one key across retries. Changing the
+      // cart or delivery details creates a new fingerprint and a new key.
+      const storage = getCheckoutStorage();
+      const idempotencyKey = getCheckoutAttemptKey(storage, storeId, cart, form);
       const res = await fetch(`/api/storefront/${slug}/orders`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKey,
+        },
         body: JSON.stringify({
-          store_id: storeId,
           ...form,
-          items: cart.map((i) => ({ product_id: i.id, qty: i.qty })),
+          items: cart.map((i) => ({ product_id: i.id, quantity: i.qty })),
         }),
       });
 
@@ -77,9 +91,12 @@ export default function CheckoutPage() {
         return;
       }
 
-      // Clear cart
-      sessionStorage.removeItem(`store_cart_${storeId}`);
-      router.push(`/${slug}/checkout/confirmation?order=${data.order_number}`);
+      // Only clear attempt state after a verified successful response. Network
+      // failures leave the key in place so retries cannot create a second order.
+      clearCheckoutAttemptKey(storage, storeId);
+      rememberLastCheckoutPhone(storage, storeId, form.phone);
+      clearCheckoutCart(storage, storeId);
+      router.push(`/${slug}/checkout/confirmation?order=${encodeURIComponent(data.order_number)}`);
     } catch {
       setError('Network error. Please check your connection and try again.');
     } finally {
@@ -179,7 +196,7 @@ export default function CheckoutPage() {
             ))}
           </div>
           <div style={{ borderTop: `1px solid ${primary}33`, paddingTop: '1rem', display: 'flex', justifyContent: 'space-between' }}>
-            <strong style={{ fontSize: '1.125rem' }}>Total</strong>
+            <strong style={{ fontSize: '1.125rem' }}>Estimated total</strong>
             <strong style={{ fontSize: '1.125rem', color: primary }}>PKR {subtotal.toLocaleString('en-PK')}</strong>
           </div>
         </div>

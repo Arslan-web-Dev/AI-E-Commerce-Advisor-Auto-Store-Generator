@@ -26,8 +26,8 @@ export type ValidatedGuestCheckout = {
   error: string;
 };
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const PHONE_PATTERN = /^[0-9+()\-\s]{7,20}$/;
+export const GUEST_PRODUCT_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+export const GUEST_PHONE_PATTERN = /^[0-9+()\-\s]{7,20}$/;
 
 function asTrimmedString(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
@@ -47,7 +47,7 @@ export function validateGuestCheckout(raw: unknown): ValidatedGuestCheckout {
   if (customerName.length < 2 || customerName.length > 120) {
     return { ok: false, status: 400, error: 'Customer name must be 2-120 characters.' };
   }
-  if (!PHONE_PATTERN.test(phone)) {
+  if (!GUEST_PHONE_PATTERN.test(phone)) {
     return { ok: false, status: 400, error: 'Enter a valid phone number.' };
   }
   if (shippingAddress.length < 5 || shippingAddress.length > 300) {
@@ -71,10 +71,14 @@ export function validateGuestCheckout(raw: unknown): ValidatedGuestCheckout {
     }
     const item = rawItem as Record<string, unknown>;
     const productId = asTrimmedString(item.product_id);
-    const quantity = Number(item.quantity ?? item.qty);
-    if (!UUID_PATTERN.test(productId)) {
+    const rawQuantity = item.quantity ?? item.qty;
+    if (!GUEST_PRODUCT_ID_PATTERN.test(productId)) {
       return { ok: false, status: 400, error: 'Invalid product identifier.' };
     }
+    if (typeof rawQuantity !== 'number') {
+      return { ok: false, status: 400, error: 'Each quantity must be an integer from 1 to 100.' };
+    }
+    const quantity = rawQuantity;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
       return { ok: false, status: 400, error: 'Each quantity must be an integer from 1 to 100.' };
     }
