@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import '../tests/helpers/ts-loader.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -94,9 +95,173 @@ assert(trendsCode.includes('CoverageUnavailableError'), 'Coverage unavailable si
 assert(trendsCode.includes('isPakistanWide'), 'Unrecognised regions cannot silently widen to national scope');
 
 const orchCode = fs.readFileSync(path.join(rootDir, 'src/lib/data-collection/orchestrator.ts'), 'utf-8');
+const helperCode = fs.readFileSync(
+  path.join(rootDir, 'src/lib/data-collection/collection-helpers.ts'),
+  'utf-8'
+);
 assert(orchCode.includes('getCompetitorsWithCache'), 'Orchestrator uses seven-day competitor cache');
 assert(orchCode.includes('Do NOT silently substitute synthetic competitors'), 'No silent demo fallback');
-assert(orchCode.includes('STUCK_RUNNING_MS'), 'Stuck-running recovery present');
+
+// Stuck-run recovery was moved into collection-helpers.ts during the Batch 2
+// refactor. Verify the real implementation location, the orchestrator wiring,
+// and the recovery behaviour itself with a mocked Supabase client.
+const { acquireCollectionRun, STUCK_RUNNING_MS } = await import(
+  '../src/lib/data-collection/collection-helpers.ts'
+);
+
+function createClaimClient(runs, insertResult = { data: { id: 'replacement-run' }, error: null }) {
+  const updates = [];
+  return {
+    updates,
+    async rpc() {
+      return { data: null, error: { message: 'function claim_collection_run does not exist' } };
+    },
+    from(table) {
+      if (table !== 'project_collection_runs') throw new Error(`Unexpected table: ${table}`);
+      const selectBuilder = () => {
+        const equal = [];
+        const included = [];
+        const builder = {
+          eq(column, value) {
+            equal.push([column, value]);
+            return builder;
+          },
+          in(column, values) {
+            included.push([column, values]);
+            return builder;
+          },
+          order() {
+            return builder;
+          },
+          limit() {
+            return builder;
+          },
+          then(resolve, reject) {
+            const matched = runs.filter(
+              (row) =>
+                equal.every(([column, value]) => row[column] === value) &&
+                included.every(([column, values]) => values.includes(row[column]))
+            );
+            return Promise.resolve({ data: matched, error: null }).then(resolve, reject);
+          },
+          async maybeSingle() {
+            const matched = runs.filter(
+              (row) =>
+                equal.every(([column, value]) => row[column] === value) &&
+                included.every(([column, values]) => values.includes(row[column]))
+            );
+            return { data: matched[0] || null, error: null };
+          },
+        };
+        return builder;
+      };
+      const mutationBuilder = (values) => {
+        const equal = [];
+        const builder = {
+          eq(column, value) {
+            equal.push([column, value]);
+            return builder;
+          },
+          select() {
+            return builder;
+          },
+          async maybeSingle() {
+            const index = runs.findIndex((row) =>
+              equal.every(([column, value]) => row[column] === value)
+            );
+            if (index < 0) return { data: null, error: null };
+            const previousStatus = runs[index].status;
+            Object.assign(runs[index], values);
+            updates.push({ previousStatus, values, filters: equal });
+            return { data: runs[index], error: null };
+          },
+        };
+        return builder;
+      };
+      return {
+        select: selectBuilder,
+        update: mutationBuilder,
+        insert(values) {
+          return {
+            select() {
+              return this;
+            },
+            async maybeSingle() {
+              if (insertResult.data) runs.push({ ...insertResult.data, ...values });
+              return insertResult;
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
+const liveRun = {
+  id: 'live-run',
+  project_id: 'project-1',
+  status: 'running',
+  started_at: new Date().toISOString(),
+  providers_status: {},
+};
+const liveClient = createClaimClient([liveRun]);
+const liveClaim = await acquireCollectionRun(liveClient, 'project-1', 'worker-live');
+const liveRunProtected =
+  liveClaim.conflict === true && liveRun.status === 'running' && liveClient.updates.length === 0;
+
+const pendingRun = {
+  id: 'pending-run',
+  project_id: 'project-1',
+  status: 'pending',
+  started_at: new Date().toISOString(),
+  providers_status: {},
+};
+const pendingClient = createClaimClient([pendingRun]);
+const pendingClaim = await acquireCollectionRun(pendingClient, 'project-1', 'worker-pending');
+const pendingRunClaimable =
+  pendingClaim.runId === 'pending-run' &&
+  pendingRun.status === 'running' &&
+  pendingClient.updates.some(
+    (update) =>
+      update.previousStatus === 'pending' &&
+      update.values.status === 'running' &&
+      update.filters.some(([column, value]) => column === 'status' && value === 'pending')
+  );
+
+const stuckRun = {
+  id: 'stuck-run',
+  project_id: 'project-1',
+  status: 'running',
+  started_at: new Date(Date.now() - (STUCK_RUNNING_MS + 60_000)).toISOString(),
+  providers_status: {},
+};
+const stuckClient = createClaimClient([stuckRun]);
+const stuckClaim = await acquireCollectionRun(stuckClient, 'project-1', 'worker-stuck');
+const stuckRunRecovered =
+  stuckClaim.runId === 'replacement-run' &&
+  stuckRun.status === 'failed' &&
+  stuckClient.updates.some(
+    (update) =>
+      update.previousStatus === 'running' &&
+      update.values.status === 'failed' &&
+      update.filters.some(([column, value]) => column === 'status' && value === 'running')
+  );
+
+const helperDeclaresRecovery =
+  helperCode.includes('STUCK_RUNNING_MS') &&
+  helperCode.includes('age >= STUCK_RUNNING_MS') &&
+  helperCode.includes("status: 'failed'") &&
+  helperCode.includes(".eq('status', 'running')") &&
+  helperCode.includes("activeRun.status === 'pending'");
+const orchestratorUsesSharedClaim = orchCode.includes('acquireCollectionRun(');
+assert(
+  helperDeclaresRecovery &&
+    orchestratorUsesSharedClaim &&
+    liveRunProtected &&
+    pendingRunClaimable &&
+    stuckRunRecovered,
+  'Stuck-running recovery present in collection helper and wired into orchestrator'
+);
 assert(orchCode.includes('replaceRunRows'), 'Repeat runs replace observation rows');
 assert(orchCode.includes('persistenceErrors'), 'Persistence failures are surfaced');
 
