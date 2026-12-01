@@ -307,11 +307,11 @@ def _init_storage():
         except Exception:
             pass
 
+    # Never auto-promote an arbitrary artifact that happens to be servable.
+    # Activation must be an explicit, registry-gated operation.
     if ACTIVE_MODEL_ID and ACTIVE_MODEL_ID not in servable_ids:
         ACTIVE_MODEL_ID = None
-    if not ACTIVE_MODEL_ID and servable_ids:
-        ACTIVE_MODEL_ID = sorted(servable_ids)[0]
-    if ACTIVE_MODEL_ID != persisted_active_id or ACTIVE_MODEL_ID:
+    if ACTIVE_MODEL_ID != persisted_active_id:
         _persist_active_state()
 
 
