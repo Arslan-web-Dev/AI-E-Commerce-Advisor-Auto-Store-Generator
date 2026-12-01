@@ -1,18 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { requireProjectAccess } from '@/lib/security/project-authorization-route';
+import { actionBelongsToMetadata, isValidActionId } from '@/lib/security/project-authorization';
 
 type Context = { params: Promise<{ id: string; actionId: string }> };
-const ACTION_ID = /^[a-z0-9][a-z0-9-]{0,79}$/;
-
-function actionExists(metadata: unknown, actionId: string): boolean {
-  if (!metadata || typeof metadata !== 'object') return false;
-  const matrix = (metadata as Record<string, unknown>).action_matrix;
-  if (!Array.isArray(matrix)) return false;
-  return matrix.some((item) => {
-    if (!item || typeof item !== 'object') return false;
-    return (item as Record<string, unknown>).id === actionId;
-  });
-}
 
 export async function PATCH(request: Request, { params }: Context) {
   const supabase = await createClient();
@@ -22,9 +13,11 @@ export async function PATCH(request: Request, { params }: Context) {
   }
 
   const { id: projectId, actionId } = await params;
-  if (!ACTION_ID.test(actionId)) {
+  if (!isValidActionId(actionId)) {
     return NextResponse.json({ error: 'Invalid action identifier.' }, { status: 400 });
   }
+  const { response: accessDenied } = await requireProjectAccess(supabase, projectId, user.id);
+  if (accessDenied) return accessDenied;
 
   let body: unknown;
   try {
@@ -48,7 +41,7 @@ export async function PATCH(request: Request, { params }: Context) {
 
   const { data: report, error: reportError } = await supabase
     .from('project_advisory_reports')
-    .select('id, metadata')
+    .select('id, project_id, metadata')
     .eq('project_id', projectId)
     .order('created_at', { ascending: false })
     .limit(1)
@@ -57,7 +50,7 @@ export async function PATCH(request: Request, { params }: Context) {
   if (reportError || !report) {
     return NextResponse.json({ error: 'Advisory report not found.' }, { status: 404 });
   }
-  if (!actionExists(report.metadata, actionId)) {
+  if (report.project_id !== projectId || !actionBelongsToMetadata(report.metadata, actionId)) {
     return NextResponse.json({ error: 'Action item not found in this report.' }, { status: 404 });
   }
 

@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server';
+import { resolveSafeRedirect } from '@/lib/security/safe-redirect';
 import { NextResponse, type NextRequest } from 'next/server';
 
 export async function GET(request: NextRequest) {
@@ -6,12 +7,10 @@ export async function GET(request: NextRequest) {
   const code = requestUrl.searchParams.get('code');
   const error = requestUrl.searchParams.get('error');
   const error_description = requestUrl.searchParams.get('error_description');
-  let next = requestUrl.searchParams.get('next') || requestUrl.searchParams.get('redirectTo') || '/account/security';
-
-  // Prevent open redirect vulnerabilities: strictly permit only relative paths starting with a single '/'
-  if (!next.startsWith('/') || next.startsWith('//')) {
-    next = '/account/security';
-  }
+  let next = resolveSafeRedirect(
+    requestUrl.searchParams.get('next') || requestUrl.searchParams.get('redirectTo'),
+    request.url
+  );
 
   if (error) {
     console.error('[OAuth Callback Error]:', error, error_description);

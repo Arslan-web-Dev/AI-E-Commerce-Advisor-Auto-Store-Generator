@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { requireProjectAccess } from '@/lib/security/project-authorization-route';
 import { generateAdvisoryReport } from '@/lib/advisory/generator';
 import { resolveLatestEligibleFeasibilityRun } from '@/lib/advisory/run-selection';
 import {
@@ -40,6 +41,9 @@ export async function GET(_request: Request, { params }: Context) {
   }
 
   const { id: projectId } = await params;
+  const { response: accessDenied } = await requireProjectAccess(supabase, projectId, user.id);
+  if (accessDenied) return accessDenied;
+
   const { data: report, error } = await supabase
     .from('project_advisory_reports')
     .select(`
@@ -99,15 +103,8 @@ export async function POST(_request: Request, { params }: Context) {
   }
 
   const { id: projectId } = await params;
-  const { data: project, error: projectError } = await supabase
-    .from('projects')
-    .select('id')
-    .eq('id', projectId)
-    .maybeSingle();
-
-  if (projectError || !project) {
-    return NextResponse.json({ error: 'Project not found or inaccessible.' }, { status: 404 });
-  }
+  const { response: accessDenied } = await requireProjectAccess(supabase, projectId, user.id);
+  if (accessDenied) return accessDenied;
 
   const resolved = await resolveLatestEligibleFeasibilityRun(supabase, projectId);
   if (resolved.error || !resolved.data) {
