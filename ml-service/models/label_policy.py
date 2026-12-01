@@ -11,6 +11,7 @@ approved_at and evidence_reference are genuine, non-placeholder values.
 """
 
 import json
+import os
 import re
 from datetime import datetime
 from typing import Any, Dict, Iterable, List, Optional
@@ -32,6 +33,10 @@ APPROVED_MODULE4_CATEGORIES = (
 RULE_LABEL_TARGETS = frozenset({"feasibility_class", "feasibility_score"})
 
 _PLACEHOLDERS = {"", "null", "none", "n/a", "na", "pending", "tbd", "unknown", "unapproved", "-"}
+_OI6_APPROVER_ALLOWLIST = {
+    item.strip() for item in os.environ.get("OI6_APPROVER_ALLOWLIST", "").split(",") if item.strip()
+}
+_EVIDENCE_REFERENCE_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{7,}$")
 
 # Prefixes/suffixes used for copies, exports and aliases of a leakage column.
 # A prefixed or renamed rule label must not slip through the serving gate.
@@ -74,7 +79,11 @@ def _valid_evidence_reference(value: Any) -> bool:
     if not isinstance(value, str):
         return False
     cleaned = value.strip()
-    return len(cleaned) >= 8 and cleaned.lower() not in _PLACEHOLDERS
+    return (
+        len(cleaned) >= 8
+        and cleaned.lower() not in _PLACEHOLDERS
+        and bool(_EVIDENCE_REFERENCE_PATTERN.fullmatch(cleaned))
+    )
 
 
 def evaluate_label_policy(policy: Dict[str, Any], target_col: Optional[str] = None) -> Dict[str, Any]:
@@ -85,6 +94,8 @@ def evaluate_label_policy(policy: Dict[str, Any], target_col: Optional[str] = No
         reasons.append("status must be exactly APPROVED")
     if not _meaningful_text(policy.get("approved_by")):
         reasons.append("approved_by must name a real approver")
+    elif _OI6_APPROVER_ALLOWLIST and str(policy.get("approved_by")).strip() not in _OI6_APPROVER_ALLOWLIST:
+        reasons.append("approved_by is not an authorized supervisor")
     if not _meaningful_text(policy.get("approved_at")):
         reasons.append("approved_at must be a real timestamp")
     else:
