@@ -13,18 +13,42 @@ export interface SeoValidation {
   issues: string[];
 }
 
-export function validateSeoMetadata(title: unknown, description: unknown): SeoValidation {
-  const issues: string[] = [];
-  const titleText = typeof title === 'string' ? title.trim() : '';
-  const descriptionText = typeof description === 'string' ? description.trim() : '';
+const UNSAFE_METADATA_PATTERN = /[<>\u0000-\u001F\u007F]/;
 
-  if (titleText.length < SEO_LIMITS.title.min) issues.push(`Title must be at least ${SEO_LIMITS.title.min} characters.`);
-  if (titleText.length > SEO_LIMITS.title.max) issues.push(`Title must be at most ${SEO_LIMITS.title.max} characters.`);
-  if (descriptionText.length < SEO_LIMITS.description.min) issues.push(`Description must be at least ${SEO_LIMITS.description.min} characters.`);
-  if (descriptionText.length > SEO_LIMITS.description.max) issues.push(`Description must be at most ${SEO_LIMITS.description.max} characters.`);
-  if (/[<>\u0000-\u001F\u007F]/.test(titleText + descriptionText)) issues.push('Metadata contains unsafe characters.');
-
+function validationResult(issues: string[]): SeoValidation {
   return { valid: issues.length === 0, issues };
+}
+
+/** Title-only validation, independent of any description. */
+export function validateSeoTitle(title: unknown): SeoValidation {
+  const text = typeof title === 'string' ? title.trim() : '';
+  const issues: string[] = [];
+
+  if (text.length < SEO_LIMITS.title.min) issues.push(`Title must be at least ${SEO_LIMITS.title.min} characters.`);
+  if (text.length > SEO_LIMITS.title.max) issues.push(`Title must be at most ${SEO_LIMITS.title.max} characters.`);
+  if (UNSAFE_METADATA_PATTERN.test(text)) issues.push('Metadata contains unsafe characters.');
+
+  return validationResult(issues);
+}
+
+/** Description-only validation, independent of any title. */
+export function validateSeoDescription(description: unknown): SeoValidation {
+  const text = typeof description === 'string' ? description.trim() : '';
+  const issues: string[] = [];
+
+  if (text.length < SEO_LIMITS.description.min) issues.push(`Description must be at least ${SEO_LIMITS.description.min} characters.`);
+  if (text.length > SEO_LIMITS.description.max) issues.push(`Description must be at most ${SEO_LIMITS.description.max} characters.`);
+  if (UNSAFE_METADATA_PATTERN.test(text)) issues.push('Metadata contains unsafe characters.');
+
+  return validationResult(issues);
+}
+
+export function validateSeoMetadata(title: unknown, description: unknown): SeoValidation {
+  const issues = [
+    ...validateSeoTitle(title).issues,
+    ...validateSeoDescription(description).issues,
+  ];
+  return validationResult([...new Set(issues)]);
 }
 
 function cleanMetadataText(value: unknown): string {
@@ -88,6 +112,20 @@ export function normalizeStoredSeo(
     meta_description: description,
     keywords: safeSeoKeywords(record.keywords),
   };
+}
+
+/** Bounded title for AI-generated product descriptions before owner review. */
+export function buildGeneratedSeoTitle(name: unknown, category: unknown): string {
+  const sanitize = (value: unknown, max: number) =>
+    typeof value === 'string'
+      ? value.replace(/[<>\u0000-\u001F\u007F]/g, '').replace(/\s+/g, ' ').trim().slice(0, max)
+      : '';
+  const productName = sanitize(name, 80);
+  const categoryText = sanitize(category, 40);
+  const title = productName
+    ? `${productName}${categoryText ? ` — ${categoryText}` : ' — Product Details'}`
+    : 'Product — Product Details';
+  return title.slice(0, SEO_LIMITS.title.max).trim();
 }
 
 export function safeSeoKeywords(value: unknown, fallback: string[] = []): string[] {
@@ -177,14 +215,33 @@ export function breadcrumbJsonLd(items: Array<{ name: string; url?: string }>) {
   };
 }
 
+/**
+ * Accept only a server-computed absolute HTTP(S) base. Malformed values fall
+ * back to tenant-derived URLs, never to a raw request Host header.
+ */
+function trustedBaseUrl(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.trim()) return null;
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) {
+      return null;
+    }
+    const pathname = url.pathname.replace(/\/+$/, '');
+    return `${url.origin}${pathname}`;
+  } catch {
+    return null;
+  }
+}
+
 export function buildCanonicalUrl(input: {
   slug: string;
+  baseUrl?: string | null;
   host?: string | null;
   verifiedCustomHost?: string | null;
   path?: string;
   config?: TenantConfig;
 }): string {
-  const base = buildStoreBaseUrl({
+  const base = trustedBaseUrl(input.baseUrl) ?? buildStoreBaseUrl({
     slug: input.slug,
     host: input.host,
     verifiedCustomHost: input.verifiedCustomHost,
@@ -200,26 +257,32 @@ export interface RobotsDocument {
 
 export function buildRobotsDocument(input: {
   slug: string;
+  baseUrl?: string | null;
   host?: string | null;
   verifiedCustomHost?: string | null;
   config?: TenantConfig;
 }): RobotsDocument {
-  const base = buildStoreBaseUrl({
+  const base = trustedBaseUrl(input.baseUrl) ?? buildStoreBaseUrl({
     slug: input.slug,
     host: input.host,
     verifiedCustomHost: input.verifiedCustomHost,
     config: input.config ?? tenantConfigFromEnv(),
   });
-  const tenantPrefix = base.includes('://') && new URL(base).pathname === '/' ? '' : `/${input.slug}`;
+  const pathname = new URL(base).pathname.replace(/\/+$/, '');
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: [`${tenantPrefix}/cart`, `${tenantPrefix}/checkout`, `${tenantPrefix}/checkout/*`],
+        disallow: [
+          `${pathname}/cart`,
+          `${pathname}/checkout`,
+          `${pathname}/checkout/*`,
+          `${pathname}/api`,
+        ],
       },
     ],
-    sitemap: `${base.replace(/\/$/, '')}/sitemap.xml`,
+    sitemap: `${base}/sitemap.xml`,
   };
 }
 

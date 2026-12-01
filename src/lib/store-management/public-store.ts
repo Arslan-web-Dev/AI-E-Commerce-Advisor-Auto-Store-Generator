@@ -4,16 +4,19 @@ import { createClient } from '@/lib/supabase/server';
 import { mapThemeConfiguration, type StoreThemeTokens } from './theme';
 import {
   buildStoreBaseUrl,
+  isValidStoreSlug,
   normalizeHost,
   parseTenantRequest,
   tenantConfigFromEnv,
   type TenantConfig,
 } from './tenant';
 
+type PublicStoreClient = Awaited<ReturnType<typeof createClient>>;
+
 const STORE_COLUMNS = [
   'id', 'slug', 'status', 'is_banned', 'name', 'theme_config', 'seo_config',
-  'custom_domain', 'domain_status', 'domain_verified_at', 'project_id',
-  'projects(title, description)',
+  'custom_domain', 'domain_status', 'project_id',
+  'projects(title, product_description)',
 ].join(', ');
 
 export interface PublicStore {
@@ -52,7 +55,13 @@ function firstProject(row: StoreRow): { title?: string; description?: string } |
   const value = row.projects;
   const project = Array.isArray(value) ? value[0] : value;
   if (!project || typeof project !== 'object') return undefined;
-  return project as { title?: string; description?: string };
+  const record = project as Record<string, unknown>;
+  return {
+    ...(typeof record.title === 'string' ? { title: record.title } : {}),
+    // The canonical projects column is product_description; there is no
+    // projects.description column in the ordered migration history.
+    ...(typeof record.product_description === 'string' ? { description: record.product_description } : {}),
+  };
 }
 
 function readSeo(value: unknown): PublicStore['seo'] {
@@ -70,8 +79,9 @@ function readSeo(value: unknown): PublicStore['seo'] {
 
 export async function getPublicStore(
   slug: string,
-  input: { host?: string | null; config?: TenantConfig } = {},
+  input: { host?: string | null; config?: TenantConfig; client?: PublicStoreClient } = {},
 ): Promise<PublicStore | null> {
+  if (!isValidStoreSlug(slug)) return null;
   const config = input.config ?? tenantConfigFromEnv();
   const host = normalizeHost(input.host);
   const resolution = parseTenantRequest({ host, pathname: `/${slug}`, config });
@@ -80,7 +90,7 @@ export async function getPublicStore(
   // Wildcard hosts must name the same tenant as the path being rendered.
   if (resolution.kind === 'wildcard' && resolution.slug !== slug) return null;
 
-  const supabase = await createClient();
+  const supabase = input.client ?? await createClient();
   const { data, error } = await supabase
     .from('stores')
     .select(STORE_COLUMNS)

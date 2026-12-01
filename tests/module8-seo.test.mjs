@@ -173,7 +173,7 @@ test('SEO-5 score is surfaced in owner and admin dashboards', () => {
 });
 
 test('FR-8.9 AI description writer accepts review controls and runs keyword/length checks', () => {
-  const route = read('src/app/api/stores/[id]/products/[productId]/description/route.ts');
+  const route = read('src/lib/store-management/product-description.ts');
   assert.ok(route.includes("body.tone"));
   assert.ok(route.includes("body.language === 'ur_roman'"));
   assert.ok(route.includes('safeSeoKeywords(body.keywords)'));

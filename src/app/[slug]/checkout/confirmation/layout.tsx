@@ -17,7 +17,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     fallbackTitle: `Order Confirmation — ${store.name} Cash on Delivery`,
     fallbackDescription: `Your ${store.name} cash-on-delivery order has been placed successfully across Punjab, Pakistan.`,
   });
-  const canonical = buildCanonicalUrl({ slug, host: store.verifiedHost, path: 'checkout/confirmation', config: tenantConfigFromEnv() });
+  const canonical = buildCanonicalUrl({ slug, baseUrl: store.baseUrl, path: 'checkout/confirmation', config: tenantConfigFromEnv() });
   return {
     title,
     description,
