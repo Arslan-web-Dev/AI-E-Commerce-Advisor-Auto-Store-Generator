@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     'OpenStreetMap Overpass',
   ],
   authors: [{ name: 'Muhammad Arslan' }],
-  metadataBase: new URL('https://feasibilityadvisor.pk'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://feasibilityadvisor.pk'),
   openGraph: {
     title: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning',
     description:
