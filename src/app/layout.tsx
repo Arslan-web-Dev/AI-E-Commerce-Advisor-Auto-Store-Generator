@@ -4,6 +4,7 @@ import './globals.css';
 import Scene3DBackground from '@/components/ui/Scene3DBackground';
 import MouseGlow from '@/components/ui/MouseGlow';
 import PageTransition from '@/components/ui/PageTransition';
+import CookieConsent from '@/components/CookieConsent';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -18,9 +19,13 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'FeasibilityAdvisor | E-Commerce Feasibility & Store Drafts',
+  title: { default: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning', template: '%s | FeasibilityAdvisor' },
   description:
-    'Review Pakistan-focused market evidence and provisional feasibility scores, then configure a multi-tenant e-commerce store draft.',
+    'Evaluate business ideas in Pakistan with market insights, indicative feasibility scores, cost planning, and e-commerce store tools.',
+  applicationName: 'FeasibilityAdvisor',
+  alternates: { canonical: '/' },
+  robots: { index: true, follow: true },
+  icons: { icon: '/favicon.svg', shortcut: '/favicon.svg' },
   keywords: [
     'Pakistan E-Commerce',
     'Business Feasibility Advisor',
@@ -32,12 +37,16 @@ export const metadata: Metadata = {
   authors: [{ name: 'Muhammad Arslan' }],
   metadataBase: new URL('https://feasibilityadvisor.pk'),
   openGraph: {
-    title: 'FeasibilityAdvisor | E-Commerce Feasibility & Store Drafts',
+    title: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning',
     description:
       'Evaluate Pakistan-focused business ideas with available competitor data, disclosed cost estimates, and a provisional MCDA index.',
     type: 'website',
     locale: 'en_PK',
+    url: '/',
+    siteName: 'FeasibilityAdvisor',
+    images: [{ url: '/og-image.svg', width: 1200, height: 630, alt: 'FeasibilityAdvisor business feasibility and e-commerce planning' }],
   },
+  twitter: { card: 'summary_large_image', title: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning', description: 'Evaluate business ideas in Pakistan with market insights and indicative feasibility tools.', images: ['/og-image.svg'] },
 };
 
 export default function RootLayout({
@@ -60,6 +69,7 @@ export default function RootLayout({
         <MouseGlow />
         <PageTransition />
         {children}
+        <CookieConsent />
       </body>
     </html>
   );
