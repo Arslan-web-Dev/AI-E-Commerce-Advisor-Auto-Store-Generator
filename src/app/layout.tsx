@@ -44,9 +44,8 @@ export const metadata: Metadata = {
     locale: 'en_PK',
     url: '/',
     siteName: 'FeasibilityAdvisor',
-    images: [{ url: '/og-image.svg', width: 1200, height: 630, alt: 'FeasibilityAdvisor business feasibility and e-commerce planning' }],
   },
-  twitter: { card: 'summary_large_image', title: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning', description: 'Evaluate business ideas in Pakistan with market insights and indicative feasibility tools.', images: ['/og-image.svg'] },
+  twitter: { card: 'summary_large_image', title: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning', description: 'Evaluate business ideas in Pakistan with market insights and indicative feasibility tools.' },
 };
 
 export default function RootLayout({
