@@ -18,7 +18,10 @@ function subscribeToConsent(onStoreChange: () => void) {
 
 function getConsentSnapshot() {
   try {
-    return window.localStorage.getItem(STORAGE_KEY);
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved) as Partial<Consent>;
+    return parsed.essential === true && typeof parsed.analytics === 'boolean' ? saved : null;
   } catch {
     return null;
   }
