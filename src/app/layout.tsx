@@ -24,7 +24,6 @@ export const metadata: Metadata = {
   description:
     'Evaluate business ideas in Pakistan with market insights, indicative feasibility scores, cost planning, and e-commerce store tools.',
   applicationName: 'FeasibilityAdvisor',
-  alternates: { canonical: '/' },
   robots: { index: true, follow: true },
   icons: { icon: '/favicon.svg', shortcut: '/favicon.svg' },
   keywords: [

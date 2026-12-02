@@ -4,13 +4,14 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient, getBrowserSupabaseConfigError } from '@/lib/supabase/client';
+import { resolveAuthErrorMessage } from '@/lib/auth/error-messages';
 import Reveal from '@/components/ui/Reveal';
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const initialMode = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
-  const initialError = searchParams.get('error') || '';
+  const initialError = resolveAuthErrorMessage(searchParams.get('error'));
   const rawRedirect = searchParams.get('redirectTo') || '/account/security';
   const redirectTo =
     rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.startsWith('/\\') && !rawRedirect.includes('://')

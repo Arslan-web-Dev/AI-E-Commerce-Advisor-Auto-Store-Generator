@@ -45,7 +45,23 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The seed administrator script reads `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD`; use a unique secret and change the initial password after setup.
 
-Available package scripts are `dev`, `build`, `start`, `lint`, and `seed:admin`. There is no configured test runner in `package.json`; the `scripts/verify-*.mjs` files are repository-specific source/schema checks and must not be mistaken for full integration or security tests.
+Available package scripts are `dev`, `build`, `start`, `lint`, `test`, and `seed:admin`.
+
+### Run verification
+
+```bash
+npm run lint
+npx tsc --noEmit
+npm test
+node scripts/verify-module3.mjs
+python ml-service/test_pipeline.py
+python ml-service/test_auth_security.py
+python ml-service/test_task12_1_governance.py
+python -m compileall -q ml-service
+npm run build
+```
+
+`npm test` runs the Node regression suites under `tests/`. The Python suites, Module 3 verifier, and Next.js build are also executed by `.github/workflows/ci.yml`. These checks cover source, unit, and schema invariants; they do not replace live Supabase RLS/migration testing, browser E2E, Lighthouse, payment-provider testing, or DNS/deployment verification. See the [production-readiness audit](docs/fyp-production-readiness-audit.md) for current status and remaining blockers.
 
 ## Integrations and known limitations
 

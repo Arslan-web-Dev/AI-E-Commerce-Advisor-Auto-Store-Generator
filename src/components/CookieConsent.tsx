@@ -3,6 +3,7 @@
 import { useMemo, useSyncExternalStore } from 'react';
 import Script from 'next/script';
 import Link from 'next/link';
+import { normalizeGaMeasurementId } from '@/lib/analytics/ga';
 
 type Consent = { essential: true; analytics: boolean; savedAt: string };
 const STORAGE_KEY = 'feasibilityadvisor-cookie-consent';
@@ -48,7 +49,7 @@ export default function CookieConsent() {
     }
   }, [storedChoice]);
   const showBanner = storedChoice === null;
-  const measurementId = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const measurementId = normalizeGaMeasurementId(process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID);
 
   function save(analytics: boolean) {
     const next: Consent = { essential: true, analytics, savedAt: new Date().toISOString() };
