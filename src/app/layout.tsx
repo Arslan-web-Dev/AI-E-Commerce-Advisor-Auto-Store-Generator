@@ -68,6 +68,13 @@ export default function RootLayout({
         <MouseGlow />
         <PageTransition />
         {children}
+        <footer className="border-t border-white/10 px-5 py-8 text-center text-sm text-[var(--on-surface-variant)]">
+          <nav aria-label="Legal links" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+            <a href="/privacy" className="underline-offset-4 hover:text-[var(--primary)] hover:underline">Privacy Policy</a>
+            <a href="/terms" className="underline-offset-4 hover:text-[var(--primary)] hover:underline">Terms &amp; Conditions</a>
+          </nav>
+          <p className="mt-4">© {new Date().getFullYear()} FeasibilityAdvisor. Estimates are informational, not professional advice.</p>
+        </footer>
         <CookieConsent />
       </body>
     </html>
