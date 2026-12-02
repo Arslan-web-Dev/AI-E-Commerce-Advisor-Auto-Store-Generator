@@ -49,6 +49,14 @@ async function rewriteVerifiedCustomDomain(request: NextRequest): Promise<NextRe
 }
 
 export async function proxy(request: NextRequest) {
+  // Enforce HTTPS on deployed environments while keeping local development usable.
+  const forwardedProto = request.headers.get('x-forwarded-proto');
+  if (process.env.NODE_ENV === 'production' && forwardedProto === 'http') {
+    const secureUrl = request.nextUrl.clone();
+    secureUrl.protocol = 'https:';
+    return NextResponse.redirect(secureUrl, 308);
+  }
+
   const rewritten = await rewriteVerifiedCustomDomain(request);
   if (rewritten) return rewritten;
   return await updateSession(request);

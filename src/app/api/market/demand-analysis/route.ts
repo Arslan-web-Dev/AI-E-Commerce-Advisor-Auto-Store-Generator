@@ -1,8 +1,23 @@
 import { NextResponse } from 'next/server';
 import { mlClient } from '@/lib/ml-client';
 import { PUNJAB_DISTRICT_BENCHMARKS } from '@/lib/constants/punjab-benchmarks';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
+
+// Per-process best-effort guard; deploy a shared limiter for global enforcement.
+const DEMAND_ANALYSIS_LIMIT = { limit: 20, windowMs: 60_000 };
 
 export async function POST(request: Request) {
+  const rate = checkRateLimit(`market-demand:${getClientIp(request)}`, DEMAND_ANALYSIS_LIMIT);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'Too many demand-analysis requests. Please retry shortly.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+      }
+    );
+  }
+
   try {
     const body = await request.json();
     const { primary_keyword, district, comparison_keywords } = body;

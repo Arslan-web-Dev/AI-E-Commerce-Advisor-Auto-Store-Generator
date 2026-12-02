@@ -8,12 +8,16 @@ import {
   sanitizeOrderLookupRow,
 } from './order-confirmation';
 import { isValidStoreSlug } from './tenant';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 
 export type GuestOrderLookupClient = SupabaseClient;
 
 export interface GuestOrderLookupRouteDeps {
   createClient: () => Promise<GuestOrderLookupClient>;
 }
+
+// Order number + phone lookups are enumerable, so cap attempts per client IP.
+const ORDER_LOOKUP_LIMIT = { limit: 30, windowMs: 60_000 };
 
 /** Order number + phone only, published store only, narrow response projection. */
 export async function handleGuestOrderLookup(
@@ -23,6 +27,17 @@ export async function handleGuestOrderLookup(
 ) {
   const { slug, orderNumber: rawOrderNumber } = await params;
   if (!isValidStoreSlug(slug)) return NextResponse.json({ error: 'Store not found' }, { status: 404 });
+
+  const rate = checkRateLimit(`order-lookup:${getClientIp(req)}`, ORDER_LOOKUP_LIMIT);
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'Too many lookup attempts. Please retry shortly.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(rate.retryAfterSeconds) },
+      }
+    );
+  }
 
   const phone = new URL(req.url).searchParams.get('phone')?.trim() ?? '';
   const normalized = normalizeOrderNumber(rawOrderNumber);

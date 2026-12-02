@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   if (error) {
     console.error('[OAuth Callback Error]:', error, error_description);
     const loginUrl = new URL('/login', request.url);
-    loginUrl.searchParams.set('error', error_description || error);
+    loginUrl.searchParams.set('error', error === 'access_denied' ? 'access_denied' : 'oauth_failed');
     return NextResponse.redirect(loginUrl);
   }
 
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
     if (exchangeError) {
       console.error('[Auth Exchange Error]:', exchangeError.message);
       const loginUrl = new URL('/login', request.url);
-      loginUrl.searchParams.set('error', exchangeError.message);
+      loginUrl.searchParams.set('error', 'auth_exchange_failed');
       return NextResponse.redirect(loginUrl);
     }
 

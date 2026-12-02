@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, 'feat/**']
   pull_request:
     branches: [main]
 
@@ -49,7 +49,7 @@ jobs:
       - name: Module 4 feature engineering tests
         run: node --test tests/module4-feature-engineering.test.mjs
       - name: Full Node test suite
-        run: node --test tests/*.mjs
+        run: npm test
       - name: Module 3 verification
         run: node scripts/verify-module3.mjs
 
@@ -99,3 +99,7 @@ jobs:
         run: python ml-service/test_pipeline.py
       - name: Run ML authentication and security tests
         run: python ml-service/test_auth_security.py
+      - name: Run ML governance regression tests
+        run: python ml-service/test_task12_1_governance.py
+      - name: Compile-check the ML service
+        run: python -m compileall -q ml-service

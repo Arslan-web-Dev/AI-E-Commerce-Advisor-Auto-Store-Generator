@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Inter, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import Scene3DBackground from '@/components/ui/Scene3DBackground';
 import MouseGlow from '@/components/ui/MouseGlow';
 import PageTransition from '@/components/ui/PageTransition';
+import CookieConsent from '@/components/CookieConsent';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -18,9 +20,12 @@ const plusJakartaSans = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: 'FeasibilityAdvisor | E-Commerce Feasibility & Store Drafts',
+  title: { default: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning', template: '%s | FeasibilityAdvisor' },
   description:
-    'Review Pakistan-focused market evidence and provisional feasibility scores, then configure a multi-tenant e-commerce store draft.',
+    'Evaluate business ideas in Pakistan with market insights, indicative feasibility scores, cost planning, and e-commerce store tools.',
+  applicationName: 'FeasibilityAdvisor',
+  robots: { index: true, follow: true },
+  icons: { icon: '/favicon.svg', shortcut: '/favicon.svg' },
   keywords: [
     'Pakistan E-Commerce',
     'Business Feasibility Advisor',
@@ -30,14 +35,17 @@ export const metadata: Metadata = {
     'OpenStreetMap Overpass',
   ],
   authors: [{ name: 'Muhammad Arslan' }],
-  metadataBase: new URL('https://feasibilityadvisor.pk'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://feasibilityadvisor.pk'),
   openGraph: {
-    title: 'FeasibilityAdvisor | E-Commerce Feasibility & Store Drafts',
+    title: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning',
     description:
       'Evaluate Pakistan-focused business ideas with available competitor data, disclosed cost estimates, and a provisional MCDA index.',
     type: 'website',
     locale: 'en_PK',
+    url: '/',
+    siteName: 'FeasibilityAdvisor',
   },
+  twitter: { card: 'summary_large_image', title: 'FeasibilityAdvisor | Business Feasibility & E-Commerce Planning', description: 'Evaluate business ideas in Pakistan with market insights and indicative feasibility tools.' },
 };
 
 export default function RootLayout({
@@ -60,6 +68,14 @@ export default function RootLayout({
         <MouseGlow />
         <PageTransition />
         {children}
+        <footer className="border-t border-white/10 px-5 py-8 text-center text-sm text-[var(--on-surface-variant)]">
+          <nav aria-label="Legal links" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+            <Link href="/privacy" className="underline-offset-4 hover:text-[var(--primary)] hover:underline">Privacy Policy</Link>
+            <Link href="/terms" className="underline-offset-4 hover:text-[var(--primary)] hover:underline">Terms &amp; Conditions</Link>
+          </nav>
+          <p className="mt-4">© {new Date().getFullYear()} FeasibilityAdvisor. Estimates are informational, not professional advice.</p>
+        </footer>
+        <CookieConsent />
       </body>
     </html>
   );
