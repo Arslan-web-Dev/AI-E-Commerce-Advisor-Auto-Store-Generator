@@ -14,7 +14,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import './helpers/ts-loader.mjs';
 
-const { engineerFeatures } = await import('../src/lib/data-processing/feature-engineer.ts');
+const { engineerFeatures } = await import('../apps/backend/src/lib/data-processing/feature-engineer.ts');
 const {
   DEFAULT_RISK_THRESHOLDS,
   LIMITED_DATA_DISCLAIMER,
@@ -23,13 +23,13 @@ const {
   riskThresholdsFromConfig,
   roundFeasibilityScore,
   validateRiskThresholds,
-} = await import('../src/lib/ml/scoring-contract.ts');
+} = await import('../apps/backend/src/lib/ml/scoring-contract.ts');
 const {
   DEFAULT_MCDA_CONFIG,
   calculateProvisionalMCDA,
   classifyScore,
   processFeasibility,
-} = await import('../src/lib/scoring/mcda.ts');
+} = await import('../apps/backend/src/lib/scoring/mcda.ts');
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -348,7 +348,7 @@ for (const marker of [
 ]) {
   assert.ok(migration.includes(marker), `migration must include ${marker}`);
 }
-const thresholdRoute = read('src/app/api/admin/scoring-thresholds/route.ts');
+const thresholdRoute = read('apps/backend/src/app/api/admin/scoring-thresholds/route.ts');
 for (const marker of [
   'requireAdmin',
   'validateRiskThresholds',
@@ -358,7 +358,7 @@ for (const marker of [
 ]) {
   assert.ok(thresholdRoute.includes(marker), `admin threshold route must include ${marker}`);
 }
-const feasibilityPage = read('src/app/projects/[id]/feasibility/page.tsx');
+const feasibilityPage = read('apps/frontend/src/app/projects/[id]/feasibility/page.tsx');
 assert.ok(!feasibilityPage.includes('?? 0.78'), 'synthetic score fallback must be removed');
 assert.ok(!feasibilityPage.includes('rentMin={60000}'), 'hardcoded rent benchmark must be removed');
 assert.ok(!feasibilityPage.includes('<SaturationMeter score={58}'), 'hardcoded saturation must be removed');
@@ -366,7 +366,7 @@ assert.ok(!feasibilityPage.includes('?? features?.total_estimated_monthly_cost')
 assert.ok(feasibilityPage.includes('featureCurrency'), 'currency labels must come from stored features');
 assert.ok(feasibilityPage.includes('saturationPer100k'), 'saturation units must be explicit');
 assert.ok(feasibilityPage.includes(LIMITED_DATA_DISCLAIMER), 'exact disclaimer must be displayed');
-const adminPage = read('src/app/admin/ml/page.tsx');
+const adminPage = read('apps/frontend/src/app/admin/ml/page.tsx');
 assert.ok(!adminPage.includes('Fashion & Apparel'), 'legacy category must be removed from admin UI');
 assert.ok(!adminPage.includes('Auto-Promoted to Production'), 'auto-promotion claim must be removed');
 assert.ok(!adminPage.includes('// Fallback or preview allowed'), 'non-admin preview fallback must be removed');

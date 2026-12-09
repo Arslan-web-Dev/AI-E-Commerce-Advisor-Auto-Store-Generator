@@ -16,7 +16,7 @@ import { pathToFileURL } from 'node:url';
 
 console.log('\n================ PAKISTAN GEOGRAPHY VERIFICATION ================');
 
-const geoRelative = 'src/lib/geo/pakistan-geography.ts';
+const geoRelative = 'apps/backend/src/lib/geo/pakistan-geography.ts';
 const geoUrl = pathToFileURL(path.resolve(geoRelative)).href;
 const geo = await import(geoUrl);
 
@@ -151,7 +151,7 @@ console.log('PASS: Bounds are national; hub presets are Punjab-coverage-backed o
 
 // 6. The five approved categories stay in sync with the Punjab coverage list
 console.log('\n[6/7] Verifying category sync between types and the coverage dataset...');
-const projectTypesCode = fs.readFileSync(path.resolve('src/types/project.ts'), 'utf8');
+const projectTypesCode = fs.readFileSync(path.resolve('apps/backend/src/types/project.ts'), 'utf8');
 const approvedBlock = projectTypesCode.slice(
   projectTypesCode.indexOf('export const PREDEFINED_CATEGORIES'),
   projectTypesCode.indexOf('export const AGE_GROUP_OPTIONS')
@@ -167,7 +167,7 @@ console.log('PASS: Punjab supported categories match the five approved Task 3 ca
 
 // 7. Never substitute Punjab data for another region (providers/orchestrator/APIs)
 console.log('\n[7/7] Verifying no silent Punjab substitution end-to-end...');
-const dataCollectionCode = fs.readFileSync(path.resolve('src/types/data-collection.ts'), 'utf8');
+const dataCollectionCode = fs.readFileSync(path.resolve('apps/backend/src/types/data-collection.ts'), 'utf8');
 assert.ok(
   dataCollectionCode.includes('class CoverageUnavailableError'),
   'A dedicated CoverageUnavailableError must exist for uncovered regions'
@@ -177,7 +177,7 @@ assert.ok(
   'ProviderRunStatus must include an "unavailable" state distinct from "failed"'
 );
 
-const trendsProviderCode = fs.readFileSync(path.resolve('src/lib/providers/trends/google-trends.ts'), 'utf8');
+const trendsProviderCode = fs.readFileSync(path.resolve('apps/backend/src/lib/providers/trends/google-trends.ts'), 'utf8');
 assert.ok(
   trendsProviderCode.includes('new CoverageUnavailableError'),
   'The trends provider must throw CoverageUnavailableError instead of substituting Punjab trends'
@@ -191,7 +191,7 @@ assert.ok(
   'The trends provider must not hard-code the Punjab ISO code as the geo default'
 );
 
-const orchestratorCode = fs.readFileSync(path.resolve('src/lib/data-collection/orchestrator.ts'), 'utf8');
+const orchestratorCode = fs.readFileSync(path.resolve('apps/backend/src/lib/data-collection/orchestrator.ts'), 'utf8');
 assert.ok(
   orchestratorCode.includes('CoverageUnavailableError') && orchestratorCode.includes("'unavailable'"),
   'The orchestrator must map CoverageUnavailableError to the "unavailable" provider status'
@@ -201,13 +201,13 @@ assert.ok(
   'The orchestrator must not fall back to Lahore coordinates'
 );
 
-const demandRouteCode = fs.readFileSync(path.resolve('src/app/api/market/demand-analysis/route.ts'), 'utf8');
+const demandRouteCode = fs.readFileSync(path.resolve('apps/backend/src/app/api/market/demand-analysis/route.ts'), 'utf8');
 assert.ok(
   !demandRouteCode.includes('PUNJAB_DISTRICT_BENCHMARKS[0]'),
   'The demand-analysis API must not silently substitute the first Punjab district benchmark'
 );
 
-const regionalRouteCode = fs.readFileSync(path.resolve('src/app/api/market/regional/route.ts'), 'utf8');
+const regionalRouteCode = fs.readFileSync(path.resolve('apps/backend/src/app/api/market/regional/route.ts'), 'utf8');
 assert.ok(
   regionalRouteCode.includes('coverage'),
   'The regional-market API must report a coverage status alongside its data'

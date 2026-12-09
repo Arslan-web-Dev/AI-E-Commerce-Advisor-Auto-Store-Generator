@@ -34,7 +34,7 @@ function assertIncludes(haystack, needle, message) {
   assert.ok(haystack.includes(needle), message);
 }
 
-const { haversineDistanceKm, isValidCoordinate } = await import('../src/lib/geo/distance.ts');
+const { haversineDistanceKm, isValidCoordinate } = await import('../apps/backend/src/lib/geo/distance.ts');
 const {
   CATEGORY_OSM_TAG_MAP,
   DEFAULT_OVERPASS_ENDPOINTS,
@@ -44,35 +44,35 @@ const {
   clampRadiusKm,
   osmIdentityKey,
   parseOverpassElements,
-} = await import('../src/lib/providers/competitors/overpass.ts');
+} = await import('../apps/backend/src/lib/providers/competitors/overpass.ts');
 const {
   COMPETITOR_CACHE_TTL_MS,
   buildCompetitorCacheKey,
   getCompetitorsWithCache,
   writeCompetitorCache,
-} = await import('../src/lib/data-collection/competitor-cache.ts');
-const { lookupRentFromRows, NEARBY_RENT_MAX_KM } = await import('../src/lib/data-collection/rent-lookup.ts');
-const { PUNJAB_RENT_ESTIMATE_SEEDS } = await import('../src/lib/data-collection/rent-estimates.ts');
-const { GoogleTrendsProvider, validateMonthlyTrendPoints } = await import('../src/lib/providers/trends/google-trends.ts');
-const { mlClient } = await import('../src/lib/ml-client.ts');
-const { assertCronAuthorized } = await import('../src/lib/security/cron-auth.ts');
+} = await import('../apps/backend/src/lib/data-collection/competitor-cache.ts');
+const { lookupRentFromRows, NEARBY_RENT_MAX_KM } = await import('../apps/backend/src/lib/data-collection/rent-lookup.ts');
+const { PUNJAB_RENT_ESTIMATE_SEEDS } = await import('../apps/backend/src/lib/data-collection/rent-estimates.ts');
+const { GoogleTrendsProvider, validateMonthlyTrendPoints } = await import('../apps/backend/src/lib/providers/trends/google-trends.ts');
+const { mlClient } = await import('../apps/backend/src/lib/ml-client.ts');
+const { assertCronAuthorized } = await import('../apps/backend/src/lib/security/cron-auth.ts');
 
-const overpassSrc = read('src/lib/providers/competitors/overpass.ts');
-const cacheSrc = read('src/lib/data-collection/competitor-cache.ts');
-const rentLookupSrc = read('src/lib/data-collection/rent-lookup.ts');
-const rentCronSrc = read('src/app/api/cron/rent-cache/route.ts');
-const trendsSrc = read('src/lib/providers/trends/google-trends.ts');
-const orchSrc = read('src/lib/data-collection/orchestrator.ts');
-const collectionHelperSrc = read('src/lib/data-collection/collection-helpers.ts');
-const typesSrc = read('src/types/data-collection.ts');
+const overpassSrc = read('apps/backend/src/lib/providers/competitors/overpass.ts');
+const cacheSrc = read('apps/backend/src/lib/data-collection/competitor-cache.ts');
+const rentLookupSrc = read('apps/backend/src/lib/data-collection/rent-lookup.ts');
+const rentCronSrc = read('apps/backend/src/app/api/cron/rent-cache/route.ts');
+const trendsSrc = read('apps/backend/src/lib/providers/trends/google-trends.ts');
+const orchSrc = read('apps/backend/src/lib/data-collection/orchestrator.ts');
+const collectionHelperSrc = read('apps/backend/src/lib/data-collection/collection-helpers.ts');
+const typesSrc = read('apps/backend/src/types/data-collection.ts');
 const migrationSrc = read('supabase/migrations/20261125010000_module3_smart_aggregation.sql');
 const hardeningMigrationSrc = read('supabase/migrations/20261125120000_module3_persistence_hardening.sql');
 const pyTrendsSrc = read('ml-service/trends/google_trends.py');
-const cronAuthSrc = read('src/lib/security/cron-auth.ts');
-const panelSrc = read('src/components/data-collection/MarketDataPanel.tsx');
-const benchmarkSrc = read('src/lib/providers/costs/benchmark.ts');
-const adminSyncSrc = read('src/lib/store-management/admin-sync.ts');
-const submitSrc = read('src/app/api/projects/[id]/submit/route.ts');
+const cronAuthSrc = read('apps/backend/src/lib/security/cron-auth.ts');
+const panelSrc = read('apps/frontend/src/components/data-collection/MarketDataPanel.tsx');
+const benchmarkSrc = read('apps/backend/src/lib/providers/costs/benchmark.ts');
+const adminSyncSrc = read('apps/backend/src/lib/store-management/admin-sync.ts');
+const submitSrc = read('apps/backend/src/app/api/projects/[id]/submit/route.ts');
 
 const COMPETITOR_INPUT = {
   category: 'Restaurants / Cafes',

@@ -28,26 +28,26 @@ const {
   acquireCollectionRun,
   assertCollectionEligible,
   freshnessFromProvenance,
-} = await import('../src/lib/data-collection/collection-helpers.ts');
-const { getCompetitorsWithCache } = await import('../src/lib/data-collection/competitor-cache.ts');
-const { lookupRentFromRows } = await import('../src/lib/data-collection/rent-lookup.ts');
-const { cleanAndValidateData } = await import('../src/lib/data-processing/cleaner.ts');
-const { selectUsableDemandTrend } = await import('../src/lib/data-processing/processor.ts');
-const { processFeasibility } = await import('../src/lib/scoring/mcda.ts');
+} = await import('../apps/backend/src/lib/data-collection/collection-helpers.ts');
+const { getCompetitorsWithCache } = await import('../apps/backend/src/lib/data-collection/competitor-cache.ts');
+const { lookupRentFromRows } = await import('../apps/backend/src/lib/data-collection/rent-lookup.ts');
+const { cleanAndValidateData } = await import('../apps/backend/src/lib/data-processing/cleaner.ts');
+const { selectUsableDemandTrend } = await import('../apps/backend/src/lib/data-processing/processor.ts');
+const { processFeasibility } = await import('../apps/backend/src/lib/scoring/mcda.ts');
 
-const orchestratorSrc = read('src/lib/data-collection/orchestrator.ts');
-const helperSrc = read('src/lib/data-collection/collection-helpers.ts');
-const collectRouteSrc = read('src/app/api/projects/[id]/collect/route.ts');
-const panelSrc = read('src/components/data-collection/MarketDataPanel.tsx');
-const rentLookupSrc = read('src/lib/data-collection/rent-lookup.ts');
-const benchmarkSrc = read('src/lib/providers/costs/benchmark.ts');
-const pbsSrc = read('src/lib/providers/regional/pbs.ts');
-const processorSrc = read('src/lib/data-processing/processor.ts');
-const mcdaSrc = read('src/lib/scoring/mcda.ts');
-const feasibilityRouteSrc = read('src/app/api/projects/[id]/feasibility/route.ts');
-const featuresRouteSrc = read('src/app/api/projects/[id]/features/route.ts');
-const feasibilityPageSrc = read('src/app/projects/[id]/feasibility/page.tsx');
-const featurePanelSrc = read('src/components/data-processing/FeatureQualityPanel.tsx');
+const orchestratorSrc = read('apps/backend/src/lib/data-collection/orchestrator.ts');
+const helperSrc = read('apps/backend/src/lib/data-collection/collection-helpers.ts');
+const collectRouteSrc = read('apps/backend/src/app/api/projects/[id]/collect/route.ts');
+const panelSrc = read('apps/frontend/src/components/data-collection/MarketDataPanel.tsx');
+const rentLookupSrc = read('apps/backend/src/lib/data-collection/rent-lookup.ts');
+const benchmarkSrc = read('apps/backend/src/lib/providers/costs/benchmark.ts');
+const pbsSrc = read('apps/backend/src/lib/providers/regional/pbs.ts');
+const processorSrc = read('apps/backend/src/lib/data-processing/processor.ts');
+const mcdaSrc = read('apps/backend/src/lib/scoring/mcda.ts');
+const feasibilityRouteSrc = read('apps/backend/src/app/api/projects/[id]/feasibility/route.ts');
+const featuresRouteSrc = read('apps/backend/src/app/api/projects/[id]/features/route.ts');
+const feasibilityPageSrc = read('apps/frontend/src/app/projects/[id]/feasibility/page.tsx');
+const featurePanelSrc = read('apps/frontend/src/components/data-processing/FeatureQualityPanel.tsx');
 const migrationSrc = read(
   'supabase/migrations/20261127050000_batch2_pipeline_invariants.sql'
 );

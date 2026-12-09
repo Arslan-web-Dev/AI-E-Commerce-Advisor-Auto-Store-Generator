@@ -15,6 +15,7 @@ const eslintConfig = defineConfig([
     ".venv/**",
     "ml-service/**",
     "node_modules/**",
+    "apps/**",
   ]),
 ]);
 

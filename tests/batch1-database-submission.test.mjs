@@ -59,7 +59,7 @@ assert.ok(
   /budget_currency\s+text not null default 'PKR'/.test(combinedSchema),
   'combined_schema.sql must reflect the PKR-first default'
 );
-const projectTypes = read('src/types/project.ts');
+const projectTypes = read('apps/backend/src/types/project.ts');
 assert.ok(
   projectTypes.includes('exchange_rate: number | null') &&
     projectTypes.includes('exchange_rate_source: string | null') &&
@@ -68,7 +68,7 @@ assert.ok(
 );
 
 console.log('\n[3/7] Verifying API create/update persistence and provenance source...');
-const createRoute = read('src/app/api/projects/route.ts');
+const createRoute = read('apps/backend/src/app/api/projects/route.ts');
 assert.ok(createRoute.includes('exchange_rate: exchangeRate'), 'POST must persist exchange_rate');
 assert.ok(
   createRoute.includes('BENCHMARK_EXCHANGE_RATE'),
@@ -78,7 +78,7 @@ assert.ok(
   createRoute.includes('product_file_url: body.product_file_url'),
   'POST must persist attachment metadata for files uploaded before the draft exists'
 );
-const updateRoute = read('src/app/api/projects/[id]/route.ts');
+const updateRoute = read('apps/backend/src/app/api/projects/[id]/route.ts');
 assert.ok(updateRoute.includes('updates.exchange_rate'), 'PATCH must refresh exchange_rate');
 assert.ok(
   updateRoute.includes('hasGeoUpdate') && updateRoute.includes('validateProjectFields(body)'),
@@ -87,7 +87,7 @@ assert.ok(
 assert.ok(updateRoute.includes('delete updates.owner_id'), 'PATCH must still reject client-supplied owner_id');
 
 console.log('\n[4/7] Verifying stale-data submission guard in the wizard...');
-const wizard = read('src/components/wizard/BusinessIdeaWizard.tsx');
+const wizard = read('apps/frontend/src/components/wizard/BusinessIdeaWizard.tsx');
 assert.ok(
   wizard.includes('if (!saveRes.ok)') &&
     wizard.includes('Failed to save the latest draft before submission'),
@@ -108,7 +108,7 @@ assert.ok(
 );
 
 console.log('\n[5/7] Verifying validation is consistent with submission and report schema...');
-const validation = read('src/lib/validation/project.ts');
+const validation = read('apps/backend/src/lib/validation/project.ts');
 assert.ok(
   validation.includes('All submissions need coordinates'),
   'Step validation must require the coordinates that submission and reports require'
@@ -117,14 +117,14 @@ assert.ok(
   !validation.includes('regionHasCoverage && !hasCoordinates'),
   'Coordinate requirement must not be gated by data coverage'
 );
-const submitRoute = read('src/app/api/projects/[id]/submit/route.ts');
+const submitRoute = read('apps/backend/src/app/api/projects/[id]/submit/route.ts');
 assert.ok(
   submitRoute.includes('PAKISTAN_BOUNDS.minLat') && submitRoute.includes('PAKISTAN_BOUNDS.maxLng'),
   'Submit route must use the shared Pakistan bounds'
 );
 
 console.log('\n[6/7] Verifying attachment metadata and upload security...');
-const uploadRoute = read('src/app/api/projects/upload/route.ts');
+const uploadRoute = read('apps/backend/src/app/api/projects/upload/route.ts');
 assert.ok(
   uploadRoute.includes('const { error: metadataError } = await metadataQuery'),
   'Upload route must check project metadata persistence errors'

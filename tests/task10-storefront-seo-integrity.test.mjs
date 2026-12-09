@@ -20,21 +20,21 @@ const {
   validateSeoDescription,
   validateSeoMetadata,
   validateSeoTitle,
-} = await import('../src/lib/store-management/seo.ts');
-const { getPublicStore } = await import('../src/lib/store-management/public-store.ts');
+} = await import('../apps/backend/src/lib/store-management/seo.ts');
+const { getPublicStore } = await import('../apps/backend/src/lib/store-management/public-store.ts');
 const {
   buildStorefrontRobots,
   getStorefrontRobots,
-} = await import('../src/app/[slug]/robots.ts');
+} = await import('../apps/frontend/src/app/[slug]/robots.ts');
 const {
   MAX_SITEMAP_PRODUCTS,
   SITEMAP_PRODUCT_COLUMNS,
   buildStorefrontSitemap,
   getSitemapProducts,
   getStorefrontSitemap,
-} = await import('../src/app/[slug]/sitemap.ts');
+} = await import('../apps/frontend/src/app/[slug]/sitemap.ts');
 const { generateProductDescription } =
-  await import('../src/lib/store-management/product-description.ts');
+  await import('../apps/backend/src/lib/store-management/product-description.ts');
 
 const CONFIG = {
   appUrl: 'https://app.example.com',
@@ -447,7 +447,7 @@ test('description route reports empty and oversized descriptions without truncat
   assert.equal(oversizedBody.checks.title.valid, true, 'a description error must not become a title error');
   assert.ok(oversizedBody.checks.length.issues.includes('Description must be at most 160 characters.'));
 
-  const routeSource = fs.readFileSync(path.join(process.cwd(), 'src/app/api/stores/[id]/products/[productId]/description/route.ts'), 'utf8');
+  const routeSource = fs.readFileSync(path.join(process.cwd(), 'apps/backend/src/app/api/stores/[id]/products/[productId]/description/route.ts'), 'utf8');
   assert.equal(routeSource.includes('validateSeoMetadata(description.slice'), false);
 });
 

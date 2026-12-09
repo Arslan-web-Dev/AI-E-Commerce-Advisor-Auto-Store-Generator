@@ -1,0 +1,16 @@
+{
+  "version": "financial-risk-rules-v1",
+  "status": "provisional",
+  "currency": "PKR",
+  "notes": [
+    "Thresholds are provisional planning guardrails, not approved market evidence or feasibility labels.",
+    "No category-specific market thresholds are invented. Category finance uses user-supplied inputs only.",
+    "Risk indicators are transparent calculations; they do not produce a production-approved feasibility label."
+  ],
+  "thresholds": {
+    "high_initial_investment_pkr": 5000000,
+    "high_fixed_cost_share_of_sales_pct": 60,
+    "low_contribution_margin_pct": 20,
+    "insufficient_working_capital_months_of_fixed_costs": 3
+  }
+}

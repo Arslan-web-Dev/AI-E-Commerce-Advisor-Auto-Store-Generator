@@ -29,18 +29,18 @@ console.log('1. Checking Module 7 File Deliverables...');
 const requiredFiles = [
   'supabase/migrations/20261006050000_module7_storefront_configurator_schema.sql',
   'supabase/migrations/20261126160000_module7_theme_configurator.sql',
-  'src/lib/storefront/variant-catalog.ts',
-  'src/lib/storefront/compiler.ts',
-  'src/lib/theme/options.ts',
-  'src/lib/theme/schema.ts',
-  'src/lib/theme/contrast.ts',
-  'src/lib/theme/generator.ts',
-  'src/lib/theme/persistence.ts',
-  'src/app/api/storefront/variants/route.ts',
-  'src/app/api/projects/[id]/storefront-wizard/route.ts',
-  'src/app/api/projects/[id]/theme-configurator/route.ts',
-  'src/components/theme-configurator/ThemeConfigurator.tsx',
-  'src/app/projects/[id]/storefront-wizard/page.tsx',
+  'apps/backend/src/lib/storefront/variant-catalog.ts',
+  'apps/backend/src/lib/storefront/compiler.ts',
+  'apps/backend/src/lib/theme/options.ts',
+  'apps/backend/src/lib/theme/schema.ts',
+  'apps/backend/src/lib/theme/contrast.ts',
+  'apps/backend/src/lib/theme/generator.ts',
+  'apps/backend/src/lib/theme/persistence.ts',
+  'apps/backend/src/app/api/storefront/variants/route.ts',
+  'apps/backend/src/app/api/projects/[id]/storefront-wizard/route.ts',
+  'apps/backend/src/app/api/projects/[id]/theme-configurator/route.ts',
+  'apps/frontend/src/components/theme-configurator/ThemeConfigurator.tsx',
+  'apps/frontend/src/app/projects/[id]/storefront-wizard/page.tsx',
   'docs/module-7-storefront-compiler.md',
   'docs/module-7-theme-configurator.md',
   'tests/module7-theme-configurator.test.mjs',
@@ -70,7 +70,7 @@ assert(migrationSql.includes('store_drafts_owner_all'), 'Store draft versions RL
 // 3. Variant Catalog Checks
 console.log('\n3. Validating Variant Catalog Registry...');
 const catalogTs = fs.readFileSync(
-  path.join(rootDir, 'src/lib/storefront/variant-catalog.ts'),
+  path.join(rootDir, 'apps/backend/src/lib/storefront/variant-catalog.ts'),
   'utf8'
 );
 
@@ -93,7 +93,7 @@ for (const p of presets) {
 // 4. Manifest Compiler Checks
 console.log('\n4. Validating Manifest Compiler...');
 const compilerTs = fs.readFileSync(
-  path.join(rootDir, 'src/lib/storefront/compiler.ts'),
+  path.join(rootDir, 'apps/backend/src/lib/storefront/compiler.ts'),
   'utf8'
 );
 
@@ -106,7 +106,7 @@ assert(!compilerTs.includes('eval('), 'Security: No eval() calls in compiler');
 // 5. API Routes & UI Wizard Page Checks
 console.log('\n5. Validating API Routes & UI Wizard Page...');
 const apiWizardTs = fs.readFileSync(
-  path.join(rootDir, 'src/app/api/projects/[id]/storefront-wizard/route.ts'),
+  path.join(rootDir, 'apps/backend/src/app/api/projects/[id]/storefront-wizard/route.ts'),
   'utf8'
 );
 
@@ -118,7 +118,7 @@ assert(apiWizardTs.includes("status: 'draft'"), 'Approval gate: drafts always sa
 
 // SRS-aligned configurator route. The legacy compiler route above stays intact.
 const themeApiTs = fs.readFileSync(
-  path.join(rootDir, 'src/app/api/projects/[id]/theme-configurator/route.ts'),
+  path.join(rootDir, 'apps/backend/src/app/api/projects/[id]/theme-configurator/route.ts'),
   'utf8'
 );
 assert(themeApiTs.includes('export async function GET'), 'GET handler defined in theme configurator route');
@@ -130,14 +130,14 @@ assert(themeApiTs.includes("action === 'save'"), 'Theme route saves a validated 
 assert(!/body\.(model|provider|apiKey)/.test(themeApiTs), 'Theme route rejects client provider/model overrides');
 
 const pageTsx = fs.readFileSync(
-  path.join(rootDir, 'src/app/projects/[id]/storefront-wizard/page.tsx'),
+  path.join(rootDir, 'apps/frontend/src/app/projects/[id]/storefront-wizard/page.tsx'),
   'utf8'
 );
 assert(pageTsx.includes("import ThemeConfigurator"), 'Wizard page renders the Module 7 configurator');
 assert(pageTsx.includes('<ThemeConfigurator projectId={id} />'), 'Wizard page passes the owner project id');
 
 const componentTsx = fs.readFileSync(
-  path.join(rootDir, 'src/components/theme-configurator/ThemeConfigurator.tsx'),
+  path.join(rootDir, 'apps/frontend/src/components/theme-configurator/ThemeConfigurator.tsx'),
   'utf8'
 );
 assert(componentTsx.includes("'use client'"), 'Client component directive present');

@@ -43,6 +43,7 @@ from config import (
     ML_SERVICE_HOST,
     ML_SERVICE_PORT,
     SCORING_CONFIG,
+    SYNTHETIC_DATA_SOURCE,
     TRAINING_RANDOM_SEED,
     validate_risk_thresholds,
 )
@@ -66,6 +67,13 @@ from models.label_policy import (
 from models.artifact_integrity import load_verified_artifact
 from models.preprocessor import validate_input_schema
 from models.trainer import train_and_compare_models
+from governance import (
+    MODEL_CONFIG_REGISTRY_VERSION,
+    build_governance_summary,
+    evaluate_target_eligibility,
+    get_model_config_registry,
+    get_target_registry,
+)
 from trends.google_trends import fetch_google_trends
 from trends.market_analytics import compute_market_demand_analysis
 
@@ -377,6 +385,14 @@ def get_training_policy():
         },
         "feature_schema_version": FEATURE_SCHEMA_VERSION,
         "random_seed": TRAINING_RANDOM_SEED,
+        # Phase 4 governance is centralised in ``ml-service/governance`` and is
+        # exposed here rather than through a duplicate policy endpoint.
+        "target_governance": build_governance_summary(
+            {"data_source": SYNTHETIC_DATA_SOURCE, "is_sample": True}
+        ),
+        "model_config_registry_version": MODEL_CONFIG_REGISTRY_VERSION,
+        "split_policy": get_model_config_registry()["split_policy"],
+        "activation_policy": get_model_config_registry()["activation_policy"],
         "risk_thresholds": {
             "version": SCORING_CONFIG["version"],
             "low_risk_min": SCORING_CONFIG["low_risk_min"],
@@ -386,6 +402,32 @@ def get_training_policy():
         "limited_data_disclaimer": SCORING_CONFIG["limited_data_disclaimer"],
         "job_storage": _JOB_STORAGE_NOTE,
     }
+
+
+@app.get("/governance/targets", dependencies=[Depends(verify_api_key)])
+def get_target_governance(
+    target_column: Optional[str] = Query(None, description="Optional single target column"),
+    evidence_class: Optional[str] = Query(
+        None,
+        description="Optional dataset evidence class (synthetic, unverified, verified_source, observed_outcome, human_reviewed)",
+    ),
+):
+    """Read-only target registry and, optionally, one fail-closed decision.
+
+    The default assumes the repository's synthetic/unverified Punjab data so an
+    unqualified call cannot accidentally report a target as trainable.
+    """
+    dataset_info: Dict[str, Any] = {
+        "data_source": SYNTHETIC_DATA_SOURCE,
+        "verification_status": "synthetic_not_verified",
+    }
+    if evidence_class:
+        dataset_info["evidence_class"] = evidence_class
+        if evidence_class != "synthetic":
+            dataset_info.pop("verification_status", None)
+    if target_column:
+        return evaluate_target_eligibility(target_column, dataset_info)
+    return get_target_registry(dataset_info)
 
 
 @app.get("/jobs", dependencies=[Depends(verify_api_key)])

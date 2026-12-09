@@ -11,11 +11,11 @@ import path from 'node:path';
 import test from 'node:test';
 import './helpers/ts-loader.mjs';
 
-const { timingSafeEqualString, assertCronAuthorized } = await import('../src/lib/security/cron-auth.ts');
-const { normalizeGaMeasurementId } = await import('../src/lib/analytics/ga.ts');
-const { resolveAuthErrorMessage } = await import('../src/lib/auth/error-messages.ts');
-const { checkRateLimit, resetRateLimits } = await import('../src/lib/security/rate-limit.ts');
-const robots = (await import('../src/app/robots.ts')).default;
+const { timingSafeEqualString, assertCronAuthorized } = await import('../apps/backend/src/lib/security/cron-auth.ts');
+const { normalizeGaMeasurementId } = await import('../apps/backend/src/lib/analytics/ga.ts');
+const { resolveAuthErrorMessage } = await import('../apps/backend/src/lib/auth/error-messages.ts');
+const { checkRateLimit, resetRateLimits } = await import('../apps/backend/src/lib/security/rate-limit.ts');
+const robots = (await import('../apps/backend/src/app/robots.ts')).default;
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -52,7 +52,7 @@ test('cron secret comparison is constant-time and rejects prefixes', () => {
     else process.env.CRON_SECRET = saved;
   }
 
-  const source = read('src/lib/security/cron-auth.ts');
+  const source = read('apps/backend/src/lib/security/cron-auth.ts');
   assert.ok(source.includes('timingSafeEqualString(provided, configured)'));
   assert.equal(source.includes('provided !== configured'), false);
 });
@@ -66,7 +66,7 @@ test('only well-formed GA4 measurement IDs reach the inline analytics script', (
   assert.equal(normalizeGaMeasurementId('G-123'), null);
   assert.equal(normalizeGaMeasurementId('G-1234\');alert(1);//'), null);
 
-  const consent = read('src/components/CookieConsent.tsx');
+  const consent = read('apps/frontend/src/components/CookieConsent.tsx');
   assert.ok(consent.includes('normalizeGaMeasurementId'));
   assert.equal(consent.includes('process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;'), false);
 });
@@ -79,18 +79,18 @@ test('auth callbacks expose stable codes instead of provider error text', () => 
   assert.equal(resolveAuthErrorMessage(null), '');
   assert.equal(resolveAuthErrorMessage('  '), '');
 
-  const callback = read('src/app/auth/callback/route.ts');
+  const callback = read('apps/frontend/src/app/auth/callback/route.ts');
   assert.ok(callback.includes("'oauth_failed'"));
   assert.ok(callback.includes("'auth_exchange_failed'"));
   assert.equal(callback.includes("error_description || error"), false);
   assert.equal(callback.includes("searchParams.set('error', exchangeError.message)"), false);
-  assert.ok(read('src/app/login/page.tsx').includes('resolveAuthErrorMessage'));
+  assert.ok(read('apps/frontend/src/app/login/page.tsx').includes('resolveAuthErrorMessage'));
 });
 
 test('root metadata no longer advertises the home page as every page canonical', () => {
-  const layout = read('src/app/layout.tsx');
+  const layout = read('apps/frontend/src/app/layout.tsx');
   assert.equal(layout.includes("alternates: { canonical: '/' }"), false);
-  assert.ok(read('src/app/market-intelligence/layout.tsx').includes("canonical: '/market-intelligence'"));
+  assert.ok(read('apps/frontend/src/app/market-intelligence/layout.tsx').includes("canonical: '/market-intelligence'"));
 });
 
 test('robots excludes exact private route roots as well as trailing-slash variants', () => {
@@ -111,19 +111,19 @@ test('rate limits guard public ML inference and guest order lookup', () => {
   assert.ok(blocked.retryAfterSeconds >= 1);
   resetRateLimits();
 
-  const demand = read('src/app/api/market/demand-analysis/route.ts');
+  const demand = read('apps/backend/src/app/api/market/demand-analysis/route.ts');
   assert.ok(demand.includes('checkRateLimit('));
   assert.ok(demand.includes('getClientIp(request)'));
   assert.ok(demand.includes('status: 429'));
 
-  const lookup = read('src/lib/store-management/guest-order-lookup-route.ts');
+  const lookup = read('apps/backend/src/lib/store-management/guest-order-lookup-route.ts');
   assert.ok(lookup.includes('checkRateLimit('));
   assert.ok(lookup.includes('getClientIp(req)'));
   assert.ok(lookup.includes('status: 429'));
 });
 
 test('dataset provenance failures fail closed', () => {
-  const route = read('src/app/api/ml/datasets/route.ts');
+  const route = read('apps/backend/src/app/api/ml/datasets/route.ts');
   assert.ok(route.includes('const { error: insertError } = await supabase.from(\'ml_datasets\')'));
   assert.ok(route.includes('if (insertError)'));
   assert.ok(route.includes('status: 500'));

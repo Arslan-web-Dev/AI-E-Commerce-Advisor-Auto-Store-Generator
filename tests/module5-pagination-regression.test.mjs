@@ -11,7 +11,7 @@ const {
   DEFAULT_COMPETITOR_CONCURRENCY,
   competitorIdentityKey,
   loadCompetitorPages,
-} = await import('../src/lib/visualization/competitor-pagination.ts');
+} = await import('../apps/backend/src/lib/visualization/competitor-pagination.ts');
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 

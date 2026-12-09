@@ -11,7 +11,7 @@ console.log('\n================ MODULE 2 WIZARD & PROJECT CREATION VERIFICATION 
 
 // 1. Verify 3-Step Wizard Navigation & Neutral Defaults
 console.log('\n[1/6] Verifying 3-Step Wizard Structure & Neutral Defaults...');
-const wizardPath = path.resolve('src/components/wizard/BusinessIdeaWizard.tsx');
+const wizardPath = path.resolve('apps/frontend/src/components/wizard/BusinessIdeaWizard.tsx');
 assert.ok(fs.existsSync(wizardPath), 'BusinessIdeaWizard.tsx must exist');
 
 const wizardCode = fs.readFileSync(wizardPath, 'utf8');
@@ -42,7 +42,7 @@ console.log('PASS: Wizard implements agreed 3-step architecture with neutral def
 
 // 2. Verify Budget Boundary & Currency Logic
 console.log('\n[2/6] Testing Budget Boundary & Currency Conversion...');
-const exchangeRatePath = path.resolve('src/lib/currency/exchange-rate.ts');
+const exchangeRatePath = path.resolve('apps/backend/src/lib/currency/exchange-rate.ts');
 assert.ok(fs.existsSync(exchangeRatePath), 'exchange-rate.ts must exist');
 
 const exchangeRateCode = fs.readFileSync(exchangeRatePath, 'utf8');
@@ -52,7 +52,7 @@ assert.ok(
   'Exchange rate provenance must document source'
 );
 
-const validationPath = path.resolve('src/lib/validation/project.ts');
+const validationPath = path.resolve('apps/backend/src/lib/validation/project.ts');
 assert.ok(fs.existsSync(validationPath), 'project.ts validation must exist');
 const validationCode = fs.readFileSync(validationPath, 'utf8');
 
@@ -96,7 +96,7 @@ console.log('PASS: Pakistan geographic coordinate bounds (23.5-37.2° N, 60.8-77
 
 // 4. Testing Commercial Hub Presets Integrity (national geo dataset)
 console.log('\n[4/6] Verifying Commercial Hub Presets in src/lib/geo/pakistan-geography.ts...');
-const projectTypesPath = path.resolve('src/types/project.ts');
+const projectTypesPath = path.resolve('apps/backend/src/types/project.ts');
 assert.ok(fs.existsSync(projectTypesPath), 'src/types/project.ts must exist');
 
 const projectTypesCode = fs.readFileSync(projectTypesPath, 'utf8');
@@ -105,7 +105,7 @@ assert.ok(
   'src/types/project.ts must re-export COMMERCIAL_HUB_PRESETS from the national dataset'
 );
 
-const geoPath = path.resolve('src/lib/geo/pakistan-geography.ts');
+const geoPath = path.resolve('apps/backend/src/lib/geo/pakistan-geography.ts');
 assert.ok(fs.existsSync(geoPath), 'src/lib/geo/pakistan-geography.ts must exist');
 const geoCode = fs.readFileSync(geoPath, 'utf8');
 assert.ok(geoCode.includes('COMMERCIAL_HUB_PRESETS'), 'National dataset must export COMMERCIAL_HUB_PRESETS');
@@ -148,7 +148,7 @@ console.log('PASS: Radius constraints (5 km - 15 km, default 10 km) harmonized a
 
 // 6. Testing Atomic & Idempotent Submission Pipeline
 console.log('\n[6/6] Verifying Atomic & Idempotent Project Submission (FR-2.6)...');
-const submitRoutePath = path.resolve('src/app/api/projects/[id]/submit/route.ts');
+const submitRoutePath = path.resolve('apps/backend/src/app/api/projects/[id]/submit/route.ts');
 const submitCode = fs.readFileSync(submitRoutePath, 'utf8');
 
 assert.ok(

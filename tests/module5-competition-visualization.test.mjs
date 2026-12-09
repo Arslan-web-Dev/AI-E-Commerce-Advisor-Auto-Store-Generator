@@ -23,38 +23,38 @@ const {
   getRentBand,
   getRentIntensityBand,
   getSaturationBand,
-} = await import('../src/lib/visualization/module5-config.ts');
+} = await import('../apps/backend/src/lib/visualization/module5-config.ts');
 const {
   formatMapNumber,
   isValidMapCoordinate,
   isValidMapRadius,
   sanitizeMapText,
-} = await import('../src/lib/visualization/map-validation.ts');
+} = await import('../apps/backend/src/lib/visualization/map-validation.ts');
 const {
   calculateRentBudget,
   deriveMonthlyRentRange,
   formatCurrency,
-} = await import('../src/lib/visualization/rent-budget.ts');
+} = await import('../apps/backend/src/lib/visualization/rent-budget.ts');
 const {
   calculateSaturation,
   competitorsPer100k,
-} = await import('../src/lib/visualization/saturation.ts');
+} = await import('../apps/backend/src/lib/visualization/saturation.ts');
 const {
   analyzeTrendSeries,
   buildTrendSummary,
-} = await import('../src/lib/visualization/trend-analysis.ts');
+} = await import('../apps/backend/src/lib/visualization/trend-analysis.ts');
 const {
   filterCompetitors,
   paginateRows,
   sortCompetitors,
-} = await import('../src/lib/visualization/competitor-table.ts');
+} = await import('../apps/backend/src/lib/visualization/competitor-table.ts');
 const {
   buildCompetitorCsv,
   escapeCsvCell,
   safeCsvFilename,
-} = await import('../src/lib/visualization/csv.ts');
-const { buildRentMap, deriveRentFreshness } = await import('../src/lib/visualization/rent-map.ts');
-const { hasProjectAccess } = await import('../src/lib/visualization/access.ts');
+} = await import('../apps/backend/src/lib/visualization/csv.ts');
+const { buildRentMap, deriveRentFreshness } = await import('../apps/backend/src/lib/visualization/rent-map.ts');
+const { hasProjectAccess } = await import('../apps/backend/src/lib/visualization/access.ts');
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -379,9 +379,9 @@ console.log('PASS: the required attribution text and copyright URL are centraliz
 
 // ---------------------------------------------------------------------------
 console.log('\n[12/14] Module 5 routes and components are wired to the tested helpers...');
-const mapSource = read('src/components/feasibility/CompetitorMap.tsx');
-const rentRoute = read('src/app/api/projects/[id]/rent-map/route.ts');
-const pageSource = read('src/app/projects/[id]/feasibility/page.tsx');
+const mapSource = read('apps/frontend/src/components/feasibility/CompetitorMap.tsx');
+const rentRoute = read('apps/backend/src/app/api/projects/[id]/rent-map/route.ts');
+const pageSource = read('apps/frontend/src/app/projects/[id]/feasibility/page.tsx');
 assert.match(mapSource, /loadLeaflet/);
 assert.match(mapSource, /OSM_ATTRIBUTION_URL/);
 assert.match(mapSource, /bindPopup\(buildPopup/);
@@ -401,9 +401,9 @@ console.log('PASS: one shared map loader, read-only rent route and complete page
 // ---------------------------------------------------------------------------
 console.log('\n[13/14] No duplicate production map instances were introduced...');
 const componentFiles = fs
-  .readdirSync(path.join(root, 'src/components'), { withFileTypes: true })
+  .readdirSync(path.join(root, 'apps/frontend/src/components'), { withFileTypes: true })
   .flatMap((entry) => {
-    const entryPath = path.join(root, 'src/components', entry.name);
+    const entryPath = path.join(root, 'apps/frontend/src/components', entry.name);
     if (entry.isDirectory()) {
       return fs.readdirSync(entryPath, { recursive: true })
         .map((file) => path.join(entryPath, String(file)))
@@ -415,7 +415,7 @@ const mapComponents = componentFiles.filter((file) =>
   /L\.map\(|tile\.openstreetmap\.org/.test(fs.readFileSync(file, 'utf8'))
 );
 assert.deepEqual(mapComponents.map((file) => path.relative(root, file).replace(/\\/g, '/')), [
-  'src/components/feasibility/CompetitorMap.tsx',
+  'apps/frontend/src/components/feasibility/CompetitorMap.tsx',
 ]);
 console.log('PASS: CompetitorMap.tsx remains the single real Leaflet/OSM map component.');
 

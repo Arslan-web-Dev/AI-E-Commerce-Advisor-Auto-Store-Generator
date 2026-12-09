@@ -1,0 +1,35 @@
+name: frontend-ci
+on:
+  push:
+    paths:
+      - 'apps/frontend/**'
+      - 'packages/**'
+      - 'config/**'
+      - 'tests/helpers/ts-loader.mjs'
+      - '.github/workflows/frontend-ci.yml'
+  pull_request:
+    paths:
+      - 'apps/frontend/**'
+      - 'packages/**'
+      - 'config/**'
+      - 'tests/helpers/ts-loader.mjs'
+      - '.github/workflows/frontend-ci.yml'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: apps/frontend/package-lock.json
+      - run: npm ci || npm install
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Run frontend contract tests
+        run: npm test

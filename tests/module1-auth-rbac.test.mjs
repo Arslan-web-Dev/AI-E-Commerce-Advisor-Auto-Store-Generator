@@ -49,7 +49,7 @@ console.log('PASS: project-attachments bucket is strictly private with folder-le
 
 // 3. Verify Fail-Closed Middleware & Open Redirect Protection
 console.log('\n[3/6] Verifying Fail-Closed Middleware & Open-Redirect Sanitization...');
-const middlewarePath = path.resolve('src/lib/supabase/middleware.ts');
+const middlewarePath = path.resolve('apps/backend/src/lib/supabase/middleware.ts');
 assert.ok(fs.existsSync(middlewarePath), 'src/lib/supabase/middleware.ts must exist');
 const middlewareCode = fs.readFileSync(middlewarePath, 'utf8');
 
@@ -69,7 +69,7 @@ console.log('PASS: Middleware fails closed and enforces open-redirect sanitizati
 
 // 4. Verify Account Deletion Re-Authentication Gate
 console.log('\n[4/6] Verifying Re-Authentication Gate on Account Erasure...');
-const deleteAccountPath = path.resolve('src/app/api/auth/delete-account/route.ts');
+const deleteAccountPath = path.resolve('apps/backend/src/app/api/auth/delete-account/route.ts');
 assert.ok(fs.existsSync(deleteAccountPath), 'delete-account route must exist');
 const deleteAccountCode = fs.readFileSync(deleteAccountPath, 'utf8');
 
@@ -89,8 +89,8 @@ console.log('PASS: Account deletion enforces active re-authentication and strict
 
 // 5. Verify Private Attachment Upload & Download Handling
 console.log('\n[5/6] Verifying Private Attachment Upload & Download Error Handling...');
-const uploadRoutePath = path.resolve('src/app/api/projects/upload/route.ts');
-const attachRoutePath = path.resolve('src/app/api/projects/[id]/attachments/route.ts');
+const uploadRoutePath = path.resolve('apps/backend/src/app/api/projects/upload/route.ts');
+const attachRoutePath = path.resolve('apps/backend/src/app/api/projects/[id]/attachments/route.ts');
 const uploadCode = fs.readFileSync(uploadRoutePath, 'utf8');
 const attachCode = fs.readFileSync(attachRoutePath, 'utf8');
 
@@ -115,7 +115,7 @@ console.log('PASS: Upload fails closed on storage failure and download enforces 
 // 6. Verify ML Microservice Secret Protection & Fail-Closed Keys
 console.log('\n[6/6] Verifying ML Microservice Secret Management & Disallowed Defaults...');
 const mlConfigPath = path.resolve('ml-service/config.py');
-const mlClientPath = path.resolve('src/lib/ml-client.ts');
+const mlClientPath = path.resolve('apps/backend/src/lib/ml-client.ts');
 const mlConfigCode = fs.readFileSync(mlConfigPath, 'utf8');
 const mlClientCode = fs.readFileSync(mlClientPath, 'utf8');
 

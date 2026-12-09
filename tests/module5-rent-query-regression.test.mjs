@@ -13,8 +13,8 @@ const {
   buildRentQuerySpecs,
   fetchScopedRentRows,
   resolveRentProvince,
-} = await import('../src/lib/visualization/rent-cache-query.ts');
-const { buildRentMap } = await import('../src/lib/visualization/rent-map.ts');
+} = await import('../apps/backend/src/lib/visualization/rent-cache-query.ts');
+const { buildRentMap } = await import('../apps/backend/src/lib/visualization/rent-map.ts');
 
 class FakeRentQuery {
   constructor(client) {

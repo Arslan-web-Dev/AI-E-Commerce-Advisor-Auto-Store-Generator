@@ -15,10 +15,10 @@ const {
   shouldDecrementStockOnTransition,
   shouldRestoreStockOnTransition,
   appendStatusHistory,
-} = await import('../src/lib/store-management/orders.ts');
+} = await import('../apps/backend/src/lib/store-management/orders.ts');
 const { stockEffect, transitionStoreOrder, adjustStoreInventory } =
-  await import('../src/lib/store-management/order-operations.ts');
-const { filterLowStockProducts } = await import('../src/lib/store-management/inventory.ts');
+  await import('../apps/backend/src/lib/store-management/order-operations.ts');
+const { filterLowStockProducts } = await import('../apps/backend/src/lib/store-management/inventory.ts');
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -119,7 +119,7 @@ test('FR-8.11 owner KPIs exclude terminal orders and surface low stock', () => {
     { id: '2', is_active: true, is_archived: false, stock: 20, low_stock_threshold: 5 },
   ]);
   assert.equal(low.length, 1);
-  const route = read('src/app/api/stores/[id]/overview/route.ts');
+  const route = read('apps/backend/src/app/api/stores/[id]/overview/route.ts');
   assert.ok(route.includes("o.status !== 'cancelled' && o.status !== 'returned'"));
   assert.ok(route.includes('total_revenue_pkr'));
   assert.ok(route.includes('unfulfilled_orders_count'));
@@ -127,20 +127,20 @@ test('FR-8.11 owner KPIs exclude terminal orders and surface low stock', () => {
 });
 
 test('FR-8.12 admin usage/AI log view and explicit publish action are wired', () => {
-  assert.ok(fs.existsSync(path.join(root, 'src/app/api/admin/usage/route.ts')));
-  const usage = read('src/app/api/admin/usage/route.ts');
+  assert.ok(fs.existsSync(path.join(root, 'apps/backend/src/app/api/admin/usage/route.ts')));
+  const usage = read('apps/backend/src/app/api/admin/usage/route.ts');
   assert.ok(usage.includes("profile?.role !== 'admin'"));
   assert.ok(usage.includes("from('ai_call_log')"));
   assert.ok(usage.includes('ai_calls_by_purpose'));
   assert.ok(usage.includes('recent_ai_calls'));
   assert.equal(usage.includes('owner_id:'), false);
 
-  const adminPage = read('src/app/admin/page.tsx');
+  const adminPage = read('apps/frontend/src/app/admin/page.tsx');
   assert.ok(adminPage.includes('/api/admin/usage'));
   assert.ok(adminPage.includes('Platform Usage &amp; AI Call Log'));
   assert.ok(adminPage.includes('seo_score?.score'));
 
-  const ownerPage = read('src/app/projects/[id]/store/page.tsx');
+  const ownerPage = read('apps/frontend/src/app/projects/[id]/store/page.tsx');
   assert.ok(ownerPage.includes("body: JSON.stringify({ action })"));
   assert.equal(ownerPage.includes("fetch(`/api/stores/${store.id}/publish`, { method: 'POST' })"), false);
 });

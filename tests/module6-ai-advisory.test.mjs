@@ -24,23 +24,23 @@ const {
   recordProviderFailure,
   resetAIResilienceState,
   validateAIOutput,
-} = await import('../src/lib/ai/gateway/index.ts');
-const { getCachedAIResponse } = await import('../src/lib/ai/cache/response-cache.ts');
+} = await import('../apps/backend/src/lib/ai/gateway/index.ts');
+const { getCachedAIResponse } = await import('../apps/backend/src/lib/ai/cache/response-cache.ts');
 const {
   containsUrduScript,
   delimitUntrustedText,
   numbersAreGrounded,
   sanitizeErrorCode,
   sanitizeUntrustedText,
-} = await import('../src/lib/ai/prompt-hygiene.ts');
-const { evaluateRisk } = await import('../src/lib/advisory/risk-engine.ts');
-const { buildActionMatrix, mergeActionStates } = await import('../src/lib/advisory/action-matrix.ts');
-const { resolveLatestEligibleFeasibilityRun } = await import('../src/lib/advisory/run-selection.ts');
-const { generateAdvisoryReport } = await import('../src/lib/advisory/generator.ts');
+} = await import('../apps/backend/src/lib/ai/prompt-hygiene.ts');
+const { evaluateRisk } = await import('../apps/backend/src/lib/advisory/risk-engine.ts');
+const { buildActionMatrix, mergeActionStates } = await import('../apps/backend/src/lib/advisory/action-matrix.ts');
+const { resolveLatestEligibleFeasibilityRun } = await import('../apps/backend/src/lib/advisory/run-selection.ts');
+const { generateAdvisoryReport } = await import('../apps/backend/src/lib/advisory/generator.ts');
 const {
   simulateBudget,
   validateSimulationBudget,
-} = await import('../src/lib/advisory/budget-simulation.ts');
+} = await import('../apps/backend/src/lib/advisory/budget-simulation.ts');
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -61,6 +61,8 @@ const ENV_KEYS = [
   'NEXT_PUBLIC_SUPABASE_URL',
 ];
 const savedEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
+delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+delete process.env.NEXT_PUBLIC_SUPABASE_URL;
 const savedFetch = globalThis.fetch;
 let fetchHandler = () => { throw new Error('Unexpected unmocked fetch call.'); };
 let fetchCalls = [];
@@ -172,8 +174,8 @@ assert.deepEqual(getConfiguredProviderNames('advisory'), ['gemini'], 'unconfigur
 process.env.OPENAI_API_KEY = '';
 assert.deepEqual(getConfiguredProviderNames('advisory'), ['gemini'], 'missing key must also skip a provider');
 configureAllProviders();
-assert.ok(!read('src/lib/ai/providers/openai.ts').includes('DEFAULT_OPENAI_MODEL'));
-assert.ok(!read('src/lib/ai/providers/gemini.ts').includes('DEFAULT_GEMINI_MODEL'));
+assert.ok(!read('apps/backend/src/lib/ai/providers/openai.ts').includes('DEFAULT_OPENAI_MODEL'));
+assert.ok(!read('apps/backend/src/lib/ai/providers/gemini.ts').includes('DEFAULT_GEMINI_MODEL'));
 console.log('PASS: server policy resolves order/models and skips partially configured providers.');
 
 // ---------------------------------------------------------------------------
@@ -248,11 +250,11 @@ assert.deepEqual(circuitResult.attempts[0], {
 });
 assert.equal(sanitizeErrorCode('token=secret message'), 'provider_error');
 assert.equal(sanitizeErrorCode('rate_limited'), 'rate_limited');
-const logSource = read('src/lib/ai/monitoring/log-attempt.ts');
+const logSource = read('apps/backend/src/lib/ai/monitoring/log-attempt.ts');
 for (const column of ['owner_id', 'purpose', 'provider', 'success', 'latency_ms', 'error_code']) {
   assert.ok(logSource.includes(column), `ai_call_log writer must persist ${column}`);
 }
-assert.ok(read('src/lib/ai/gateway/resilience.ts').includes('Process-local state'));
+assert.ok(read('apps/backend/src/lib/ai/gateway/resilience.ts').includes('Process-local state'));
 console.log('PASS: every attempt is logged with safe fields and a 3-failure circuit skips the provider.');
 
 // ---------------------------------------------------------------------------
@@ -283,7 +285,7 @@ assert.equal(fetchCalls.length, 1, 'quota exhaustion must not call a provider');
 
 process.env.AI_ADVISORY_PROVIDERS = 'openai';
 clearState();
-fetchHandler = async (url) => jsonResponse({ error: 'bad request' }, 400);
+fetchHandler = async () => jsonResponse({ error: 'bad request' }, 400);
 const fallback = await executeAIGateway(makeRequest(), { fallback: () => FALLBACK_CONTENT });
 assert.equal(fallback.provider, 'rule_fallback');
 assert.equal(fallback.fallback, true);
@@ -531,7 +533,7 @@ assert.ok(simulation.disclaimers.some((text) => text.includes('not a calibrated 
 assert.equal(simulation.budgetAmount, 12_000_000);
 assert.equal(simulation.baselineScore === undefined, true);
 
-const simulationSource = read('src/app/api/projects/[id]/advisory/simulation/route.ts');
+const simulationSource = read('apps/backend/src/app/api/projects/[id]/advisory/simulation/route.ts');
 assert.ok(!simulationSource.includes('fetch('), 'simulation must not fetch external data');
 assert.ok(!simulationSource.includes('.insert('), 'simulation must not create a new run or mutate a report');
 assert.ok(simulationSource.includes('cleanAndValidateData'));
@@ -579,7 +581,7 @@ console.log('\n[10/10] FR-6.9 authenticated advisory generation, bilingual discl
 configureAllProviders();
 process.env.AI_ADVISORY_PROVIDERS = 'openai';
 clearState();
-fetchHandler = async (url) => jsonResponse({ error: 'provider refused' }, 400);
+fetchHandler = async () => jsonResponse({ error: 'provider refused' }, 400);
 const originalError = console.error;
 console.error = () => {};
 let insertedPayload = null;
@@ -658,9 +660,9 @@ for (const body of capturedBodies) {
   assert.ok(body.input.includes('"feasibilityScore":72'), 'trusted computed facts must be present');
 }
 
-const advisoryRoute = read('src/app/api/projects/[id]/advisory/route.ts');
-const actionRoute = read('src/app/api/projects/[id]/advisory/actions/[actionId]/route.ts');
-const page = read('src/app/projects/[id]/advisory/page.tsx');
+const advisoryRoute = read('apps/backend/src/app/api/projects/[id]/advisory/route.ts');
+const actionRoute = read('apps/backend/src/app/api/projects/[id]/advisory/actions/[actionId]/route.ts');
+const page = read('apps/frontend/src/app/projects/[id]/advisory/page.tsx');
 assert.ok(advisoryRoute.includes('supabase.auth.getUser()'));
 assert.ok(advisoryRoute.includes('resolveLatestEligibleFeasibilityRun'));
 assert.ok(actionRoute.includes('owner_id: user.id'));
@@ -673,7 +675,7 @@ assert.ok(page.includes('action_matrix'));
 assert.ok(!page.includes('OPENAI_API_KEY'));
 assert.ok(!read('.env.example').includes('NEXT_PUBLIC_OPENAI'));
 for (const provider of ['openai.ts', 'gemini.ts', 'groq.ts']) {
-  assert.ok(read(`src/lib/ai/providers/${provider}`).includes("import '../gateway/server-only'"));
+  assert.ok(read(`apps/backend/src/lib/ai/providers/${provider}`).includes("import '../gateway/server-only'"));
 }
 console.log('PASS: authenticated server generation emits bilingual fallback/disclosure and the UI has no manual run-id prompt.');
 

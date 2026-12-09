@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: ai-ecommerce-advisor-ml
+    runtime: docker
+    dockerfilePath: ./ml-service/Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: ML_SERVICE_HOST
+        value: 0.0.0.0
+      - key: ML_SERVICE_PORT
+        value: "8000"
+      - key: ML_SERVICE_API_KEY
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false

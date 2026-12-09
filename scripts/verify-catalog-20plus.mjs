@@ -28,11 +28,11 @@ console.log('1. Checking File Deliverables...');
 
 const requiredFiles = [
   'supabase/migrations/20261006050000_module7_storefront_configurator_schema.sql',
-  'src/lib/storefront/variant-catalog.ts',
-  'src/lib/storefront/compiler.ts',
-  'src/app/api/storefront/variants/route.ts',
-  'src/app/api/projects/[id]/storefront-wizard/route.ts',
-  'src/app/projects/[id]/storefront-wizard/page.tsx',
+  'apps/backend/src/lib/storefront/variant-catalog.ts',
+  'apps/backend/src/lib/storefront/compiler.ts',
+  'apps/backend/src/app/api/storefront/variants/route.ts',
+  'apps/backend/src/app/api/projects/[id]/storefront-wizard/route.ts',
+  'apps/frontend/src/app/projects/[id]/storefront-wizard/page.tsx',
   'docs/module-7-implementation-audit.md',
   'docs/module-7-storefront-compiler.md',
   'docs/requirements-traceability.md',
@@ -63,7 +63,7 @@ assert(migrationSql.includes('store_drafts_owner_all'), 'Store draft versions RL
 // ─── 3. Strict 20+ Variant Integrity Verification ───────────────────────────
 console.log('\n3. Validating 20+ Variant Catalog Counts & Invariants...');
 const catalogTs = fs.readFileSync(
-  path.join(rootDir, 'src/lib/storefront/variant-catalog.ts'),
+  path.join(rootDir, 'apps/backend/src/lib/storefront/variant-catalog.ts'),
   'utf8'
 );
 
@@ -74,7 +74,6 @@ assert(!catalogTs.includes('Function('), 'Security: No dynamic Function() constr
 
 // Extract all variant definitions by ID and ComponentType (using word boundary \bid: so product_grid does not match)
 const idRegex = /\bid:\s*'([^']+)'/g;
-const typeRegex = /componentType:\s*'([^']+)'/g;
 
 const allIds = [];
 let idMatch;
@@ -135,7 +134,7 @@ for (const p of presets) {
 }
 
 const compilerTs = fs.readFileSync(
-  path.join(rootDir, 'src/lib/storefront/compiler.ts'),
+  path.join(rootDir, 'apps/backend/src/lib/storefront/compiler.ts'),
   'utf8'
 );
 
@@ -149,14 +148,14 @@ assert(!compilerTs.includes('eval('), 'Security: No eval() calls in compiler');
 // ─── 5. Server APIs & Ownership Verification ────────────────────────────────
 console.log('\n5. Validating Server API Routes & Security Guards...');
 const apiVariantsTs = fs.readFileSync(
-  path.join(rootDir, 'src/app/api/storefront/variants/route.ts'),
+  path.join(rootDir, 'apps/backend/src/app/api/storefront/variants/route.ts'),
   'utf8'
 );
 assert(apiVariantsTs.includes('export async function GET'), 'GET handler in /api/storefront/variants');
 assert(apiVariantsTs.includes('safe = variants.map'), 'Variants API sanitizes internal server fields');
 
 const apiWizardTs = fs.readFileSync(
-  path.join(rootDir, 'src/app/api/projects/[id]/storefront-wizard/route.ts'),
+  path.join(rootDir, 'apps/backend/src/app/api/projects/[id]/storefront-wizard/route.ts'),
   'utf8'
 );
 assert(apiWizardTs.includes('export async function GET'), 'GET handler in /api/projects/[id]/storefront-wizard');
@@ -165,19 +164,26 @@ assert(apiWizardTs.includes('project.owner_id !== user.id'), 'Forbidden 403 on c
 assert(apiWizardTs.includes('validateVariantId'), 'Variant ID allowlist check on save/compile');
 assert(apiWizardTs.includes("status: 'draft'"), 'Server-side approval gate: compiled stores locked to draft');
 
-// ─── 6. UI Wizard & 12-Component Wireframe Renderers ────────────────────────
-console.log('\n6. Validating Configurator UI & Schematic Wireframes...');
+// ─── 6. UI Wizard & Interactive Theme Configurator Preview ──────────────────
+console.log('\n6. Validating Configurator UI & Live Preview...');
 const pageTsx = fs.readFileSync(
-  path.join(rootDir, 'src/app/projects/[id]/storefront-wizard/page.tsx'),
+  path.join(rootDir, 'apps/frontend/src/app/projects/[id]/storefront-wizard/page.tsx'),
   'utf8'
 );
-assert(pageTsx.includes("'use client'"), 'Client directive in page.tsx');
-assert(pageTsx.includes('CatalogBrowserSection'), 'Complete 240+ Catalog Browser section implemented');
-assert(pageTsx.includes('WireframePreview'), 'Multi-viewport WireframePreview renderer implemented');
-assert(pageTsx.includes('handleCompile'), 'Draft compilation trigger implemented');
+assert(pageTsx.includes('import ThemeConfigurator'), 'Wizard page imports ThemeConfigurator');
+assert(pageTsx.includes('<ThemeConfigurator projectId={id} />'), 'Wizard page renders ThemeConfigurator');
 
-for (const cat of expectedCategories) {
-  assert(pageTsx.includes(`componentType === '${cat.type}'`), `Wireframe renderer has dedicated branch for ${cat.type}`);
+const configuratorTsx = fs.readFileSync(
+  path.join(rootDir, 'apps/frontend/src/components/theme-configurator/ThemeConfigurator.tsx'),
+  'utf8'
+);
+assert(configuratorTsx.includes("'use client'"), 'Client directive in ThemeConfigurator.tsx');
+assert(configuratorTsx.includes('OptionVisual'), 'OptionVisual schematic selector implemented');
+assert(configuratorTsx.includes('LivePreview'), 'Multi-viewport LivePreview renderer implemented');
+assert(configuratorTsx.includes('desktop') && configuratorTsx.includes('tablet') && configuratorTsx.includes('mobile'), 'Desktop/tablet/mobile preview viewports implemented');
+
+for (const stepKey of ['paletteId', 'navbarStyle', 'heroStyle', 'productGrid']) {
+  assert(configuratorTsx.includes(`key: '${stepKey}'`), `Theme configurator step defined for ${stepKey}`);
 }
 
 // ─── Summary ────────────────────────────────────────────────────────────────

@@ -28,17 +28,17 @@ console.log('1. Checking Module 2 File Deliverables...');
 
 const requiredFiles = [
   'supabase/migrations/20261006000000_module2_projects_wizard_schema.sql',
-  'src/types/project.ts',
-  'src/lib/validation/project.ts',
-  'src/components/wizard/BusinessIdeaWizard.tsx',
-  'src/app/wizard/page.tsx',
-  'src/app/wizard/[id]/page.tsx',
-  'src/app/projects/page.tsx',
-  'src/app/projects/[id]/page.tsx',
-  'src/app/api/projects/route.ts',
-  'src/app/api/projects/[id]/route.ts',
-  'src/app/api/projects/[id]/submit/route.ts',
-  'src/app/api/projects/upload/route.ts',
+  'apps/backend/src/types/project.ts',
+  'apps/backend/src/lib/validation/project.ts',
+  'apps/frontend/src/components/wizard/BusinessIdeaWizard.tsx',
+  'apps/frontend/src/app/wizard/page.tsx',
+  'apps/frontend/src/app/wizard/[id]/page.tsx',
+  'apps/frontend/src/app/projects/page.tsx',
+  'apps/frontend/src/app/projects/[id]/page.tsx',
+  'apps/backend/src/app/api/projects/route.ts',
+  'apps/backend/src/app/api/projects/[id]/route.ts',
+  'apps/backend/src/app/api/projects/[id]/submit/route.ts',
+  'apps/backend/src/app/api/projects/upload/route.ts',
   'docs/module-2-business-idea.md',
   'docs/api.md',
 ];
@@ -68,7 +68,7 @@ assert(migrationSql.includes("status = 'draft'"), 'Draft-only modification rule 
 // 3. Verify Route Protection in Middleware
 console.log('\n3. Checking Route Protection & Middleware...');
 const middlewareCode = fs.readFileSync(
-  path.join(rootDir, 'src/lib/supabase/middleware.ts'),
+  path.join(rootDir, 'apps/backend/src/lib/supabase/middleware.ts'),
   'utf-8'
 );
 
@@ -78,16 +78,20 @@ assert(middlewareCode.includes("pathname.startsWith('/projects')"), 'Projects pa
 // 4. Verify API Route Handlers
 console.log('\n4. Checking Server-Side API Handlers...');
 const submitCode = fs.readFileSync(
-  path.join(rootDir, 'src/app/api/projects/[id]/submit/route.ts'),
+  path.join(rootDir, 'apps/backend/src/app/api/projects/[id]/submit/route.ts'),
   'utf-8'
 );
-assert(submitCode.includes('from(\'feasibility_reports\')'), 'Submit route links to feasibility_reports');
-assert(submitCode.includes("status: 'submitted'"), "Submit route transitions status to 'submitted'");
+const submitRpcSql = fs.readFileSync(
+  path.join(rootDir, 'supabase/migrations/20261124000000_secure_submit_project_rpc.sql'),
+  'utf-8'
+);
+assert(submitCode.includes("rpc('submit_project_for_feasibility'") && submitRpcSql.includes('public.feasibility_reports'), 'Submit route links to feasibility_reports via atomic RPC');
+assert(submitCode.includes("rpc('submit_project_for_feasibility'") && submitRpcSql.includes("status = 'submitted'"), "Submit route transitions status to 'submitted' via atomic RPC");
 assert(submitCode.includes('validateCompleteProject'), 'Submit route enforces complete project validation');
 assert(submitCode.includes('project.owner_id !== user.id'), 'Submit route verifies ownership');
 
 const projectsCode = fs.readFileSync(
-  path.join(rootDir, 'src/app/api/projects/route.ts'),
+  path.join(rootDir, 'apps/backend/src/app/api/projects/route.ts'),
   'utf-8'
 );
 assert(projectsCode.includes('owner_id: user.id'), 'POST /api/projects binds authenticated user id');
