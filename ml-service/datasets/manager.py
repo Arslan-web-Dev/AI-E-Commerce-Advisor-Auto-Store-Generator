@@ -3,17 +3,166 @@ from typing import Dict, Any, List, Optional
 import pandas as pd
 
 from config import FEATURE_SCHEMA_VERSION, SYNTHETIC_DATA_SOURCE
+from datasets.contract import (
+    EXPECTED_COLUMN_TYPES,
+    SCHEMA_VERSION as PUNJAB_SCENARIO_SCHEMA_VERSION,
+    is_punjab_scenario_csv,
+    resolve_feature_governance,
+    validate_scenario_csv,
+)
 from datasets.sample_dataset_generator import (
     compute_dataset_fingerprint,
     load_dataset_metadata,
     validate_dataset,
 )
 
+
+def _inspect_punjab_scenario_dataset(
+    file_path: Path, target_col: Optional[str] = None
+) -> Dict[str, Any]:
+    """Stream-inspect a ``punjab-scenario-v1`` CSV without loading all rows into RAM."""
+    actual_fingerprint = compute_dataset_fingerprint(file_path)
+    contract_report = validate_scenario_csv(file_path, target_col=target_col)
+    row_count = int(contract_report["total_records"])
+    column_count = int(contract_report["total_columns"])
+
+    header_cols = list(pd.read_csv(file_path, nrows=0).columns)
+    inferred_target = target_col if target_col in header_cols else None
+
+    columns_metadata: List[Dict[str, Any]] = []
+    missing_summary = contract_report["missing_value_summary"]
+    unique_counts = contract_report["unique_counts"]
+    numeric_summary = contract_report["numeric_summary"]
+    top_value_counts = contract_report["top_value_counts"]
+
+    for col in header_cols:
+        expected_type = EXPECTED_COLUMN_TYPES.get(col, "string")
+        col_type = "numeric" if expected_type in {"integer", "float"} else "categorical"
+        null_info = missing_summary.get(col, {"null_count": 0, "null_pct": 0.0})
+        meta: Dict[str, Any] = {
+            "name": col,
+            "type": col_type,
+            "null_count": int(null_info["null_count"]),
+            "null_pct": float(null_info["null_pct"]),
+            "unique_count": int(unique_counts.get(col, 0)),
+            "is_target": (col == inferred_target),
+        }
+        if col_type == "numeric" and col in numeric_summary:
+            stats = numeric_summary[col]
+            meta["stats"] = {
+                "min": stats["min"],
+                "max": stats["max"],
+                "mean": stats["mean"],
+                "std": stats["std"],
+            }
+        elif col_type == "categorical" and col in top_value_counts:
+            sorted_top = dict(
+                sorted(top_value_counts[col].items(), key=lambda kv: kv[1], reverse=True)[:5]
+            )
+            meta["top_values"] = sorted_top
+        columns_metadata.append(meta)
+
+    problem_type = None
+    target_analysis: Dict[str, Any] = {}
+    if inferred_target and inferred_target in header_cols:
+        if inferred_target in numeric_summary and unique_counts.get(inferred_target, 0) > 10:
+            problem_type = "regression"
+            t_stats = numeric_summary[inferred_target]
+            target_analysis = {
+                "problem_type": "regression",
+                "min": t_stats["min"],
+                "max": t_stats["max"],
+                "mean": t_stats["mean"],
+                "std": t_stats["std"],
+            }
+        else:
+            problem_type = "classification"
+            counts = top_value_counts.get(inferred_target, {})
+            target_analysis = {
+                "problem_type": "classification",
+                "class_counts": counts,
+                "class_count": len(counts),
+            }
+
+    warnings = list(contract_report["warnings"])
+    errors = list(contract_report["errors"])
+    missing_cells_total = sum(int(v["null_count"]) for v in missing_summary.values())
+    duplicates = int(contract_report["duplicate_rows"])
+
+    evidence_classes = contract_report["provenance_summary"]["evidence_classes"]
+    verification_statuses = contract_report["provenance_summary"]["verification_statuses"]
+    is_synthetic = "synthetic" in evidence_classes
+    data_source = SYNTHETIC_DATA_SOURCE if evidence_classes == [SYNTHETIC_DATA_SOURCE] else "uploaded_unverified"
+    provenance_reasons = [
+        "Punjab scenario dataset is synthetic_not_verified planning data; no supervised ground-truth labels exist."
+    ]
+    if errors:
+        provenance_reasons.extend(errors)
+
+    governance = resolve_feature_governance(
+        target_col=inferred_target,
+        constant_columns=contract_report["constant_columns"],
+        available_columns=header_cols,
+    )
+
+    quality_report = {
+        "missing_cells_total": missing_cells_total,
+        "duplicate_rows": duplicates,
+        "warnings": warnings,
+        "errors": errors,
+        "health_score": max(20, 100 - (len(warnings) * 10) - (len(errors) * 25)),
+        "target_analysis": target_analysis,
+        "schema_validation": contract_report,
+        "contract_report": contract_report,
+    }
+
+    return {
+        "row_count": row_count,
+        "column_count": column_count,
+        "target_column": inferred_target,
+        "problem_type": problem_type,
+        "columns_metadata": columns_metadata,
+        "data_quality_report": quality_report,
+        "data_source": data_source,
+        "dataset_fingerprint": actual_fingerprint,
+        "dataset_fingerprint_source": "raw_file_bytes",
+        "dataset_fingerprint_verified": False,
+        "dataset_version": PUNJAB_SCENARIO_SCHEMA_VERSION,
+        "schema_version": PUNJAB_SCENARIO_SCHEMA_VERSION,
+        "contract_version": PUNJAB_SCENARIO_SCHEMA_VERSION,
+        "feature_schema_version": FEATURE_SCHEMA_VERSION,
+        "feature_schema_version_valid": bool(contract_report["valid"]),
+        "feature_governance": governance,
+        "provenance_status": (
+            "synthetic_not_verified"
+            if "synthetic_not_verified" in verification_statuses
+            else "unverified"
+        ),
+        "provenance_valid": False,
+        "provenance_reasons": provenance_reasons,
+        "is_synthetic": is_synthetic,
+        "approved_for_production": False,
+        "is_production_labelled": False,
+        "production_label": "synthetic_scenario_unverified",
+        "dataset_provenance": {
+            "data_source": data_source,
+            "schema_version": PUNJAB_SCENARIO_SCHEMA_VERSION,
+            "evidence_classes": evidence_classes,
+            "verification_statuses": verification_statuses,
+            "approved_for_production": False,
+            "label_approval_status": "BLOCKED",
+        },
+    }
+
+
 def inspect_dataset(file_path: Path, target_col: Optional[str] = None) -> Dict[str, Any]:
     """
     Reads a CSV or Excel dataset and performs a comprehensive quality inspection,
     schema inference, statistics summary, and target variable analysis.
     """
+    if is_punjab_scenario_csv(file_path):
+        return _inspect_punjab_scenario_dataset(file_path, target_col=target_col)
+
     ext = file_path.suffix.lower()
     if ext in ['.xlsx', '.xls']:
         df = pd.read_excel(file_path)

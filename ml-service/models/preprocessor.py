@@ -7,6 +7,7 @@ binary indicator instead of being silently erased by median/mode imputation.
 
 from typing import Any, Dict, List, Tuple
 
+import numpy as np
 import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
@@ -15,7 +16,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 def build_preprocessor(df: pd.DataFrame, target_col: str) -> Tuple[ColumnTransformer, List[str], List[str]]:
-    """Build a leakage-free preprocessing pipeline with missing indicators."""
+    """Build a leakage-free, memory-efficient preprocessing pipeline with missing indicators."""
     feature_df = df.drop(columns=[target_col], errors="ignore")
 
     numeric_features = [col for col in feature_df.columns
@@ -28,7 +29,7 @@ def build_preprocessor(df: pd.DataFrame, target_col: str) -> Tuple[ColumnTransfo
     ])
     categorical_transformer = Pipeline(steps=[
         ("imputer", SimpleImputer(strategy="most_frequent", add_indicator=True)),
-        ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+        ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=True, dtype=np.float32)),
     ])
 
     transformers: List[Any] = []
