@@ -3,11 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build --webpack",
-    "start": "next start",
+    "dev:frontend": "npm --prefix apps/frontend run dev",
+    "dev:backend": "npm --prefix apps/backend run dev",
+    "build": "npm --prefix apps/frontend run build && npm --prefix apps/backend run build",
+    "start:frontend": "npm --prefix apps/frontend run start",
+    "start:backend": "npm --prefix apps/backend run start",
     "lint": "eslint",
+    "typecheck": "npm --prefix apps/frontend run typecheck && npm --prefix apps/backend run typecheck",
     "test": "node --test \"tests/*.test.mjs\"",
+    "test:frontend": "npm --prefix apps/frontend test",
+    "test:backend": "npm --prefix apps/backend test",
     "seed:admin": "node scripts/seed-admin.mjs"
   },
   "dependencies": {

@@ -16,9 +16,21 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-      - name: Install dependencies
+      - name: Install root test/lint dependencies
         run: npm ci
-      - name: Lint
+      - name: Lint root tests and scripts
+        run: npm run lint
+      - name: Install frontend dependencies
+        working-directory: apps/frontend
+        run: npm ci
+      - name: Lint frontend
+        working-directory: apps/frontend
+        run: npm run lint
+      - name: Install backend dependencies
+        working-directory: apps/backend
+        run: npm ci
+      - name: Lint backend
+        working-directory: apps/backend
         run: npm run lint
 
   typecheck:
@@ -30,10 +42,18 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-      - name: Install dependencies
+      - name: Install frontend dependencies
+        working-directory: apps/frontend
         run: npm ci
-      - name: Type check
-        run: npx tsc --noEmit
+      - name: Type check frontend
+        working-directory: apps/frontend
+        run: npm run typecheck
+      - name: Install backend dependencies
+        working-directory: apps/backend
+        run: npm ci
+      - name: Type check backend
+        working-directory: apps/backend
+        run: npm run typecheck
 
   node-tests:
     name: TypeScript and Feature Tests
@@ -50,19 +70,25 @@ jobs:
         run: node --test tests/module4-feature-engineering.test.mjs
       - name: Full Node test suite
         run: npm test
+      - name: Frontend test suite
+        run: npm --prefix apps/frontend test
+      - name: Backend test suite
+        run: npm --prefix apps/backend test
       - name: Module 3 verification
         run: node scripts/verify-module3.mjs
 
   build:
-    name: Next.js Build
+    name: Split Next.js Builds
     runs-on: ubuntu-latest
     needs: typecheck
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
-      ML_SERVICE_URL: http://localhost:8000
-      ML_SERVICE_API_KEY: ci-placeholder
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'placeholder' }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'placeholder' }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || 'placeholder' }}
+      ML_SERVICE_URL: http://127.0.0.1:8000
+      ML_SERVICE_API_KEY: ci-placeholder-not-default-secret-1234567890
+      FRONTEND_ORIGIN: http://localhost:3000
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       GROQ_MODEL: llama-3.3-70b-versatile
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -73,9 +99,17 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
-      - name: Install dependencies
+      - name: Install frontend dependencies
+        working-directory: apps/frontend
         run: npm ci
-      - name: Build
+      - name: Build frontend
+        working-directory: apps/frontend
+        run: npm run build
+      - name: Install backend dependencies
+        working-directory: apps/backend
+        run: npm ci
+      - name: Build backend
+        working-directory: apps/backend
         run: npm run build
 
   ml-tests:

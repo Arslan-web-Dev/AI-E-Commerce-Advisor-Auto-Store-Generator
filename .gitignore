@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+apps/**/node_modules/
 /.pnp
 .pnp.*
 .yarn/*
@@ -12,13 +13,19 @@
 
 # testing
 /coverage
+.pytest_cache/
 
 # next.js
 /.next/
 /out/
+apps/**/.next/
+apps/**/out/
 
 # production
 /build
+apps/**/build/
+.turbo/
+apps/**/.turbo/
 
 # misc
 .DS_Store
@@ -41,10 +48,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# python bytecode (tracked legacy .pyc files are restored, not updated)
+# python bytecode and virtual environments
 __pycache__/
 *.py[cod]
+.venv/
+venv/
 
 # generated ML sandbox artifacts and datasets (never commit models, reports or fixtures)
 /ml-service/artifacts/
 /ml-service/data/datasets/
+/Punjab_Full_Dataset_1_748_000_Complete/

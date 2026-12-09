@@ -1,0 +1,25 @@
+name: ml-service-ci
+on:
+  push:
+    paths:
+      - 'ml-service/**'
+      - '.github/workflows/ml-service-ci.yml'
+  pull_request:
+    paths:
+      - 'ml-service/**'
+      - '.github/workflows/ml-service-ci.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ml-service
+    env:
+      ML_SERVICE_API_KEY: ci-test-only-key-not-a-real-secret-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
