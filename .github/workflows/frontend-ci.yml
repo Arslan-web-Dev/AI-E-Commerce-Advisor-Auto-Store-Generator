@@ -5,12 +5,14 @@ on:
       - 'apps/frontend/**'
       - 'packages/**'
       - 'config/**'
+      - 'tests/helpers/ts-loader.mjs'
       - '.github/workflows/frontend-ci.yml'
   pull_request:
     paths:
       - 'apps/frontend/**'
       - 'packages/**'
       - 'config/**'
+      - 'tests/helpers/ts-loader.mjs'
       - '.github/workflows/frontend-ci.yml'
 jobs:
   build:
