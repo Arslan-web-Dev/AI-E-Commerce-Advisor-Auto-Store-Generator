@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import PageHero from '@/components/ui/PageHero';
+import { APP_IMAGES } from '@/lib/visual-assets';
 
 type Language = 'en' | 'ur_roman';
 
@@ -328,6 +330,9 @@ export default function AdvisoryPage({ params }: { params: Promise<{ id: string 
   return (
     <main className="min-h-screen bg-slate-50 p-4 sm:p-8">
       <div className="mx-auto max-w-6xl space-y-6">
+        <div className="mb-2">
+          <PageHero eyebrow="AI advisory" title="Strategic Advisory" description="Actionable recommendations, risk flags, and budget scenarios based on your project's real feasibility data." imageSrc={APP_IMAGES.finance.src} imageAlt="Business strategy and advisory planning" />
+        </div>
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{copy.title}</h1>

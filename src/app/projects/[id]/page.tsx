@@ -7,6 +7,8 @@ import { Project, PREDEFINED_CATEGORIES } from '@/types/project';
 import MarketDataPanel from '@/components/data-collection/MarketDataPanel';
 import FeatureQualityPanel from '@/components/data-processing/FeatureQualityPanel';
 import Reveal from '@/components/ui/Reveal';
+import PageHero from '@/components/ui/PageHero';
+import { getCategoryImage, APP_IMAGES } from '@/lib/visual-assets';
 
 export default function ProjectDetailPage() {
   const params = useParams();
@@ -158,6 +160,14 @@ export default function ProjectDetailPage() {
       {/* Main Content */}
       <main className="w-full pt-24 pb-20 flex-1 flex flex-col">
         <div className="w-full max-w-[1440px] mx-auto px-4 md:px-8 flex flex-col gap-6">
+          <PageHero
+            eyebrow="Project overview"
+            title={project.title || `${project.category} Project`}
+            description={isSubmitted ? 'Review your submitted business details, market inputs, and feasibility outputs in one place.' : 'This draft is saved. Continue the wizard when you are ready to submit for analysis.'}
+            imageSrc={getCategoryImage(project.category).src}
+            imageAlt={getCategoryImage(project.category).alt}
+            actions={!isSubmitted ? (<Link href={`/wizard/${project.id}`} className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold">Continue Wizard</Link>) : (<Link href={`/projects/${project.id}/feasibility`} className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold">View Feasibility</Link>)}
+          />
           {/* Submission Confirmation Hero Banner */}
           {isSubmitted ? (
             <div className="w-full bg-[#131b2e] border border-[#4edea3]/40 rounded-2xl p-6 md:p-8 shadow-xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">

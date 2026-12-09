@@ -1,24 +1,15 @@
-'use client';
+﻿'use client';
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+import Image from 'next/image';
 import Reveal from '@/components/ui/Reveal';
 import TiltCard from '@/components/ui/TiltCard';
 import MagneticButton from '@/components/ui/MagneticButton';
+import { APP_IMAGES, CATEGORY_IMAGES } from '@/lib/visual-assets';
+import { PREDEFINED_CATEGORIES } from '@/types/project';
 
-// Dynamically import the 3D scene with SSR disabled to prevent layout shifts & server rendering issues
-const Hero3DVisual = dynamic(() => import('@/components/Hero3DVisual'), {
-  ssr: false,
-  loading: () => (
-    <div className="w-full h-[340px] md:h-[420px] rounded-2xl bg-[#060e20]/80 border border-[#2d3449] flex items-center justify-center animate-pulse">
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-10 h-10 rounded-full border-2 border-[#4edea3] border-t-transparent animate-spin"></div>
-        <span className="text-[12px] font-mono text-[#bbcabf]">Initializing Spatial Engine...</span>
-      </div>
-    </div>
-  ),
-});
+const CATEGORY_PREVIEW = PREDEFINED_CATEGORIES.slice(0, 8);
 
 export default function LandingPage() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -30,11 +21,10 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] flex flex-col font-sans selection:bg-[#10b981]/30 selection:text-[#4edea3]">
-      {/* 1. Header / Navigation */}
+      {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-50 px-4 lg:px-8 pt-3">
         <div className="max-w-[1440px] mx-auto">
           <div className="h-16 px-4 md:px-6 rounded-xl bg-[#171f33]/85 backdrop-blur-xl border border-[#3c4a42]/40 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.2)]">
-            {/* Brand Logo */}
             <Link href="/" className="flex items-center gap-3 group focus:outline-none">
               <div className="relative flex items-center justify-center">
                 <div className="w-3 h-3 rounded-full bg-[#4edea3] shadow-md shadow-[#4edea3]/50"></div>
@@ -45,522 +35,353 @@ export default function LandingPage() {
               </span>
             </Link>
 
-            {/* Desktop Navigation Links */}
             <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium text-[#bbcabf]">
               <Link href="/wizard" className="text-[#4edea3] hover:text-[#6ffbbe] font-semibold transition-colors flex items-center gap-1">
                 <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
                 <span>Idea Wizard</span>
               </Link>
-              <Link href="/projects" className="hover:text-[#4edea3] transition-colors">
-                My Projects
-              </Link>
-              <a href="#features" className="hover:text-[#4edea3] transition-colors">
-                Features
-              </a>
-              <a href="#how-it-works" className="hover:text-[#4edea3] transition-colors">
-                How It Works
-              </a>
-              <a href="#spatial-intelligence" className="hover:text-[#4edea3] transition-colors">
-                Spatial Engine
-              </a>
-              <a href="#faqs" className="hover:text-[#4edea3] transition-colors">
-                Methodology & FAQs
-              </a>
+              <Link href="/projects" className="hover:text-[#4edea3] transition-colors">My Projects</Link>
+              <a href="#features" className="hover:text-[#4edea3] transition-colors">Features</a>
+              <a href="#categories" className="hover:text-[#4edea3] transition-colors">Categories</a>
+              <a href="#how-it-works" className="hover:text-[#4edea3] transition-colors">How It Works</a>
+              <a href="#faqs" className="hover:text-[#4edea3] transition-colors">FAQs</a>
             </nav>
 
-            {/* Auth CTAs */}
             <div className="flex items-center gap-3">
-              <Link
-                href="/login"
-                className="hidden sm:inline-flex text-[13px] font-medium text-[#bbcabf] hover:text-[#dae2fd] px-3 py-1.5 transition-colors"
-              >
+              <Link href="/login" className="hidden sm:inline-flex text-[13px] font-medium text-[#bbcabf] hover:text-[#dae2fd] px-3 py-1.5 transition-colors">
                 Sign In
               </Link>
-<MagneticButton strength={0.3}>
-              <Link
-                href="/wizard"
-                className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-semibold text-[13px] shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all duration-150 transform hover:-translate-y-0.5"
-              >
-                Launch Wizard
-              </Link>
+              <MagneticButton strength={0.3}>
+                <Link href="/wizard" className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-semibold text-[13px] shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all duration-150 transform hover:-translate-y-0.5">
+                  Launch Wizard
+                </Link>
               </MagneticButton>
-              <button
-                onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-                className="md:hidden p-2 text-[#bbcabf] hover:text-[#dae2fd]"
-                aria-label="Toggle mobile menu"
-              >
-                <span className="material-symbols-outlined text-[24px]">
-                  {mobileMenuOpen ? 'close' : 'menu'}
-                </span>
+              <button onClick={() => setMobileMenuOpen(!mobileMenuOpen)} className="md:hidden p-2 text-[#bbcabf] hover:text-[#dae2fd]" aria-label="Toggle mobile menu">
+                <span className="material-symbols-outlined text-[24px]">{mobileMenuOpen ? 'close' : 'menu'}</span>
               </button>
             </div>
           </div>
 
-          {/* Mobile Dropdown Menu */}
           {mobileMenuOpen && (
             <div className="md:hidden mt-2 p-4 rounded-xl bg-[#171f33]/95 backdrop-blur-xl border border-[#3c4a42]/40 shadow-2xl flex flex-col gap-3 text-[14px]">
-              <a
-                href="#features"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#bbcabf]"
-              >
-                Features
-              </a>
-              <a
-                href="#how-it-works"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#bbcabf]"
-              >
-                How It Works
-              </a>
-              <a
-                href="#spatial-intelligence"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#bbcabf]"
-              >
-                Spatial Engine
-              </a>
-              <a
-                href="#faqs"
-                onClick={() => setMobileMenuOpen(false)}
-                className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#bbcabf]"
-              >
-                Methodology & FAQs
-              </a>
-              <div className="h-px bg-[#2d3449] my-1"></div>
-              <Link
-                href="/login"
-                className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#4edea3] font-medium"
-              >
-                Sign In to Dashboard
-              </Link>
+              <a href="#features" onClick={() => setMobileMenuOpen(false)} className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#bbcabf]">Features</a>
+              <a href="#categories" onClick={() => setMobileMenuOpen(false)} className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#bbcabf]">Categories</a>
+              <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)} className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#bbcabf]">How It Works</a>
+              <a href="#faqs" onClick={() => setMobileMenuOpen(false)} className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#bbcabf]">FAQs</a>
+              <Link href="/login" className="py-2 px-3 rounded-lg hover:bg-[#222a3d] text-[#4edea3] font-medium">Sign In to Dashboard</Link>
             </div>
           )}
         </div>
       </header>
 
-      {/* 2. Hero Section */}
       <main className="flex-1 pt-24">
-        {/* Radial Ambient Backdrop Spotlights */}
-        <div className="relative w-full overflow-hidden">
-          <div className="pointer-events-none absolute -top-40 left-1/2 -translate-x-1/2 w-[900px] h-[500px] bg-[#4edea3]/10 rounded-full blur-[140px] -z-10"></div>
-          <div className="pointer-events-none absolute top-[30%] -left-32 w-[420px] h-[420px] bg-[#4cd7f6]/10 rounded-full blur-[120px] -z-10"></div>
+        {/* Hero */}
+        <section className="relative overflow-hidden border-b border-[#2d3449]/60">
+          <div className="absolute inset-0">
+            <Image src={APP_IMAGES.hero.src} alt={APP_IMAGES.hero.alt} fill priority sizes="100vw" className="object-cover opacity-30" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0b1326] via-[#0b1326]/92 to-[#0b1326]/55" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(78,222,163,0.18),transparent_35%),radial-gradient(circle_at_80%_30%,rgba(76,215,246,0.14),transparent_30%)]" />
+          </div>
 
-          <Reveal delay={0}><section className="max-w-[1440px] mx-auto px-4 lg:px-8 pt-8 pb-16">
-            {/* Announcement Pill */}
-            <div className="flex items-center justify-center mb-6">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#222a3d]/80 backdrop-blur-md border border-[#3c4a42]/50 shadow-sm">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4edea3] opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#4edea3]"></span>
-                </span>
-                <span className="text-[12px] text-[#bbcabf] font-medium tracking-wide">
-                  Pakistan-First E-Commerce Feasibility &amp; Automated Multi-Tenant Stores
-                </span>
-                <span className="material-symbols-outlined text-[#4edea3] text-[14px]">arrow_forward</span>
-              </div>
-            </div>
-
-            {/* Main Headline & Subtitle */}
-            <div className="text-center max-w-4xl mx-auto mb-10">
-              <h1 className="font-display text-[34px] sm:text-[46px] lg:text-[56px] leading-[1.15] font-bold text-[#dae2fd] tracking-tight mb-5">
-                Launch Your E-Commerce Store with{' '}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4edea3] via-[#45dfa4] to-[#4cd7f6]">
-                  AI Feasibility
-                </span>{' '}
-                &amp; Spatial Intelligence
-              </h1>
-              <p className="text-[16px] sm:text-[18px] text-[#bbcabf] max-w-2xl mx-auto leading-relaxed">
-                Review available competitor data, regional estimates, and provisional feasibility scoring for Pakistani business ideas. Configure a store draft for the next stage.
-              </p>
-
-              {/* CTA Cluster */}
-              <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
-                <MagneticButton strength={0.25}>
-                  <Link
-                  href="/wizard"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-semibold text-[14px] shadow-lg shadow-[#10b981]/25 transition-all duration-150 transform hover:-translate-y-0.5"
-                >
-                  <span className="material-symbols-outlined text-[18px]">auto_graph</span>
-                  <span>Analyze Your Business Idea</span>
-                  </Link>
-                </MagneticButton>
-                <MagneticButton strength={0.25}>
-                <a
-                  href="#how-it-works"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#222a3d]/90 hover:bg-[#31394d] text-[#dae2fd] text-[14px] font-medium border border-[#3c4a42]/60 transition-all duration-150"
-                >
-                  <div className="w-5 h-5 rounded-full bg-[#4edea3]/20 flex items-center justify-center text-[#4edea3]">
-                    <span className="material-symbols-outlined text-[14px]">visibility</span>
-                  </div>
-                  <span>Explore Methodology</span>
-                </a>
-                </MagneticButton>
-              </div>
-            </div>
-
-            {/* Interactive 3D Hero Visual & Live Telemetry Glass Card */}
-            <div className="relative w-full max-w-6xl mx-auto rounded-2xl bg-[#171f33]/85 backdrop-blur-xl border border-[#2d3449] shadow-2xl p-4 sm:p-6 lg:p-8">
-              {/* Top Status Bar */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 mb-6 border-b border-[#2d3449] bg-[#131b2e]/60 rounded-xl p-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-3 h-3 rounded-full bg-[#4edea3] shadow-sm shadow-[#4edea3]/50"></div>
-                  <div>
-                    <span className="text-[11px] text-[#bbcabf] uppercase tracking-wider block font-mono">
-                      Decision Engine Focus
-                    </span>
-                    <span className="font-display text-[16px] text-[#dae2fd] font-semibold">
-                      Gulberg III, Main Boulevard — Lahore Commercial Corridor
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="px-3 py-1 rounded-full bg-[#10b981]/15 text-[#4edea3] text-[12px] flex items-center gap-1.5 font-semibold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#4edea3] animate-pulse"></span>
-                    Provisional MCDA · example view
+          <div className="relative max-w-[1440px] mx-auto px-4 lg:px-8 py-12 lg:py-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <Reveal className="lg:col-span-6">
+                <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#222a3d]/80 backdrop-blur-md border border-[#3c4a42]/50 shadow-sm mb-6">
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#4edea3] opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-[#4edea3]"></span>
                   </span>
-                  <span className="px-2.5 py-1 rounded-full bg-[#222a3d] text-[#bbcabf] text-[11px] font-mono">
-                    PKR-Native
-                  </span>
+                  <span className="text-[12px] text-[#bbcabf] font-medium tracking-wide">Pakistan-focused feasibility, advisory, and store planning</span>
                 </div>
-                <p className="text-[10px] text-[#bbcabf] text-right">
-                  Illustrative interface preview; displayed figures are examples, not a live analysis.
+
+                <h1 className="font-display text-[36px] sm:text-[48px] lg:text-[58px] leading-[1.1] font-bold text-[#dae2fd] tracking-tight mb-5">
+                  Turn a business idea into a
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#4edea3] via-[#45dfa4] to-[#4cd7f6]"> confident launch plan.</span>
+                </h1>
+                <p className="text-[16px] sm:text-[18px] text-[#bbcabf] max-w-2xl leading-relaxed mb-8">
+                  FeasibilityAdvisor helps entrepreneurs evaluate market potential, understand costs and risks, and prepare an e-commerce storefront using real project inputs and transparent analysis.
                 </p>
-              </div>
 
-              {/* Grid: 3D Scene + Telemetry Breakdown */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-                {/* 3D Scene Container (7 cols) */}
-                <div className="lg:col-span-7 flex flex-col">
-                  <Hero3DVisual />
-                  <p className="text-[11px] text-[#bbcabf] text-center mt-2 font-mono">
-                    Illustrative 3D graphic; markers are not collected points of interest.
-                  </p>
+                <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                  <MagneticButton strength={0.2}>
+                    <Link href="/wizard" className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-semibold text-[14px] shadow-lg shadow-[#10b981]/25 transition-all duration-150 transform hover:-translate-y-0.5">
+                      <span className="material-symbols-outlined text-[18px]">auto_graph</span>
+                      <span>Analyze Your Business Idea</span>
+                    </Link>
+                  </MagneticButton>
+                  <a href="#how-it-works" className="inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl bg-[#222a3d]/90 hover:bg-[#31394d] text-[#dae2fd] text-[14px] font-medium border border-[#3c4a42]/60 transition-all duration-150">
+                    <span className="material-symbols-outlined text-[18px] text-[#4edea3]">play_circle</span>
+                    <span>See How It Works</span>
+                  </a>
                 </div>
 
-                {/* Telemetry Breakdown Cards (5 cols) */}
-                <div className="lg:col-span-5 flex flex-col gap-4">
-                  {/* Card 1: Illustrative MCDA sample */}
-                  <div className="bg-[#131b2e]/80 border border-[#2d3449] rounded-xl p-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-[13px] font-semibold text-[#dae2fd] flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[#4edea3] text-[18px]">verified</span>
-                        Illustrative Sample Index
-                      </span>
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-[#222a3d] text-[#4edea3]">
-                        Example 0.85 / 1.00
-                      </span>
+                <div className="mt-8 grid grid-cols-3 gap-4 max-w-xl">
+                  {[
+                    { value: '10–15 km', label: 'Competitor scan radius' },
+                    { value: 'PKR', label: 'Local cost context' },
+                    { value: 'COD', label: 'Storefront-ready setup' },
+                  ].map((stat) => (
+                    <div key={stat.label} className="rounded-xl bg-[#131b2e]/70 border border-[#2d3449]/70 p-3 backdrop-blur-sm">
+                      <div className="font-display text-[18px] font-bold text-[#4edea3]">{stat.value}</div>
+                      <div className="text-[11px] text-[#bbcabf] mt-1 leading-snug">{stat.label}</div>
                     </div>
-                    <div className="w-full bg-[#2d3449] rounded-full h-2 overflow-hidden mb-2">
-                      <div className="bg-[#4edea3] h-2 rounded-full" style={{ width: '85%' }}></div>
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-[#bbcabf]">
-                      <span>Provisional MCDA example</span>
-                      <span className="text-[#4edea3] font-semibold">Not a prediction</span>
-                    </div>
-                  </div>
+                  ))}
+                </div>
+              </Reveal>
 
-                  {/* Card 2: Competitor Density (Overpass API) */}
-                  <div className="bg-[#131b2e]/80 border border-[#2d3449] rounded-xl p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[13px] font-semibold text-[#dae2fd] flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[#4cd7f6] text-[18px]">location_on</span>
-                        OSM Competitor Buffer
-                      </span>
-                      <span className="text-[11px] text-[#bbcabf] font-mono">10–15 KM Radius</span>
+              <Reveal delay={120} className="lg:col-span-6">
+                <div className="relative rounded-2xl overflow-hidden border border-[#3c4a42]/50 shadow-2xl bg-[#131b2e]">
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0b1326] via-transparent to-transparent z-10 pointer-events-none" />
+                  <Image src={APP_IMAGES.dashboardWelcome.src} alt={APP_IMAGES.dashboardWelcome.alt} width={1200} height={800} priority className="w-full h-[320px] sm:h-[420px] object-cover" />
+                  <div className="absolute left-4 right-4 bottom-4 z-20 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="rounded-xl bg-[#0b1326]/80 backdrop-blur-md border border-[#2d3449] p-3">
+                      <div className="text-[10px] uppercase tracking-wider text-[#bbcabf]">Market scan</div>
+                      <div className="text-[14px] font-semibold text-[#dae2fd] mt-1">Location-aware insights</div>
                     </div>
-                    <p className="text-[12px] text-[#bbcabf] leading-snug">
-                      The configured analysis can query OpenStreetMap Overpass. Coverage depends on mapped businesses and source availability.
-                    </p>
-                  </div>
-
-                  {/* Card 3: Commercial Rent-to-Budget Ratio */}
-                  <div className="bg-[#131b2e]/80 border border-[#2d3449] rounded-xl p-4">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-[13px] font-semibold text-[#dae2fd] flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[#45dfa4] text-[18px]">payments</span>
-                        Rent-to-Budget Ratio
-                      </span>
-                      <span className="text-[12px] font-bold text-[#dae2fd]">Rs. 65k / mo</span>
+                    <div className="rounded-xl bg-[#0b1326]/80 backdrop-blur-md border border-[#2d3449] p-3">
+                      <div className="text-[10px] uppercase tracking-wider text-[#bbcabf]">Feasibility</div>
+                      <div className="text-[14px] font-semibold text-[#4edea3] mt-1">Transparent scoring</div>
                     </div>
-                    <p className="text-[12px] text-[#bbcabf] leading-snug">
-                      Cost figures are benchmark estimates and may not reflect current asking rents.
-                    </p>
+                    <div className="rounded-xl bg-[#0b1326]/80 backdrop-blur-md border border-[#2d3449] p-3">
+                      <div className="text-[10px] uppercase tracking-wider text-[#bbcabf]">Store setup</div>
+                      <div className="text-[14px] font-semibold text-[#dae2fd] mt-1">Draft & launch flow</div>
+                    </div>
                   </div>
+                </div>
+                <p className="text-[11px] text-[#86948a] mt-3">Product visuals use licensed stock imagery and real application interface elements. Analysis results shown in-app come from project data.</p>
+              </Reveal>
+            </div>
+          </div>
+        </section>
+        {/* Trust / value strip */}
+        <Reveal delay={60}>
+          <section className="w-full bg-[#131b2e]/90 border-b border-[#2d3449] py-8">
+            <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
+                <div className="flex flex-col items-center">
+                  <span className="font-display text-[26px] md:text-[30px] font-bold text-[#4edea3]">Data-aware</span>
+                  <span className="text-[13px] font-semibold text-[#dae2fd] mt-1">Market Inputs</span>
+                  <span className="text-[11px] text-[#bbcabf]">Competitors, rent & demand signals</span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="font-display text-[26px] md:text-[30px] font-bold text-[#4cd7f6]">Transparent</span>
+                  <span className="text-[13px] font-semibold text-[#dae2fd] mt-1">Feasibility Scoring</span>
+                  <span className="text-[11px] text-[#bbcabf]">Clear factors, no fabricated claims</span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="font-display text-[26px] md:text-[30px] font-bold text-[#45dfa4]">Actionable</span>
+                  <span className="text-[13px] font-semibold text-[#dae2fd] mt-1">AI Advisory</span>
+                  <span className="text-[11px] text-[#bbcabf]">Guidance based on your project</span>
+                </div>
+                <div className="flex flex-col items-center">
+                  <span className="font-display text-[26px] md:text-[30px] font-bold text-[#dae2fd]">Store-ready</span>
+                  <span className="text-[13px] font-semibold text-[#dae2fd] mt-1">E-commerce Setup</span>
+                  <span className="text-[11px] text-[#bbcabf]">Theme, catalog & checkout flow</span>
                 </div>
               </div>
             </div>
-          </section></Reveal>
-        </div>
+          </section>
+        </Reveal>
 
-        {/* 3. Methodology & Specifications Banner */}
-        <Reveal delay={90}><section className="w-full bg-[#131b2e]/90 border-y border-[#2d3449] py-8">
-          <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-center">
-              <div className="flex flex-col items-center">
-                <span className="font-display text-[26px] md:text-[32px] font-bold text-[#4edea3]">10–15 KM</span>
-                <span className="text-[13px] font-semibold text-[#dae2fd] mt-1">Spatial Search Radius</span>
-                <span className="text-[11px] text-[#bbcabf]">OpenStreetMap Overpass POIs</span>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="font-display text-[26px] md:text-[32px] font-bold text-[#4cd7f6]">MCDA</span>
-                <span className="text-[13px] font-semibold text-[#dae2fd] mt-1">Continuous Scoring</span>
-                <span className="text-[11px] text-[#bbcabf]">0.00 – 1.00 &amp; 4 Risk Bands</span>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="font-display text-[26px] md:text-[32px] font-bold text-[#45dfa4]">Rule-Based</span>
-                <span className="text-[13px] font-semibold text-[#dae2fd] mt-1">Provider Failover Chain</span>
-                <span className="text-[11px] text-[#bbcabf]">Current advisory engine</span>
-              </div>
-              <div className="flex flex-col items-center">
-                <span className="font-display text-[26px] md:text-[32px] font-bold text-[#dae2fd]">PKR Native</span>
-                <span className="text-[13px] font-semibold text-[#dae2fd] mt-1">Currency &amp; COD Focus</span>
-                <span className="text-[11px] text-[#bbcabf]">Tailored for Pakistani SMEs</span>
-              </div>
-            </div>
-          </div>
-        </section></Reveal>
-
-        {/* 4. Core Capabilities (3 Pillars) */}
-        <Reveal delay={180}><section id="features" className="max-w-[1440px] mx-auto px-4 lg:px-8 py-20">
-          <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">
-              CORE CAPABILITIES
-            </span>
-            <h2 className="font-display text-[28px] sm:text-[36px] font-bold text-[#dae2fd] mt-2 mb-4">
-              Engineered for Evidence-Based SME Feasibility
-            </h2>
-            <p className="text-[15px] text-[#bbcabf] leading-relaxed">
-              Eliminate guesswork with factual competitor clustering, local commercial rental metrics, and an automated multi-tenant storefront pipeline.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Capability 1 */}
-            <TiltCard className="ui-card-3d rounded-2xl bg-[#171f33]/70 border border-[#2d3449] p-6 flex flex-col justify-between hover:border-[#4edea3]/50 transition-all duration-200">
+        {/* Features */}
+        <Reveal delay={120}>
+          <section id="features" className="max-w-[1440px] mx-auto px-4 lg:px-8 py-20">
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 items-end mb-12">
               <div>
-                <div className="w-12 h-12 rounded-xl bg-[#10b981]/10 flex items-center justify-center text-[#4edea3] mb-4">
-                  <span className="material-symbols-outlined text-[26px]">network_node</span>
-                </div>
-                <h3 className="font-display text-[18px] font-semibold text-[#dae2fd] mb-2">
-                  Provisional Feasibility Scoring
-                </h3>
-                <p className="text-[13px] text-[#bbcabf] leading-relaxed mb-6">
-                  A transparent weighted MCDA index summarizes available features. It is not a trained model or a calibrated probability; some inputs are estimates or synthetic demonstrations.
-                </p>
+                <span className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">Core capabilities</span>
+                <h2 className="font-display text-[30px] sm:text-[40px] font-bold text-[#dae2fd] mt-2 mb-4">Built for real business decisions.</h2>
+                <p className="text-[15px] text-[#bbcabf] leading-relaxed max-w-2xl">From idea validation to storefront planning, every module is designed to help Pakistani entrepreneurs move forward with clarity.</p>
               </div>
-              <div className="bg-[#131b2e] p-3 rounded-xl border border-[#2d3449]/60 text-[11px] text-[#bbcabf] space-y-1.5 font-mono">
-                <div className="flex justify-between">
-                  <span>Score Output:</span>
-                  <span className="text-[#4edea3] font-bold">0.00 – 1.00</span>
+              <div className="rounded-2xl overflow-hidden border border-[#2d3449] bg-[#131b2e] min-h-[220px] relative">
+                <Image src={APP_IMAGES.finance.src} alt={APP_IMAGES.finance.alt} fill sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover opacity-70" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#131b2e]/85 to-[#131b2e]/30" />
+                <div className="relative p-6">
+                  <div className="text-[12px] text-[#4edea3] font-semibold uppercase tracking-wider">Financial clarity</div>
+                  <p className="text-[14px] text-[#dae2fd] mt-2 max-w-sm">Understand budget pressure, rent-to-budget fit, and cost assumptions before committing capital.</p>
                 </div>
-                <div className="flex justify-between">
-                  <span>Risk Levels:</span>
-                  <span>Low &bull; Mod &bull; High &bull; Crit</span>
-                </div>
-              </div>
-            </TiltCard>
-
-            {/* Capability 2 */}
-            <TiltCard className="ui-card-3d rounded-2xl bg-[#171f33]/70 border border-[#2d3449] p-6 flex flex-col justify-between hover:border-[#4cd7f6]/50 transition-all duration-200">
-              <div>
-                <div className="w-12 h-12 rounded-xl bg-[#03b5d3]/10 flex items-center justify-center text-[#4cd7f6] mb-4">
-                  <span className="material-symbols-outlined text-[26px]">psychology</span>
-                </div>
-                <h3 className="font-display text-[18px] font-semibold text-[#dae2fd] mb-2">
-                  Rule-Based Advisory &amp; Action Matrix
-                </h3>
-                <p className="text-[13px] text-[#bbcabf] leading-relaxed mb-6">
-                  The current advisor creates deterministic rule-based insights from stored project features. A live LLM provider chain is not yet configured.
-                </p>
-              </div>
-              <div className="bg-[#131b2e] p-3 rounded-xl border border-[#2d3449]/60 text-[11px] text-[#bbcabf] space-y-1.5 font-mono">
-                <div className="flex justify-between">
-                  <span>Languages:</span>
-                  <span className="text-[#4cd7f6] font-bold">English / Roman Urdu</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Outage Resilience:</span>
-                  <span>3-tier automated failover</span>
-                </div>
-              </div>
-            </TiltCard>
-
-            {/* Capability 3 */}
-            <TiltCard className="ui-card-3d rounded-2xl bg-[#171f33]/70 border border-[#2d3449] p-6 flex flex-col justify-between hover:border-[#45dfa4]/50 transition-all duration-200">
-              <div>
-                <div className="w-12 h-12 rounded-xl bg-[#00b982]/10 flex items-center justify-center text-[#45dfa4] mb-4">
-                  <span className="material-symbols-outlined text-[26px]">storefront</span>
-                </div>
-                <h3 className="font-display text-[18px] font-semibold text-[#dae2fd] mb-2">
-                  Storefront Configuration
-                </h3>
-                <p className="text-[13px] text-[#bbcabf] leading-relaxed mb-6">
-                  Complete the configurator to save a validated theme draft. Public storefront publishing and automated SEO are not yet available.
-                </p>
-              </div>
-              <div className="bg-[#131b2e] p-3 rounded-xl border border-[#2d3449]/60 text-[11px] text-[#bbcabf] space-y-1.5 font-mono">
-                <div className="flex justify-between">
-                  <span>Deployment:</span>
-                  <span className="text-[#45dfa4] font-bold">slug.domain.pk</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Checkout:</span>
-                  <span>Cash on Delivery (COD)</span>
-                </div>
-              </div>
-            </TiltCard>
-          </div>
-        </section></Reveal>
-
-        {/* 5. End-to-End Workflow (How It Works) */}
-        <Reveal delay={270}><section id="how-it-works" className="w-full bg-[#131b2e]/60 border-y border-[#2d3449] py-20">
-          <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
-            <div className="text-center max-w-3xl mx-auto mb-16">
-              <span className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">
-                SYSTEM WORKFLOW
-              </span>
-              <h2 className="font-display text-[28px] sm:text-[36px] font-bold text-[#dae2fd] mt-2 mb-4">
-                From Idea to Feasibility to Store Draft
-              </h2>
-              <p className="text-[15px] text-[#bbcabf]">
-                Two linked engines: Decision Engine (Modules 2–6) followed by Execution Engine (Modules 7–8).
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-              {/* Step 1 */}
-              <div className="p-6 rounded-xl bg-[#171f33] border border-[#2d3449] relative">
-                <div className="w-8 h-8 rounded-lg bg-[#10b981]/20 text-[#4edea3] font-display font-bold text-[14px] flex items-center justify-center mb-4">
-                  01
-                </div>
-                <h4 className="font-display text-[16px] font-semibold text-[#dae2fd] mb-2">Input Idea &amp; Hub</h4>
-                <p className="text-[13px] text-[#bbcabf] leading-relaxed">
-                  Specify category, idea details, PKR budget, and target commercial hub (e.g. Liberty Market, Clifton, Saddar).
-                </p>
-              </div>
-
-              {/* Step 2 */}
-              <div className="p-6 rounded-xl bg-[#171f33] border border-[#2d3449] relative">
-                <div className="w-8 h-8 rounded-lg bg-[#03b5d3]/20 text-[#4cd7f6] font-display font-bold text-[14px] flex items-center justify-center mb-4">
-                  02
-                </div>
-                <h4 className="font-display text-[16px] font-semibold text-[#dae2fd] mb-2">Spatial Aggregation</h4>
-                <p className="text-[13px] text-[#bbcabf] leading-relaxed">
-                  Fetches nearby competitors via Overpass API, extracts rent from cached registry, and samples demand trends.
-                </p>
-              </div>
-
-              {/* Step 3 */}
-              <div className="p-6 rounded-xl bg-[#171f33] border border-[#2d3449] relative">
-                <div className="w-8 h-8 rounded-lg bg-[#00b982]/20 text-[#45dfa4] font-display font-bold text-[14px] flex items-center justify-center mb-4">
-                  03
-                </div>
-                <h4 className="font-display text-[16px] font-semibold text-[#dae2fd] mb-2">Provisional Analysis</h4>
-                <p className="text-[13px] text-[#bbcabf] leading-relaxed">
-                  Computes viability score, risk tier, and an action checklist explained in clear English or Roman Urdu.
-                </p>
-              </div>
-
-              {/* Step 4 */}
-              <div className="p-6 rounded-xl bg-[#171f33] border border-[#2d3449] relative">
-                <div className="w-8 h-8 rounded-lg bg-[#10b981]/20 text-[#4edea3] font-display font-bold text-[14px] flex items-center justify-center mb-4">
-                  04
-                </div>
-                <h4 className="font-display text-[16px] font-semibold text-[#dae2fd] mb-2">Storefront Launch</h4>
-                <p className="text-[13px] text-[#bbcabf] leading-relaxed">
-                  Configure theme with 4 MCQs and publish an SEO-optimized storefront with COD checkout and admin console.
-                </p>
               </div>
             </div>
-          </div>
-        </section></Reveal>
 
-        {/* 6. FAQs & Methodology Accordion */}
-        <Reveal delay={360}><section id="faqs" className="max-w-[1000px] mx-auto px-4 lg:px-8 py-20">
-          <div className="text-center mb-12">
-            <span className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">
-              TRANSPARENT METHODOLOGY
-            </span>
-            <h2 className="font-display text-[26px] sm:text-[32px] font-bold text-[#dae2fd] mt-2 mb-3">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-[14px] text-[#bbcabf]">
-              Ground truth on our data sources, model constraints, and platform design.
-            </p>
-          </div>
-
-          <div className="space-y-4">
-            {[
-              {
-                q: 'Where does competitor and rent data come from in Pakistan?',
-                a: 'Competitors are queried from OpenStreetMap (OSM) Overpass API within a 10–15 km radius. Rent estimates are aggregated from a cached commercial scrape tagged with source date and confidence level, avoiding expensive commercial data fees.',
-              },
-              {
-                q: 'How does the provisional feasibility score work?',
-                a: 'The current implementation uses a weighted provisional MCDA index from budget coverage, demand, estimated saturation, trend direction, and an estimated e-commerce growth factor. The score ranges from 0.00 to 1.00 and is not a probability.',
-              },
-              {
-                q: 'What happens if an AI provider experiences downtime?',
-                a: 'The current score is a weighted provisional MCDA index based on the available engineered features. It is not a trained probability of success. Advice is generated with deterministic rules; live LLM integration is not currently configured.',
-              },
-              {
-                q: 'What roles exist on the platform?',
-                a: 'Only two roles exist: "owner" (assigned to every registering entrepreneur) and "admin" (assigned only via secure bootstrap or platform superadmin). PostgreSQL Row-Level Security (RLS) strictly isolates tenant stores and reports.',
-              },
-            ].map((faq, idx) => (
-              <div
-                key={idx}
-                className="rounded-xl bg-[#171f33] border border-[#2d3449] overflow-hidden"
-              >
-                <button
-                  onClick={() => toggleFaq(idx)}
-                  className="w-full text-left px-5 py-4 flex items-center justify-between text-[15px] font-semibold text-[#dae2fd] hover:text-[#4edea3] transition-colors"
-                >
-                  <span>{faq.q}</span>
-                  <span className="material-symbols-outlined text-[20px] text-[#bbcabf]">
-                    {activeFaq === idx ? 'expand_less' : 'expand_more'}
-                  </span>
-                </button>
-                {activeFaq === idx && (
-                  <div className="px-5 pb-4 text-[13px] text-[#bbcabf] leading-relaxed border-t border-[#2d3449]/60 pt-3">
-                    {faq.a}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              <TiltCard className="ui-card-3d rounded-2xl bg-[#171f33]/70 border border-[#2d3449] p-6 flex flex-col justify-between hover:border-[#4edea3]/50 transition-all duration-200">
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-[#10b981]/10 flex items-center justify-center text-[#4edea3] mb-4">
+                    <span className="material-symbols-outlined text-[26px]">travel_explore</span>
                   </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </section></Reveal>
+                  <h3 className="font-display text-[18px] font-semibold text-[#dae2fd] mb-2">Location & market signals</h3>
+                  <p className="text-[13px] text-[#bbcabf] leading-relaxed mb-6">Collect nearby competitor context and market indicators around your selected area to ground decisions in real place-based evidence.</p>
+                </div>
+                <div className="bg-[#131b2e] p-3 rounded-xl border border-[#2d3449]/60 text-[11px] text-[#bbcabf] space-y-1.5 font-mono">
+                  <div className="flex justify-between"><span>Spatial radius</span><span className="text-[#4edea3] font-bold">10–15 km</span></div>
+                  <div className="flex justify-between"><span>Data source</span><span>OSM / project inputs</span></div>
+                </div>
+              </TiltCard>
 
-        {/* 7. Bottom CTA Banner */}
-        <Reveal delay={450}><section className="max-w-[1440px] mx-auto px-4 lg:px-8 pb-20">
-          <div className="rounded-2xl bg-gradient-to-r from-[#171f33] via-[#131b2e] to-[#171f33] border border-[#3c4a42]/50 p-8 sm:p-12 text-center relative overflow-hidden">
-            <div className="pointer-events-none absolute -top-20 right-10 w-72 h-72 bg-[#4edea3]/10 rounded-full blur-3xl"></div>
-            <h3 className="font-display text-[26px] sm:text-[34px] font-bold text-[#dae2fd] mb-4">
-              Ready to Validate Your E-Commerce Venture?
-            </h3>
-            <p className="text-[15px] text-[#bbcabf] max-w-xl mx-auto mb-8">
-              Sign up to assess a Pakistan-focused business idea, review disclosed estimates, and configure a storefront draft.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link
-                href="/login?mode=signup"
-                className="px-6 py-3.5 rounded-xl bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-semibold text-[14px] shadow-lg shadow-[#10b981]/30 transition-all transform hover:-translate-y-0.5"
-              >
-                Create Free Owner Account
-              </Link>
-              <Link
-                href="/login"
-                className="px-6 py-3.5 rounded-xl bg-[#222a3d] hover:bg-[#31394d] text-[#dae2fd] font-medium text-[14px] border border-[#3c4a42]/60 transition-colors"
-              >
-                Sign In to Existing Account
-              </Link>
+              <TiltCard className="ui-card-3d rounded-2xl bg-[#171f33]/70 border border-[#2d3449] p-6 flex flex-col justify-between hover:border-[#4cd7f6]/50 transition-all duration-200">
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-[#03b5d3]/10 flex items-center justify-center text-[#4cd7f6] mb-4">
+                    <span className="material-symbols-outlined text-[26px]">monitoring</span>
+                  </div>
+                  <h3 className="font-display text-[18px] font-semibold text-[#dae2fd] mb-2">Feasibility & risk analysis</h3>
+                  <p className="text-[13px] text-[#bbcabf] leading-relaxed mb-6">Review a provisional MCDA score, risk level, and the factors behind the result so you can see what supports or weakens the idea.</p>
+                </div>
+                <div className="bg-[#131b2e] p-3 rounded-xl border border-[#2d3449]/60 text-[11px] text-[#bbcabf] space-y-1.5 font-mono">
+                  <div className="flex justify-between"><span>Score range</span><span className="text-[#4cd7f6] font-bold">0.00 – 1.00</span></div>
+                  <div className="flex justify-between"><span>Risk bands</span><span>Low to critical</span></div>
+                </div>
+              </TiltCard>
+
+              <TiltCard className="ui-card-3d rounded-2xl bg-[#171f33]/70 border border-[#2d3449] p-6 flex flex-col justify-between hover:border-[#45dfa4]/50 transition-all duration-200">
+                <div>
+                  <div className="w-12 h-12 rounded-xl bg-[#00b982]/10 flex items-center justify-center text-[#45dfa4] mb-4">
+                    <span className="material-symbols-outlined text-[26px]">storefront</span>
+                  </div>
+                  <h3 className="font-display text-[18px] font-semibold text-[#dae2fd] mb-2">Storefront generator</h3>
+                  <p className="text-[13px] text-[#bbcabf] leading-relaxed mb-6">Configure a branded storefront draft with products, theme choices, and COD-friendly flows that match the business you planned.</p>
+                </div>
+                <div className="bg-[#131b2e] p-3 rounded-xl border border-[#2d3449]/60 text-[11px] text-[#bbcabf] space-y-1.5 font-mono">
+                  <div className="flex justify-between"><span>Commerce model</span><span className="text-[#45dfa4] font-bold">Pakistan COD</span></div>
+                  <div className="flex justify-between"><span>Output</span><span>Configurable store draft</span></div>
+                </div>
+              </TiltCard>
             </div>
-          </div>
-        </section></Reveal>
+          </section>
+        </Reveal>
+        {/* Categories */}
+        <Reveal delay={160}>
+          <section id="categories" className="w-full bg-[#0f1830] border-y border-[#2d3449] py-20">
+            <div className="max-w-[1440px] mx-auto px-4 lg:px-8">
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+                <div>
+                  <span className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">Business categories</span>
+                  <h2 className="font-display text-[30px] sm:text-[38px] font-bold text-[#dae2fd] mt-2 mb-3">Designed for the businesses people actually start.</h2>
+                  <p className="text-[15px] text-[#bbcabf] max-w-2xl">Choose from supported categories and get visuals, workflows, and analysis context that fit your business type.</p>
+                </div>
+                <Link href="/wizard" className="inline-flex items-center gap-2 text-[#4edea3] text-[14px] font-semibold hover:text-[#6ffbbe]">
+                  <span>Start with your category</span>
+                  <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {CATEGORY_PREVIEW.map((cat) => {
+                  const img = CATEGORY_IMAGES[cat.name];
+                  return (
+                    <div key={cat.name} className="group rounded-2xl overflow-hidden border border-[#2d3449] bg-[#171f33] hover:border-[#4edea3]/40 transition-all">
+                      <div className="relative h-36 sm:h-44">
+                        <Image src={img?.src || APP_IMAGES.finance.src} alt={img?.alt || cat.name} fill sizes="(max-width: 768px) 50vw, 25vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0b1326] via-[#0b1326]/20 to-transparent" />
+                        <div className="absolute top-3 left-3 w-9 h-9 rounded-lg bg-[#0b1326]/70 backdrop-blur-sm border border-white/10 flex items-center justify-center text-[#4edea3]">
+                          <span className="material-symbols-outlined text-[20px]">{cat.icon}</span>
+                        </div>
+                      </div>
+                      <div className="p-4">
+                        <h3 className="text-[14px] font-semibold text-[#dae2fd] leading-snug">{cat.name}</h3>
+                        <p className="text-[11px] text-[#bbcabf] mt-1 line-clamp-2">{cat.description}</p>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="text-[12px] text-[#86948a] mt-4">Showing 8 of {PREDEFINED_CATEGORIES.length} supported categories available in the wizard.</p>
+            </div>
+          </section>
+        </Reveal>
+
+        {/* How it works */}
+        <Reveal delay={180}>
+          <section id="how-it-works" className="max-w-[1440px] mx-auto px-4 lg:px-8 py-20">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+              <div className="lg:col-span-5">
+                <span className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">How it works</span>
+                <h2 className="font-display text-[30px] sm:text-[38px] font-bold text-[#dae2fd] mt-2 mb-4">A clear path from idea to launch.</h2>
+                <p className="text-[15px] text-[#bbcabf] leading-relaxed mb-6">The platform guides you through validation, planning, and storefront setup without hiding the assumptions behind the numbers.</p>
+                <div className="space-y-4">
+                  {[
+                    { n: '01', title: 'Describe your business', text: 'Pick a category, location, budget, and operating details in the guided wizard.' },
+                    { n: '02', title: 'Collect market context', text: 'We gather available competitor, rent, and demand signals for your selected area.' },
+                    { n: '03', title: 'Review feasibility & advice', text: 'See a transparent score, risk view, and practical recommendations based on your inputs.' },
+                    { n: '04', title: 'Prepare your store', text: 'Configure a storefront draft with branding, products, and checkout settings.' },
+                  ].map((step) => (
+                    <div key={step.n} className="flex gap-4 p-4 rounded-xl bg-[#171f33]/60 border border-[#2d3449]">
+                      <div className="w-9 h-9 rounded-lg bg-[#10b981]/15 text-[#4edea3] font-display font-bold text-[13px] flex items-center justify-center shrink-0">{step.n}</div>
+                      <div>
+                        <h3 className="text-[15px] font-semibold text-[#dae2fd]">{step.title}</h3>
+                        <p className="text-[12px] text-[#bbcabf] mt-1 leading-relaxed">{step.text}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="lg:col-span-7">
+                <div className="relative rounded-2xl overflow-hidden border border-[#2d3449] shadow-2xl">
+                  <Image src={APP_IMAGES.store.src} alt={APP_IMAGES.store.alt} width={1400} height={900} sizes="(max-width: 1024px) 100vw, 58vw" className="w-full h-[320px] sm:h-[480px] object-cover" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0b1326]/80 via-transparent to-transparent" />
+                  <div className="absolute bottom-5 left-5 right-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-[#0b1326]/80 backdrop-blur-md border border-[#2d3449] p-4">
+                      <div className="flex items-center gap-2 text-[#4edea3] text-[12px] font-semibold"><span className="material-symbols-outlined text-[18px]">shopping_bag</span>Storefront preview</div>
+                      <p className="text-[12px] text-[#bbcabf] mt-1">Product cards, branding, and COD checkout flow.</p>
+                    </div>
+                    <div className="rounded-xl bg-[#0b1326]/80 backdrop-blur-md border border-[#2d3449] p-4">
+                      <div className="flex items-center gap-2 text-[#4cd7f6] text-[12px] font-semibold"><span className="material-symbols-outlined text-[18px]">insights</span>Decision support</div>
+                      <p className="text-[12px] text-[#bbcabf] mt-1">Planning insights tied to your own project data.</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </Reveal>
+
+        {/* FAQs */}
+        <Reveal delay={200}>
+          <section id="faqs" className="max-w-[1000px] mx-auto px-4 lg:px-8 py-20">
+            <div className="text-center mb-12">
+              <span className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">Transparent by design</span>
+              <h2 className="font-display text-[28px] sm:text-[36px] font-bold text-[#dae2fd] mt-2 mb-3">Frequently asked questions</h2>
+              <p className="text-[14px] text-[#bbcabf]">Clear answers about data sources, scoring, and what the platform does.</p>
+            </div>
+
+            <div className="space-y-4">
+              {[
+                { q: 'Where does competitor and market data come from?', a: 'Competitor locations can be queried from OpenStreetMap within the selected radius. Some cost and market inputs are benchmark estimates or configured provider data. The app shows provenance and availability rather than pretending every value is live.' },
+                { q: 'Is the feasibility score a guarantee?', a: 'No. The score is a transparent, weighted indicator based on available inputs like budget fit, demand, saturation, and trend signals. It helps compare risk and readiness, but it is not a prediction or financial guarantee.' },
+                { q: 'Can I use this for different business categories?', a: 'Yes. The wizard supports multiple predefined categories such as grocery, restaurant, pharmacy, clothing, electronics, and more. You can also provide custom business details where needed.' },
+                { q: 'What does the store generator provide?', a: 'It helps you configure a storefront draft with branding, theme choices, product/catalog setup, and COD-oriented checkout flows. Publishing and integrations depend on configured services and project state.' },
+              ].map((faq, idx) => (
+                <div key={idx} className="rounded-xl bg-[#171f33] border border-[#2d3449] overflow-hidden">
+                  <button onClick={() => toggleFaq(idx)} className="w-full text-left px-5 py-4 flex items-center justify-between text-[15px] font-semibold text-[#dae2fd] hover:text-[#4edea3] transition-colors">
+                    <span>{faq.q}</span>
+                    <span className="material-symbols-outlined text-[20px] text-[#bbcabf]">{activeFaq === idx ? 'expand_less' : 'expand_more'}</span>
+                  </button>
+                  {activeFaq === idx && <div className="px-5 pb-4 text-[13px] text-[#bbcabf] leading-relaxed border-t border-[#2d3449]/60 pt-3">{faq.a}</div>}
+                </div>
+              ))}
+            </div>
+          </section>
+        </Reveal>
+
+        {/* Bottom CTA */}
+        <Reveal delay={240}>
+          <section className="max-w-[1440px] mx-auto px-4 lg:px-8 pb-20">
+            <div className="rounded-2xl overflow-hidden border border-[#3c4a42]/50 relative">
+              <div className="absolute inset-0">
+                <Image src={APP_IMAGES.hero.src} alt="Business planning background" fill sizes="100vw" className="object-cover opacity-25" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0b1326] via-[#131b2e]/95 to-[#0b1326]/80" />
+              </div>
+              <div className="relative p-8 sm:p-12 text-center">
+                <h3 className="font-display text-[28px] sm:text-[38px] font-bold text-[#dae2fd] mb-4">Ready to validate your next business move?</h3>
+                <p className="text-[15px] text-[#bbcabf] max-w-xl mx-auto mb-8">Create a project, review the numbers behind it, and move from idea to an actionable store plan.</p>
+                <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+                  <Link href="/login?mode=signup" className="px-6 py-3.5 rounded-xl bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-semibold text-[14px] shadow-lg shadow-[#10b981]/30 transition-all transform hover:-translate-y-0.5">Create Free Account</Link>
+                  <Link href="/wizard" className="px-6 py-3.5 rounded-xl bg-[#222a3d]/90 hover:bg-[#31394d] text-[#dae2fd] font-medium text-[14px] border border-[#3c4a42]/60 transition-colors">Try the Idea Wizard</Link>
+                </div>
+              </div>
+            </div>
+          </section>
+        </Reveal>
       </main>
 
-      {/* 8. Footer */}
       <footer className="w-full bg-[#060e20] border-t border-[#2d3449] py-10 text-[13px] text-[#bbcabf]">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
           <div className="flex flex-col sm:flex-row items-center gap-3">
@@ -569,21 +390,12 @@ export default function LandingPage() {
               <span className="font-display font-bold text-[#dae2fd]">FeasibilityAdvisor</span>
             </div>
             <span className="hidden sm:inline text-[#3c4a42]">&bull;</span>
-            <span>Final Year Project (COMSATS University Islamabad)</span>
-            <span className="hidden sm:inline text-[#3c4a42]">&bull;</span>
-            <span className="text-[12px] text-[#86948a]">&copy; OpenStreetMap contributors</span>
+            <span>Business feasibility &amp; storefront planning platform</span>
           </div>
-
           <div className="flex items-center gap-6">
-            <Link href="/login" className="hover:text-[#dae2fd] transition-colors">
-              Sign In
-            </Link>
-            <Link href="/login?mode=signup" className="hover:text-[#dae2fd] transition-colors">
-              Register
-            </Link>
-            <a href="#how-it-works" className="hover:text-[#dae2fd] transition-colors">
-              Methodology
-            </a>
+            <Link href="/privacy" className="hover:text-[#dae2fd] transition-colors">Privacy</Link>
+            <Link href="/terms" className="hover:text-[#dae2fd] transition-colors">Terms</Link>
+            <a href="#how-it-works" className="hover:text-[#dae2fd] transition-colors">Methodology</a>
           </div>
         </div>
       </footer>

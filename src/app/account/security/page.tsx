@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import PageHero from '@/components/ui/PageHero';
+import { APP_IMAGES } from '@/lib/visual-assets';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Reveal from '@/components/ui/Reveal';
@@ -211,6 +213,9 @@ export default function AccountSecurityPage() {
   return (
     <Reveal>
     <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] flex flex-col font-sans selection:bg-[#10b981]/30 selection:text-[#4edea3]">
+      <div className="max-w-[1200px] mx-auto w-full px-4 md:px-8 pt-8">
+        <PageHero eyebrow="Account" title="Account Security" description="Manage your password, session, and account protection settings." imageSrc={APP_IMAGES.auth.src} imageAlt={APP_IMAGES.auth.alt} />
+      </div>
       {/* Toast Notification */}
       {toastMessage && (
         <div

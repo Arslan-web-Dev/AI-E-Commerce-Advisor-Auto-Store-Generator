@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import { APP_IMAGES } from '@/lib/visual-assets';
 import { createClient } from '@/lib/supabase/client';
 import Reveal from '@/components/ui/Reveal';
 

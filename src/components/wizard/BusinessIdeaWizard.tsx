@@ -16,6 +16,8 @@ import {
   BudgetCurrency,
   BusinessModel,
 } from '@/types/project';
+import Image from 'next/image';
+import { APP_IMAGES, getCategoryImage } from '@/lib/visual-assets';
 import {
   PAKISTAN_REGIONS,
   DEFAULT_REGION_NAME,
@@ -702,6 +704,30 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
           {/* ============================================================== */}
           {/* STEP 1: BUSINESS PROFILE & LOCATION (Task 3 §4)              */}
           {/* ============================================================== */}
+
+          {/* Visual banner */}
+          <div className="relative overflow-hidden rounded-2xl border border-[#2d3449] bg-[#131b2e] min-h-[140px] mb-2">
+            <Image src={APP_IMAGES.wizard.src} alt={APP_IMAGES.wizard.alt} fill sizes="100vw" className="object-cover opacity-25" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0b1326] via-[#0b1326]/85 to-[#0b1326]/35" />
+            <div className="relative p-5 md:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">Guided setup</p>
+                <h1 className="text-[24px] md:text-[30px] font-bold text-[#dae2fd] mt-1">Business Idea &amp; Feasibility Wizard</h1>
+                <p className="text-[13px] text-[#bbcabf] mt-1 max-w-2xl">Define your concept, location, and budget using real project inputs.</p>
+              </div>
+              {formData.category && (
+                <div className="flex items-center gap-3 rounded-xl bg-[#0b1326]/55 backdrop-blur-sm border border-white/10 p-2 pr-4">
+                  <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-[#2d3449] flex-shrink-0">
+                    <Image src={getCategoryImage(formData.category).src} alt={getCategoryImage(formData.category).alt} fill sizes="56px" className="object-cover" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-[#bbcabf] uppercase tracking-wider">Selected category</div>
+                    <div className="text-[13px] font-semibold text-[#dae2fd]">{formData.category}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
           {currentStep === 1 && (
             <div className="flex flex-col gap-6 w-full animate-fadeIn">
               <div className="flex flex-col gap-1">

@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import PageHero from '@/components/ui/PageHero';
+import { APP_IMAGES } from '@/lib/visual-assets';
 import { useParams, useRouter } from 'next/navigation';
 import { Product, Order, OrderStatus, Customer, InventoryLog, StorePaymentSettings, StoreOverviewKPIs } from '@/types/store-management';
 import { getOrderStatusMeta, ALLOWED_STATUS_TRANSITIONS } from '@/lib/store-management/orders';
@@ -470,6 +472,7 @@ export default function StoreManagementPage() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#0b1326] flex items-center justify-center text-[#dae2fd]">
+      <div className="max-w-[1600px] mx-auto px-4 lg:px-8 pt-8 mb-6"><PageHero eyebrow="Store management" title="Store Dashboard" description="Manage products, orders, inventory, and storefront settings for your e-commerce business." imageSrc={APP_IMAGES.store.src} imageAlt={APP_IMAGES.store.alt} /></div>
         <div className="flex flex-col items-center gap-3">
           <div className="w-10 h-10 border-2 border-[#4edea3] border-t-transparent rounded-full animate-spin"></div>
           <span className="text-[13px] font-mono text-[#bbcabf]">Loading Store Control Panel...</span>

@@ -4,6 +4,8 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import PageHero from '@/components/ui/PageHero';
+import { APP_IMAGES } from '@/lib/visual-assets';
 import Reveal from '@/components/ui/Reveal';
 
 interface SyncAuditLog {
@@ -242,6 +244,9 @@ export default function AdminCommandCenterPage() {
   return (
     <Reveal>
     <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] flex flex-col font-sans selection:bg-[#10b981]/30 selection:text-[#4edea3]">
+      <div className="max-w-[1440px] mx-auto w-full px-4 md:px-8 pt-20 mb-2">
+        <PageHero eyebrow="Administration" title="Admin Command Center" description="Monitor platform health, stores, sync status, and AI provider configuration." imageSrc={APP_IMAGES.dashboardWelcome.src} imageAlt="Analytics and operations dashboard" />
+      </div>
       {/* Header */}
       <header className="fixed top-0 left-0 right-0 z-40 bg-[#171f33]/90 backdrop-blur-xl border-b border-[#2d3449]">
         <div className="h-16 max-w-[1440px] mx-auto px-4 lg:px-8 flex items-center justify-between">

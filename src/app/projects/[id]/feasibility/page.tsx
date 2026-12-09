@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import PageHero from '@/components/ui/PageHero';
+import { getCategoryImage, APP_IMAGES } from '@/lib/visual-assets';
 import CompetitorMap from '@/components/feasibility/CompetitorMap';
 import RentBudgetGauge from '@/components/feasibility/RentBudgetGauge';
 import SaturationMeter from '@/components/feasibility/SaturationMeter';
@@ -299,6 +301,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
   return (
     <div style={{ minHeight: '100vh', backgroundColor: '#0b1326', color: '#dae2fd', padding: '2rem 1.5rem' }}>
       <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+        <PageHero eyebrow="Feasibility analysis" title="Feasibility Report" description="Review market evidence, cost pressure, and risk indicators based on your saved project inputs." imageSrc={project ? getCategoryImage(project.category).src : APP_IMAGES.finance.src} imageAlt={project ? getCategoryImage(project.category).alt : APP_IMAGES.finance.alt} />
         {/* Navigation Breadcrumb */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem' }}>

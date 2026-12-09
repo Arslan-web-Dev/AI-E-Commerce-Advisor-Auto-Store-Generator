@@ -3,8 +3,10 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import Image from 'next/image';
 import { Project, PREDEFINED_CATEGORIES } from '@/types/project';
 import Reveal from '@/components/ui/Reveal';
+import { APP_IMAGES, getCategoryImage } from '@/lib/visual-assets';
 
 export default function ProjectsListPage() {
   const router = useRouter();
@@ -143,15 +145,29 @@ export default function ProjectsListPage() {
       {/* Main Content Area */}
       <main className="w-full pt-24 pb-20 flex-1 flex flex-col">
         <div className="w-full max-w-[1440px] mx-auto px-4 md:px-8 flex flex-col gap-6">
-          {/* Top Title & Filters Bar */}
+                    {/* Welcome banner */}
+          <div className="relative overflow-hidden rounded-2xl border border-[#2d3449] bg-[#131b2e] min-h-[170px]">
+            <Image src={APP_IMAGES.dashboardWelcome.src} alt={APP_IMAGES.dashboardWelcome.alt} fill sizes="100vw" className="object-cover opacity-35" />
+            <div className="absolute inset-0 bg-gradient-to-r from-[#0b1326] via-[#0b1326]/85 to-[#0b1326]/30" />
+            <div className="relative p-6 md:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
+              <div>
+                <p className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">Your workspace</p>
+                <h1 className="text-[28px] md:text-[36px] font-bold text-[#dae2fd] tracking-tight mt-2">My Business Projects</h1>
+                <p className="text-[14px] text-[#bbcabf] mt-2 max-w-2xl">Track feasibility progress, refine your plans, and move each idea toward a confident launch.</p>
+              </div>
+              <div className="grid grid-cols-3 gap-3 text-center">
+                <div className="rounded-xl bg-[#0b1326]/55 backdrop-blur-sm border border-white/10 px-4 py-3"><div className="text-[20px] font-bold text-[#4edea3]">{projects.length}</div><div className="text-[10px] text-[#bbcabf] uppercase tracking-wider">Total</div></div>
+                <div className="rounded-xl bg-[#0b1326]/55 backdrop-blur-sm border border-white/10 px-4 py-3"><div className="text-[20px] font-bold text-[#dae2fd]">{projects.filter(p=>p.status==='draft').length}</div><div className="text-[10px] text-[#bbcabf] uppercase tracking-wider">Drafts</div></div>
+                <div className="rounded-xl bg-[#0b1326]/55 backdrop-blur-sm border border-white/10 px-4 py-3"><div className="text-[20px] font-bold text-[#4cd7f6]">{projects.filter(p=>p.status!=='draft').length}</div><div className="text-[10px] text-[#bbcabf] uppercase tracking-wider">Submitted</div></div>
+              </div>
+            </div>
+          </div>
+
+          {/* Filters Bar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-[#2d3449]/60">
             <div>
-              <h1 className="text-[28px] md:text-[32px] font-bold text-[#dae2fd] tracking-tight">
-                My Business Ventures &amp; Projects
-              </h1>
-              <p className="text-[14px] text-[#bbcabf]">
-                Manage your submitted feasibility analysis projects and in-progress drafts.
-              </p>
+              <h2 className="text-[18px] font-semibold text-[#dae2fd]">All ventures</h2>
+              <p className="text-[13px] text-[#bbcabf]">Manage submitted analyses and in-progress drafts.</p>
             </div>
 
             {/* Filter Tabs */}
@@ -237,45 +253,35 @@ export default function ProjectsListPage() {
           {/* Projects Grid */}
           {!loading && filteredProjects.length > 0 && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {filteredProjects.map((project) => {
+                            {filteredProjects.map((project) => {
                 const isDraft = project.status === 'draft';
                 const currencyPrefix = project.budget_currency === 'PKR' ? 'Rs. ' : '$ ';
+                const catImage = getCategoryImage(project.category);
 
                 return (
                   <div
                     key={project.id}
-                    className="bg-[#131b2e] border border-[#2d3449]/70 hover:border-[#4edea3]/50 rounded-xl p-5 shadow-sm hover:shadow-xl transition-all flex flex-col justify-between gap-4 group"
+                    className="bg-[#131b2e] border border-[#2d3449]/70 hover:border-[#4edea3]/50 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group"
                   >
-                    {/* Header: Icon, Category & Status */}
-                    <div className="flex flex-col gap-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-xl bg-[#222a3d] text-[#4edea3] flex items-center justify-center border border-[#2d3449]">
-                            <span className="material-symbols-outlined text-[24px]">
-                              {getCategoryIcon(project.category)}
-                            </span>
-                          </div>
-                          <div>
-                            <span className="text-[11px] font-semibold text-[#bbcabf] uppercase tracking-wider block">
-                              {project.category}
-                            </span>
-                            <h2 className="text-[16px] font-bold text-[#dae2fd] group-hover:text-[#4edea3] transition-colors leading-tight">
-                              {project.title || `${project.category} Project`}
-                            </h2>
-                          </div>
-                        </div>
-
-                        {/* Status Badge */}
+                    <div className="relative h-32 w-full overflow-hidden border-b border-[#2d3449]">
+                      <Image src={catImage.src} alt={catImage.alt} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#131b2e] via-[#131b2e]/20 to-transparent" />
+                      <div className="absolute top-3 left-3 w-9 h-9 rounded-lg bg-[#0b1326]/70 backdrop-blur-sm border border-white/10 flex items-center justify-center text-[#4edea3]">
+                        <span className="material-symbols-outlined text-[20px]">{getCategoryIcon(project.category)}</span>
+                      </div>
+                      <div className="absolute top-3 right-3">
                         {isDraft ? (
-                          <span className="bg-[#d97706]/15 border border-[#d97706]/30 text-[#d97706] text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap">
-                            Draft (Step {project.current_step}/5)
-                          </span>
+                          <span className="bg-[#0b1326]/75 backdrop-blur-sm border border-[#d97706]/30 text-[#f59e0b] text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap">Draft (Step {project.current_step}/3)</span>
                         ) : (
-                          <span className="bg-[#4edea3]/15 border border-[#4edea3]/30 text-[#4edea3] text-[10px] font-bold px-2.5 py-0.5 rounded-full whitespace-nowrap flex items-center gap-1">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#4edea3] animate-pulse"></span>
-                            Submitted • Pending Analysis
-                          </span>
+                          <span className="bg-[#0b1326]/75 backdrop-blur-sm border border-[#4edea3]/30 text-[#4edea3] text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#4edea3] animate-pulse"></span>Submitted</span>
                         )}
+                      </div>
+                    </div>
+                    {/* Body */}
+                    <div className="flex flex-col gap-3 p-5">
+                      <div>
+                        <span className="text-[11px] font-semibold text-[#bbcabf] uppercase tracking-wider block">{project.category}</span>
+                        <h2 className="text-[16px] font-bold text-[#dae2fd] group-hover:text-[#4edea3] transition-colors leading-tight">{project.title || `${project.category} Project`}</h2>
                       </div>
 
                       {/* Location & Radius */}
@@ -305,7 +311,7 @@ export default function ProjectsListPage() {
                     </div>
 
                     {/* Footer: Date & Actions */}
-                    <div className="pt-3 border-t border-[#2d3449]/60 flex items-center justify-between gap-2">
+                    <div className="px-5 pb-5 pt-3 border-t border-[#2d3449]/60 flex items-center justify-between gap-2">
                       <span className="text-[11px] text-[#86948a] font-mono">
                         {new Date(project.updated_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
                       </span>

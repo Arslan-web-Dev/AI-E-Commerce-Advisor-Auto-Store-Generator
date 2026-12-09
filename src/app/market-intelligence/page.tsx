@@ -3,6 +3,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import Link from 'next/link';
 import { PAKISTAN_REGIONS } from '@/lib/geo/pakistan-geography';
+import PageHero from '@/components/ui/PageHero';
+import { APP_IMAGES } from '@/lib/visual-assets';
 
 interface DistrictBenchmark {
   district: string;
@@ -170,6 +172,10 @@ export default function MarketIntelligencePage() {
 
   return (
     <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans pb-16">
+
+      <div className="max-w-[1440px] mx-auto px-4 lg:px-8 pt-8 mb-6">
+        <PageHero eyebrow="Market intelligence" title="Market Intelligence" description="Explore location-based market signals, trends, and demand context to support smarter business decisions." imageSrc={APP_IMAGES.finance.src} imageAlt={APP_IMAGES.finance.alt} />
+      </div>
       {/* Top Header */}
       <header className="border-b border-[#2d3449] bg-[#0b1326]/80 backdrop-blur sticky top-0 z-30">
         <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-16 flex items-center justify-between">

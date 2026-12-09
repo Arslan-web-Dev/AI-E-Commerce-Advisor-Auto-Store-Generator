@@ -1,3 +1,4 @@
+import Image from 'next/image';
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -67,6 +68,15 @@ export default function CartPage() {
 
   return (
     <div>
+      <div className="relative overflow-hidden rounded-2xl border mb-8 min-h-[120px]" style={{ borderColor: 'var(--border, #2d3449)', background: 'var(--surface, #131b2e)' }}>
+        <img src="/images/store-ecommerce.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-15" />
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(11,19,38,0.92) 20%, rgba(11,19,38,0.55) 100%)' }} />
+        <div className="relative p-6 md:p-8">
+          <p className="text-[11px] uppercase tracking-widest font-semibold" style={{ color: 'var(--primary, #4edea3)' }}>Storefront</p>
+          <h1 className="text-2xl md:text-3xl font-bold mt-1" style={{ color: 'var(--text, #dae2fd)' }}>Your Cart</h1>
+          <p className="text-sm mt-2" style={{ color: 'var(--muted, #bbcabf)' }}>Review your selected items before checkout.</p>
+        </div>
+      </div>
       <h1 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '1.5rem' }}>Shopping Cart</h1>
 
       {cart.length === 0 ? (
