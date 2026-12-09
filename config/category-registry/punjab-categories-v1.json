@@ -1,0 +1,4095 @@
+{
+  "registry_version": "punjab-categories-v1",
+  "schema_version": "punjab-scenario-v1",
+  "currency": "PKR",
+  "category_count": 35,
+  "source": {
+    "dataset_name": "Punjab Business Feasibility Urban Locality Scenario Dataset",
+    "dataset_schema": "punjab-scenario-v1",
+    "category_source": "ml-service/datasets/contract.py::PUNJAB_35_CATEGORIES",
+    "evidence_class": "synthetic",
+    "verification_status": "synthetic_not_verified",
+    "reference_values_embedded": false,
+    "note": "The source dataset is synthetic planning data. The registry embeds no synthetic medians and treats no value as observed market evidence or a silent financial default."
+  },
+  "registry_rules": {
+    "category_id_pattern": "^BIZ-\\d{3}$",
+    "category_count": 35,
+    "display_name_source": "punjab-scenario-v1",
+    "parent_category_required": true,
+    "legacy_alias_targets_must_exist": true,
+    "active_categories_must_have_unique_ids_and_names": true,
+    "legacy_alias_must_not_shadow_canonical_name": true,
+    "financial_reference_values_are_not_defaults": true
+  },
+  "financial_configuration": {
+    "methodology_version": "financial-feasibility-v1",
+    "currency": "PKR",
+    "assumption_policy": "no_market_assumptions_use_user_inputs_or_report_missing",
+    "embedded_market_assumptions": false,
+    "provided_inputs_are_user_supplied": true,
+    "derived_outputs": [
+      "initial_investment",
+      "total_monthly_operating_cost",
+      "gross_profit",
+      "net_operating_profit",
+      "break_even_point",
+      "roi",
+      "cash_runway"
+    ],
+    "validation": {
+      "currency": "PKR",
+      "missing_input_policy": "report_missing_never_impute_or_invent",
+      "non_negative_fields": [
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "positive_fields": [
+        "business_area_sqft"
+      ],
+      "integer_fields": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "percentage_fields": {
+        "gross_margin_pct": [
+          0.0,
+          100.0
+        ]
+      },
+      "derived_fields_are_not_inputs": [
+        "gross_margin_pct",
+        "net_operating_profit_pkr",
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ]
+    },
+    "note": "Category finance is calculated only from explicit user inputs. When an input is missing the financial engine reports it as missing; it never substitutes a synthetic median or an invented market assumption."
+  },
+  "input_profiles": {
+    "physical_retail": {
+      "description": "A physical retail outlet with premises, fit-out, inventory and operating staff.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "food_service": {
+      "description": "A food service or hospitality operation with premises, equipment, inventory and staff.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "agriculture_production": {
+      "description": "An agriculture or livestock operation with land/premises, equipment and working capital.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "food_processing": {
+      "description": "A food processing operation with premises, processing equipment, inventory and staff.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "health_service": {
+      "description": "A health, beauty or wellness service with premises, equipment and staff; resale inventory may be absent.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [
+        "opening_inventory_pkr"
+      ],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "education_service": {
+      "description": "An education service with premises, fit-out, equipment and staff; resale inventory may be absent.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [
+        "opening_inventory_pkr"
+      ],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "office_service": {
+      "description": "A professional office with premises, equipment and staff; fit-out and resale inventory may be limited.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "equipment_setup_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [
+        "fitout_setup_pkr",
+        "opening_inventory_pkr"
+      ],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "automotive_service": {
+      "description": "An automotive workshop or logistics operation with premises, equipment, spare inventory and staff.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "construction_service": {
+      "description": "A construction or real estate service with premises, equipment and staff; resale inventory may be absent.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [
+        "opening_inventory_pkr"
+      ],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "energy_installation": {
+      "description": "A solar installation business with premises, equipment, stock and installation staff.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "textile_production": {
+      "description": "A textile or printing production business with premises, equipment, inventory and staff.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "online_retail": {
+      "description": "An online store where physical premises may be limited but inventory and working capital are required.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [
+        "business_area_sqft",
+        "fitout_setup_pkr",
+        "monthly_rent_pkr",
+        "security_advance_pkr"
+      ],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "tourism_service": {
+      "description": "A tourism or travel service with premises, fit-out, equipment and staff; resale inventory may be absent.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [
+        "opening_inventory_pkr"
+      ],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "waste_management": {
+      "description": "A recycling or waste management operation with premises, equipment, working capital and staff.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    },
+    "repair_service": {
+      "description": "A repair service with premises, tools/equipment, spare parts and staff.",
+      "required_context_inputs": [
+        "category_id",
+        "business_category",
+        "business_subtype",
+        "locality_id",
+        "locality_name",
+        "district",
+        "division",
+        "locality_size_class"
+      ],
+      "required_financial_inputs": [
+        "business_area_sqft",
+        "monthly_rent_pkr",
+        "security_advance_pkr",
+        "fitout_setup_pkr",
+        "equipment_setup_pkr",
+        "opening_inventory_pkr",
+        "licensing_registration_pkr",
+        "working_capital_pkr",
+        "staff_count",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr"
+      ],
+      "optional_financial_inputs": [],
+      "derived_outputs": [
+        "initial_investment",
+        "total_monthly_operating_cost",
+        "gross_profit",
+        "net_operating_profit",
+        "break_even_point",
+        "roi",
+        "cash_runway"
+      ],
+      "financial_validation": {
+        "currency": "PKR",
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "non_negative_fields": [
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "positive_fields": [
+          "business_area_sqft"
+        ],
+        "integer_fields": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "percentage_fields": {
+          "gross_margin_pct": [
+            0.0,
+            100.0
+          ]
+        },
+        "derived_fields_are_not_inputs": [
+          "gross_margin_pct",
+          "net_operating_profit_pkr",
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "missing_input_policy": "report_missing_never_impute_or_invent"
+    }
+  },
+  "parent_categories": {
+    "retail-fmcg": {
+      "display_name": "Retail, FMCG & Consumer Goods",
+      "description": "Physical and consumer-facing retail formats.",
+      "category_ids": [
+        "BIZ-001",
+        "BIZ-002",
+        "BIZ-003",
+        "BIZ-004",
+        "BIZ-005",
+        "BIZ-006",
+        "BIZ-007"
+      ]
+    },
+    "food-hospitality": {
+      "display_name": "Food & Hospitality",
+      "description": "Restaurants, bakeries, catering, hotels and guest houses.",
+      "category_ids": [
+        "BIZ-008",
+        "BIZ-009",
+        "BIZ-010",
+        "BIZ-011",
+        "BIZ-012"
+      ]
+    },
+    "agriculture-livestock": {
+      "display_name": "Agriculture & Livestock",
+      "description": "Agricultural inputs, machinery, dairy, poultry and livestock.",
+      "category_ids": [
+        "BIZ-013",
+        "BIZ-014",
+        "BIZ-015",
+        "BIZ-016",
+        "BIZ-017"
+      ]
+    },
+    "food-processing": {
+      "display_name": "Food Processing & Packaging",
+      "description": "Processing, preservation and packaging of food products.",
+      "category_ids": [
+        "BIZ-018"
+      ]
+    },
+    "health-wellness": {
+      "display_name": "Health, Beauty & Wellness",
+      "description": "Pharmacies, clinics, salons, barbershops and fitness centers.",
+      "category_ids": [
+        "BIZ-019",
+        "BIZ-020",
+        "BIZ-021",
+        "BIZ-022"
+      ]
+    },
+    "education-training": {
+      "display_name": "Education & Training",
+      "description": "Private schools, academies and tuition centers.",
+      "category_ids": [
+        "BIZ-023"
+      ]
+    },
+    "professional-digital": {
+      "display_name": "Professional & Digital Services",
+      "description": "IT services, software houses and digital agencies.",
+      "category_ids": [
+        "BIZ-024"
+      ]
+    },
+    "automotive-logistics": {
+      "display_name": "Automotive & Logistics",
+      "description": "Auto repair, spare parts, workshops, transport and logistics.",
+      "category_ids": [
+        "BIZ-025",
+        "BIZ-026"
+      ]
+    },
+    "construction-real-estate": {
+      "display_name": "Construction & Real Estate",
+      "description": "Construction contracting and real estate services.",
+      "category_ids": [
+        "BIZ-027",
+        "BIZ-028"
+      ]
+    },
+    "energy-environment": {
+      "display_name": "Energy & Environment",
+      "description": "Solar energy installation and recycling/waste management.",
+      "category_ids": [
+        "BIZ-029",
+        "BIZ-034"
+      ]
+    },
+    "textile-manufacturing": {
+      "display_name": "Textile & Manufacturing",
+      "description": "Tailoring, textile production, printing and packaging.",
+      "category_ids": [
+        "BIZ-030",
+        "BIZ-031"
+      ]
+    },
+    "ecommerce": {
+      "display_name": "E-Commerce",
+      "description": "Online stores and digitally delivered retail.",
+      "category_ids": [
+        "BIZ-032"
+      ]
+    },
+    "tourism-travel": {
+      "display_name": "Tourism & Travel",
+      "description": "Tourism and travel services.",
+      "category_ids": [
+        "BIZ-033"
+      ]
+    },
+    "repair-services": {
+      "display_name": "Repair Services",
+      "description": "Repair of household appliances and related services.",
+      "category_ids": [
+        "BIZ-035"
+      ]
+    }
+  },
+  "legacy_category_aliases": {
+    "Grocery / General Stores": "BIZ-001",
+    "Clothing / Footwear": "BIZ-002",
+    "Mobile Phones / Accessories": "BIZ-003",
+    "Restaurants / Cafes": "BIZ-008",
+    "Pharmacies / Medical Stores": "BIZ-019"
+  },
+  "categories": [
+    {
+      "category_id": "BIZ-001",
+      "slug": "grocery-general-stores",
+      "display_name": "Grocery and general stores",
+      "legacy_names": [
+        "Grocery / General Stores"
+      ],
+      "parent_category_id": "retail-fmcg",
+      "subcategory_ids": [
+        "biz-001-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-001-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "physical_retail",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "physical_retail",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-002",
+      "slug": "clothing-footwear",
+      "display_name": "Clothing and footwear",
+      "legacy_names": [
+        "Clothing / Footwear"
+      ],
+      "parent_category_id": "retail-fmcg",
+      "subcategory_ids": [
+        "biz-002-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-002-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "physical_retail",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "physical_retail",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-003",
+      "slug": "mobile-phones-accessories",
+      "display_name": "Mobile phones and accessories",
+      "legacy_names": [
+        "Mobile Phones / Accessories"
+      ],
+      "parent_category_id": "retail-fmcg",
+      "subcategory_ids": [
+        "biz-003-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-003-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "physical_retail",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "physical_retail",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-004",
+      "slug": "electronics-home-appliances",
+      "display_name": "Electronics and home appliances",
+      "legacy_names": [],
+      "parent_category_id": "retail-fmcg",
+      "subcategory_ids": [
+        "biz-004-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-004-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "physical_retail",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "physical_retail",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-005",
+      "slug": "hardware-paint-building-materials",
+      "display_name": "Hardware, paint and building materials",
+      "legacy_names": [],
+      "parent_category_id": "retail-fmcg",
+      "subcategory_ids": [
+        "biz-005-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-005-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "physical_retail",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "physical_retail",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-006",
+      "slug": "furniture-home-furnishings",
+      "display_name": "Furniture and home furnishings",
+      "legacy_names": [],
+      "parent_category_id": "retail-fmcg",
+      "subcategory_ids": [
+        "biz-006-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-006-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "physical_retail",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "physical_retail",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-007",
+      "slug": "cosmetics-personal-care",
+      "display_name": "Cosmetics and personal care products",
+      "legacy_names": [],
+      "parent_category_id": "retail-fmcg",
+      "subcategory_ids": [
+        "biz-007-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-007-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "physical_retail",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "physical_retail",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-008",
+      "slug": "restaurants-cafes",
+      "display_name": "Restaurants and cafes",
+      "legacy_names": [
+        "Restaurants / Cafes"
+      ],
+      "parent_category_id": "food-hospitality",
+      "subcategory_ids": [
+        "biz-008-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-008-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "food_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "food_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-009",
+      "slug": "bakeries-confectionery",
+      "display_name": "Bakeries and confectionery",
+      "legacy_names": [],
+      "parent_category_id": "food-hospitality",
+      "subcategory_ids": [
+        "biz-009-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-009-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "food_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "food_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-010",
+      "slug": "fast-food-takeaway",
+      "display_name": "Fast food and takeaway",
+      "legacy_names": [],
+      "parent_category_id": "food-hospitality",
+      "subcategory_ids": [
+        "biz-010-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-010-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "food_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "food_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-011",
+      "slug": "catering-services",
+      "display_name": "Catering services",
+      "legacy_names": [],
+      "parent_category_id": "food-hospitality",
+      "subcategory_ids": [
+        "biz-011-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-011-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "food_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "food_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-012",
+      "slug": "hotels-guest-houses",
+      "display_name": "Hotels and guest houses",
+      "legacy_names": [],
+      "parent_category_id": "food-hospitality",
+      "subcategory_ids": [
+        "biz-012-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-012-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "food_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "food_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-013",
+      "slug": "agricultural-inputs",
+      "display_name": "Agricultural inputs (seeds, fertilizers and pesticides)",
+      "legacy_names": [],
+      "parent_category_id": "agriculture-livestock",
+      "subcategory_ids": [
+        "biz-013-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-013-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "agriculture_production",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "agriculture_production",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-014",
+      "slug": "agricultural-machinery-equipment",
+      "display_name": "Agricultural machinery and equipment",
+      "legacy_names": [],
+      "parent_category_id": "agriculture-livestock",
+      "subcategory_ids": [
+        "biz-014-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-014-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "agriculture_production",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "agriculture_production",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-015",
+      "slug": "dairy-farming-milk-collection",
+      "display_name": "Dairy farming and milk collection",
+      "legacy_names": [],
+      "parent_category_id": "agriculture-livestock",
+      "subcategory_ids": [
+        "biz-015-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-015-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "agriculture_production",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "agriculture_production",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-016",
+      "slug": "poultry-farming",
+      "display_name": "Poultry farming",
+      "legacy_names": [],
+      "parent_category_id": "agriculture-livestock",
+      "subcategory_ids": [
+        "biz-016-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-016-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "agriculture_production",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "agriculture_production",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-017",
+      "slug": "livestock-farming-animal-feed",
+      "display_name": "Livestock farming and animal feed",
+      "legacy_names": [],
+      "parent_category_id": "agriculture-livestock",
+      "subcategory_ids": [
+        "biz-017-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-017-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "agriculture_production",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "agriculture_production",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-018",
+      "slug": "food-processing-packaging",
+      "display_name": "Food processing and packaging",
+      "legacy_names": [],
+      "parent_category_id": "food-processing",
+      "subcategory_ids": [
+        "biz-018-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-018-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "food_processing",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "food_processing",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-019",
+      "slug": "pharmacies-medical-stores",
+      "display_name": "Pharmacies and medical stores",
+      "legacy_names": [
+        "Pharmacies / Medical Stores"
+      ],
+      "parent_category_id": "health-wellness",
+      "subcategory_ids": [
+        "biz-019-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-019-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "health_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "health_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-020",
+      "slug": "clinics-diagnostic-laboratories",
+      "display_name": "Clinics and diagnostic laboratories",
+      "legacy_names": [],
+      "parent_category_id": "health-wellness",
+      "subcategory_ids": [
+        "biz-020-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-020-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "health_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "health_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-021",
+      "slug": "beauty-salons-barbershops",
+      "display_name": "Beauty salons and barbershops",
+      "legacy_names": [],
+      "parent_category_id": "health-wellness",
+      "subcategory_ids": [
+        "biz-021-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-021-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "health_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "health_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-022",
+      "slug": "fitness-centers-gyms",
+      "display_name": "Fitness centers and gyms",
+      "legacy_names": [],
+      "parent_category_id": "health-wellness",
+      "subcategory_ids": [
+        "biz-022-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-022-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "health_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "health_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-023",
+      "slug": "private-schools-academies-tuition-centers",
+      "display_name": "Private schools, academies and tuition centers",
+      "legacy_names": [],
+      "parent_category_id": "education-training",
+      "subcategory_ids": [
+        "biz-023-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-023-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "education_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "education_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-024",
+      "slug": "it-services-software-digital-agencies",
+      "display_name": "IT services, software houses and digital agencies",
+      "legacy_names": [],
+      "parent_category_id": "professional-digital",
+      "subcategory_ids": [
+        "biz-024-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-024-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "office_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "fitout_setup_pkr",
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "office_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-025",
+      "slug": "auto-repair-spare-parts-workshops",
+      "display_name": "Auto repair, spare parts and workshops",
+      "legacy_names": [],
+      "parent_category_id": "automotive-logistics",
+      "subcategory_ids": [
+        "biz-025-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-025-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "automotive_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "automotive_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-026",
+      "slug": "transport-logistics",
+      "display_name": "Transport and logistics",
+      "legacy_names": [],
+      "parent_category_id": "automotive-logistics",
+      "subcategory_ids": [
+        "biz-026-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-026-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "automotive_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "automotive_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-027",
+      "slug": "construction-contracting",
+      "display_name": "Construction and contracting",
+      "legacy_names": [],
+      "parent_category_id": "construction-real-estate",
+      "subcategory_ids": [
+        "biz-027-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-027-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "construction_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "construction_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-028",
+      "slug": "real-estate-services",
+      "display_name": "Real estate services",
+      "legacy_names": [],
+      "parent_category_id": "construction-real-estate",
+      "subcategory_ids": [
+        "biz-028-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-028-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "construction_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "construction_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-029",
+      "slug": "solar-energy-installation-sales",
+      "display_name": "Solar energy installation and sales",
+      "legacy_names": [],
+      "parent_category_id": "energy-environment",
+      "subcategory_ids": [
+        "biz-029-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-029-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "energy_installation",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "energy_installation",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-030",
+      "slug": "tailoring-textile-production",
+      "display_name": "Tailoring and textile production",
+      "legacy_names": [],
+      "parent_category_id": "textile-manufacturing",
+      "subcategory_ids": [
+        "biz-030-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-030-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "textile_production",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "textile_production",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-031",
+      "slug": "printing-packaging",
+      "display_name": "Printing and packaging",
+      "legacy_names": [],
+      "parent_category_id": "textile-manufacturing",
+      "subcategory_ids": [
+        "biz-031-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-031-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "textile_production",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "textile_production",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-032",
+      "slug": "ecommerce-online-stores",
+      "display_name": "E-commerce and online stores",
+      "legacy_names": [],
+      "parent_category_id": "ecommerce",
+      "subcategory_ids": [
+        "biz-032-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-032-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "online_retail",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "business_area_sqft",
+          "fitout_setup_pkr",
+          "monthly_rent_pkr",
+          "security_advance_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "online_retail",
+        "premises_requirement": "optional",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-033",
+      "slug": "tourism-travel-services",
+      "display_name": "Tourism and travel services",
+      "legacy_names": [],
+      "parent_category_id": "tourism-travel",
+      "subcategory_ids": [
+        "biz-033-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-033-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "tourism_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [
+          "opening_inventory_pkr"
+        ],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "tourism_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "optional",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-034",
+      "slug": "recycling-waste-management",
+      "display_name": "Recycling and waste management",
+      "legacy_names": [],
+      "parent_category_id": "energy-environment",
+      "subcategory_ids": [
+        "biz-034-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-034-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "waste_management",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "waste_management",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    },
+    {
+      "category_id": "BIZ-035",
+      "slug": "repair-household-appliances",
+      "display_name": "Repair of household appliances",
+      "legacy_names": [],
+      "parent_category_id": "repair-services",
+      "subcategory_ids": [
+        "biz-035-standard"
+      ],
+      "subcategories": [
+        {
+          "subcategory_id": "biz-035-standard",
+          "display_name": "Standard small-format business scenario",
+          "dataset_value": "standard small-format business scenario",
+          "source": "punjab-scenario-v1.business_subtype",
+          "active": true
+        }
+      ],
+      "active": true,
+      "input_profile_id": "repair_service",
+      "input_requirements": {
+        "required_context_inputs": [
+          "category_id",
+          "business_category",
+          "business_subtype",
+          "locality_id",
+          "locality_name",
+          "district",
+          "division",
+          "locality_size_class"
+        ],
+        "required_financial_inputs": [
+          "business_area_sqft",
+          "monthly_rent_pkr",
+          "security_advance_pkr",
+          "fitout_setup_pkr",
+          "equipment_setup_pkr",
+          "opening_inventory_pkr",
+          "licensing_registration_pkr",
+          "working_capital_pkr",
+          "staff_count",
+          "monthly_payroll_pkr",
+          "monthly_utilities_pkr",
+          "monthly_other_opex_pkr",
+          "monthly_sales_pkr",
+          "monthly_cogs_pkr"
+        ],
+        "optional_financial_inputs": [],
+        "derived_outputs": [
+          "initial_investment",
+          "total_monthly_operating_cost",
+          "gross_profit",
+          "net_operating_profit",
+          "break_even_point",
+          "roi",
+          "cash_runway"
+        ]
+      },
+      "financial_configuration": {
+        "financial_profile_id": "repair_service",
+        "premises_requirement": "required",
+        "inventory_requirement": "required",
+        "equipment_requirement": "required",
+        "staff_requirement": "required",
+        "reference_values_embedded": false,
+        "missing_input_policy": "report_missing_never_impute_or_invent",
+        "methodology_version": "financial-feasibility-v1"
+      }
+    }
+  ]
+}
