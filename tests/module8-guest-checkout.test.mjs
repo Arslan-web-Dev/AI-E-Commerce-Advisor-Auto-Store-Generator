@@ -16,11 +16,11 @@ const {
   createIdempotencyKey,
   placeGuestOrder,
   symbolicRpcCode,
-} = await import('../src/lib/store-management/guest-checkout.ts');
-const { validateProductImages } = await import('../src/lib/store-management/product-images.ts');
+} = await import('../apps/backend/src/lib/store-management/guest-checkout.ts');
+const { validateProductImages } = await import('../apps/backend/src/lib/store-management/product-images.ts');
 
 const root = process.cwd();
-const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8').replace(/\r\n/g, '\n');
 
 const VALID_ITEMS = [{ product_id: '123e4567-e89b-42d3-a456-426614174000', quantity: 2 }];
 const VALID_BODY = {
@@ -124,12 +124,12 @@ test('FR-8.8 product images are stored in an owner-controlled Supabase bucket', 
   assert.ok(migration.includes('public.can_manage_store'));
   assert.ok(migration.includes('storage.foldername(name)'));
   assert.ok(migration.includes('5242880'));
-  const route = read('src/app/api/stores/[id]/products/images/route.ts');
+  const route = read('apps/backend/src/app/api/stores/[id]/products/images/route.ts');
   assert.ok(route.includes("supabase.storage\n    .from(BUCKET)\n    .upload"));
   assert.ok(route.includes('MIME_EXTENSION[file.type]'));
   assert.ok(route.includes('file.size > MAX_BYTES'));
   assert.ok(route.includes('getPublicUrl(path)'));
-  assert.ok(read('src/app/projects/[id]/store/page.tsx').includes('handleUploadProductImage'));
+  assert.ok(read('apps/frontend/src/app/projects/[id]/store/page.tsx').includes('handleUploadProductImage'));
 });
 
 test('FR-8.8 product images are bounded and cannot inject script sources', () => {

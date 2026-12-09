@@ -18,9 +18,9 @@ const {
   clearCheckoutCart,
   getCheckoutAttemptKey,
   getCheckoutStorage,
-} = await import('../src/lib/store-management/checkout-attempt.ts');
+} = await import('../apps/backend/src/lib/store-management/checkout-attempt.ts');
 const { handleGuestOrderPost } =
-  await import('../src/lib/store-management/guest-order-route.ts');
+  await import('../apps/backend/src/lib/store-management/guest-order-route.ts');
 
 const PRODUCT_ID = '123e4567-e89b-42d3-a456-426614174000';
 const KEY_PATTERN = /^[A-Za-z0-9._-]{8,128}$/;

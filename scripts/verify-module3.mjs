@@ -30,20 +30,20 @@ const requiredFiles = [
   'supabase/migrations/20261006010000_module3_data_collection_schema.sql',
   'supabase/migrations/20261125010000_module3_smart_aggregation.sql',
   'supabase/migrations/20261125120000_module3_persistence_hardening.sql',
-  'src/types/data-collection.ts',
-  'src/lib/providers/competitors/overpass.ts',
-  'src/lib/providers/competitors/demo.ts',
-  'src/lib/providers/regional/pbs.ts',
-  'src/lib/providers/trends/google-trends.ts',
-  'src/lib/providers/costs/benchmark.ts',
-  'src/lib/data-collection/orchestrator.ts',
-  'src/lib/data-collection/competitor-cache.ts',
-  'src/lib/data-collection/rent-lookup.ts',
-  'src/lib/data-collection/rent-estimates.ts',
-  'src/lib/security/cron-auth.ts',
-  'src/components/data-collection/MarketDataPanel.tsx',
-  'src/app/api/projects/[id]/collect/route.ts',
-  'src/app/api/cron/rent-cache/route.ts',
+  'apps/backend/src/types/data-collection.ts',
+  'apps/backend/src/lib/providers/competitors/overpass.ts',
+  'apps/backend/src/lib/providers/competitors/demo.ts',
+  'apps/backend/src/lib/providers/regional/pbs.ts',
+  'apps/backend/src/lib/providers/trends/google-trends.ts',
+  'apps/backend/src/lib/providers/costs/benchmark.ts',
+  'apps/backend/src/lib/data-collection/orchestrator.ts',
+  'apps/backend/src/lib/data-collection/competitor-cache.ts',
+  'apps/backend/src/lib/data-collection/rent-lookup.ts',
+  'apps/backend/src/lib/data-collection/rent-estimates.ts',
+  'apps/backend/src/lib/security/cron-auth.ts',
+  'apps/frontend/src/components/data-collection/MarketDataPanel.tsx',
+  'apps/backend/src/app/api/projects/[id]/collect/route.ts',
+  'apps/backend/src/app/api/cron/rent-cache/route.ts',
   'ml-service/trends/google_trends.py',
   'tests/module3-smart-aggregation.test.mjs',
   'docs/module-3-data-collection.md',
@@ -81,7 +81,7 @@ assert(hardeningSql.includes('recorded_at'), 'Manual estimate timestamp column p
 assert(hardeningSql.includes('uq_collection_runs_active_project'), 'Active run uniqueness guard present');
 
 console.log('\n3. Checking provider robustness...');
-const overpassCode = fs.readFileSync(path.join(rootDir, 'src/lib/providers/competitors/overpass.ts'), 'utf-8');
+const overpassCode = fs.readFileSync(path.join(rootDir, 'apps/backend/src/lib/providers/competitors/overpass.ts'), 'utf-8');
 assert(overpassCode.includes('CATEGORY_OSM_TAG_MAP'), 'CATEGORY_OSM_TAG_MAP defined');
 assert(overpassCode.includes('amenity'), 'Amenity tag queries present');
 assert(overpassCode.includes('osmIdentityKey'), 'OSM identity dedupe present');
@@ -89,14 +89,14 @@ assert(overpassCode.includes('Unnamed business'), 'Honest unnamed POI handling')
 assert(overpassCode.includes('MAX_PROJECT_RADIUS_KM = 15'), '15 km radius cap present');
 assert(!overpassCode.includes('out center 50'), 'No silent Overpass result cap');
 
-const trendsCode = fs.readFileSync(path.join(rootDir, 'src/lib/providers/trends/google-trends.ts'), 'utf-8');
+const trendsCode = fs.readFileSync(path.join(rootDir, 'apps/backend/src/lib/providers/trends/google-trends.ts'), 'utf-8');
 assert(trendsCode.includes('stale_cache'), 'Trends stale-cache freshness present');
 assert(trendsCode.includes('CoverageUnavailableError'), 'Coverage unavailable signalling present');
 assert(trendsCode.includes('isPakistanWide'), 'Unrecognised regions cannot silently widen to national scope');
 
-const orchCode = fs.readFileSync(path.join(rootDir, 'src/lib/data-collection/orchestrator.ts'), 'utf-8');
+const orchCode = fs.readFileSync(path.join(rootDir, 'apps/backend/src/lib/data-collection/orchestrator.ts'), 'utf-8');
 const helperCode = fs.readFileSync(
-  path.join(rootDir, 'src/lib/data-collection/collection-helpers.ts'),
+  path.join(rootDir, 'apps/backend/src/lib/data-collection/collection-helpers.ts'),
   'utf-8'
 );
 assert(orchCode.includes('getCompetitorsWithCache'), 'Orchestrator uses seven-day competitor cache');
@@ -106,7 +106,7 @@ assert(orchCode.includes('Do NOT silently substitute synthetic competitors'), 'N
 // refactor. Verify the real implementation location, the orchestrator wiring,
 // and the recovery behaviour itself with a mocked Supabase client.
 const { acquireCollectionRun, STUCK_RUNNING_MS } = await import(
-  '../src/lib/data-collection/collection-helpers.ts'
+  '../apps/backend/src/lib/data-collection/collection-helpers.ts'
 );
 
 function createClaimClient(runs, insertResult = { data: { id: 'replacement-run' }, error: null }) {
@@ -265,13 +265,13 @@ assert(
 assert(orchCode.includes('replaceRunRows'), 'Repeat runs replace observation rows');
 assert(orchCode.includes('persistenceErrors'), 'Persistence failures are surfaced');
 
-const cronCode = fs.readFileSync(path.join(rootDir, 'src/app/api/cron/rent-cache/route.ts'), 'utf-8');
+const cronCode = fs.readFileSync(path.join(rootDir, 'apps/backend/src/app/api/cron/rent-cache/route.ts'), 'utf-8');
 assert(cronCode.includes('assertCronAuthorized'), 'Rent cron is authorized');
 assert(cronCode.includes("provenance: 'manual_estimate'"), 'Rent cron labels estimates honestly');
 assert(cronCode.includes("from('rent_cache')"), 'Rent cron writes rent_cache');
 
 console.log('\n4. Checking UI provenance labelling...');
-const ui = fs.readFileSync(path.join(rootDir, 'src/components/data-collection/MarketDataPanel.tsx'), 'utf-8');
+const ui = fs.readFileSync(path.join(rootDir, 'apps/frontend/src/components/data-collection/MarketDataPanel.tsx'), 'utf-8');
 assert(ui.includes('Live observation'), 'UI labels live observations');
 assert(ui.includes('Stale cache'), 'UI labels stale cache');
 assert(ui.includes('Synthetic demo'), 'UI labels synthetic demo');

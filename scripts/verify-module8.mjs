@@ -25,22 +25,22 @@ console.log('====================================================\n');
 console.log('1. Checking Module 8 File Deliverables...');
 const files = [
   'supabase/migrations/20261006060000_module8_store_management_schema.sql',
-  'src/types/store-management.ts',
-  'src/lib/store-management/orders.ts',
-  'src/lib/store-management/inventory.ts',
-  'src/lib/store-management/invoice.ts',
-  'src/lib/store-management/payments.ts',
-  'src/app/api/projects/[id]/store/route.ts',
-  'src/app/api/stores/[id]/overview/route.ts',
-  'src/app/api/stores/[id]/products/route.ts',
-  'src/app/api/stores/[id]/products/[productId]/route.ts',
-  'src/app/api/stores/[id]/inventory/route.ts',
-  'src/app/api/stores/[id]/orders/route.ts',
-  'src/app/api/stores/[id]/orders/[orderId]/route.ts',
-  'src/app/api/stores/[id]/orders/[orderId]/invoice/route.ts',
-  'src/app/api/stores/[id]/customers/route.ts',
-  'src/app/api/stores/[id]/payments/route.ts',
-  'src/app/projects/[id]/store/page.tsx',
+  'apps/backend/src/types/store-management.ts',
+  'apps/backend/src/lib/store-management/orders.ts',
+  'apps/backend/src/lib/store-management/inventory.ts',
+  'apps/backend/src/lib/store-management/invoice.ts',
+  'apps/backend/src/lib/store-management/payments.ts',
+  'apps/backend/src/app/api/projects/[id]/store/route.ts',
+  'apps/backend/src/app/api/stores/[id]/overview/route.ts',
+  'apps/backend/src/app/api/stores/[id]/products/route.ts',
+  'apps/backend/src/app/api/stores/[id]/products/[productId]/route.ts',
+  'apps/backend/src/app/api/stores/[id]/inventory/route.ts',
+  'apps/backend/src/app/api/stores/[id]/orders/route.ts',
+  'apps/backend/src/app/api/stores/[id]/orders/[orderId]/route.ts',
+  'apps/backend/src/app/api/stores/[id]/orders/[orderId]/invoice/route.ts',
+  'apps/backend/src/app/api/stores/[id]/customers/route.ts',
+  'apps/backend/src/app/api/stores/[id]/payments/route.ts',
+  'apps/frontend/src/app/projects/[id]/store/page.tsx',
   'docs/module-8-implementation-audit.md',
   'docs/module-8-store-management.md',
 ];
@@ -78,8 +78,8 @@ check('Customer phone uniqueness per store', migration.includes('unique (store_i
 
 // ── 3. Order State Machine ───────────────────────────────────────────────
 console.log('\n3. Validating Order Fulfillment Pipeline (FR-8.10)...');
-const ordersModule = existsSync('src/lib/store-management/orders.ts')
-  ? readFileSync('src/lib/store-management/orders.ts', 'utf-8')
+const ordersModule = existsSync('apps/backend/src/lib/store-management/orders.ts')
+  ? readFileSync('apps/backend/src/lib/store-management/orders.ts', 'utf-8')
   : '';
 
 check('ALLOWED_STATUS_TRANSITIONS exported', ordersModule.includes('ALLOWED_STATUS_TRANSITIONS'));
@@ -98,8 +98,8 @@ check('Stock decrement on confirmation', ordersModule.includes("currentStatus ==
 
 // ── 4. Inventory Logic ───────────────────────────────────────────────────
 console.log('\n4. Validating Inventory & Low-Stock Logic...');
-const invModule = existsSync('src/lib/store-management/inventory.ts')
-  ? readFileSync('src/lib/store-management/inventory.ts', 'utf-8')
+const invModule = existsSync('apps/backend/src/lib/store-management/inventory.ts')
+  ? readFileSync('apps/backend/src/lib/store-management/inventory.ts', 'utf-8')
   : '';
 
 check('isLowStock function exported', invModule.includes('isLowStock'));
@@ -110,8 +110,8 @@ check('Non-negative stock validation', invModule.includes('Stock quantity cannot
 
 // ── 5. Invoice Generator ─────────────────────────────────────────────────
 console.log('\n5. Validating Invoice Generator Security...');
-const invoiceModule = existsSync('src/lib/store-management/invoice.ts')
-  ? readFileSync('src/lib/store-management/invoice.ts', 'utf-8')
+const invoiceModule = existsSync('apps/backend/src/lib/store-management/invoice.ts')
+  ? readFileSync('apps/backend/src/lib/store-management/invoice.ts', 'utf-8')
   : '';
 
 check('escapeHtml function exported', invoiceModule.includes('escapeHtml'));
@@ -124,8 +124,8 @@ check('PKR currency formatting', invoiceModule.includes('Rs.'));
 
 // ── 6. Payment Providers ─────────────────────────────────────────────────
 console.log('\n6. Validating Payment Method Registry...');
-const paymentsModule = existsSync('src/lib/store-management/payments.ts')
-  ? readFileSync('src/lib/store-management/payments.ts', 'utf-8')
+const paymentsModule = existsSync('apps/backend/src/lib/store-management/payments.ts')
+  ? readFileSync('apps/backend/src/lib/store-management/payments.ts', 'utf-8')
   : '';
 
 check('getStorePaymentProviders function exported', paymentsModule.includes('getStorePaymentProviders'));
@@ -139,12 +139,12 @@ check('No fake payment charges', !paymentsModule.includes('charge(') && !payment
 // ── 7. API Route Security ────────────────────────────────────────────────
 console.log('\n7. Validating Server API Route Security Guards...');
 const apiRoutes = [
-  'src/app/api/stores/[id]/overview/route.ts',
-  'src/app/api/stores/[id]/products/route.ts',
-  'src/app/api/stores/[id]/inventory/route.ts',
-  'src/app/api/stores/[id]/orders/route.ts',
-  'src/app/api/stores/[id]/customers/route.ts',
-  'src/app/api/stores/[id]/payments/route.ts',
+  'apps/backend/src/app/api/stores/[id]/overview/route.ts',
+  'apps/backend/src/app/api/stores/[id]/products/route.ts',
+  'apps/backend/src/app/api/stores/[id]/inventory/route.ts',
+  'apps/backend/src/app/api/stores/[id]/orders/route.ts',
+  'apps/backend/src/app/api/stores/[id]/customers/route.ts',
+  'apps/backend/src/app/api/stores/[id]/payments/route.ts',
 ];
 
 for (const route of apiRoutes) {
@@ -157,16 +157,16 @@ for (const route of apiRoutes) {
   }
 }
 
-const orderDetailRoute = existsSync('src/app/api/stores/[id]/orders/[orderId]/route.ts')
-  ? readFileSync('src/app/api/stores/[id]/orders/[orderId]/route.ts', 'utf-8')
+const orderDetailRoute = existsSync('apps/backend/src/app/api/stores/[id]/orders/[orderId]/route.ts')
+  ? readFileSync('apps/backend/src/app/api/stores/[id]/orders/[orderId]/route.ts', 'utf-8')
   : '';
 check('Order detail route: validates status transition', orderDetailRoute.includes('canTransitionOrder'));
 check('Order detail route: uses transactional transition RPC', orderDetailRoute.includes("rpc('transition_store_order_status'") || orderDetailRoute.includes('transitionStoreOrder'));
 check('Order route: transactional status RPC exists', existsSync('supabase/migrations/20261127020000_module8_secure_order_rpcs.sql'));
 check('Order route: no client-side stock writes', !orderDetailRoute.includes("from('products')"));
 
-const invoiceRoute = existsSync('src/app/api/stores/[id]/orders/[orderId]/invoice/route.ts')
-  ? readFileSync('src/app/api/stores/[id]/orders/[orderId]/invoice/route.ts', 'utf-8')
+const invoiceRoute = existsSync('apps/backend/src/app/api/stores/[id]/orders/[orderId]/invoice/route.ts')
+  ? readFileSync('apps/backend/src/app/api/stores/[id]/orders/[orderId]/invoice/route.ts', 'utf-8')
   : '';
 check('Invoice route: generates HTML', invoiceRoute.includes('generateInvoiceHtml'));
 check('Invoice route: auth check', invoiceRoute.includes('getUser'));
@@ -174,8 +174,8 @@ check('Invoice route: JSON format option', invoiceRoute.includes("format === 'js
 
 // ── 8. UI Page ───────────────────────────────────────────────────────────
 console.log('\n8. Validating Store Management UI Page...');
-const uiPage = existsSync('src/app/projects/[id]/store/page.tsx')
-  ? readFileSync('src/app/projects/[id]/store/page.tsx', 'utf-8')
+const uiPage = existsSync('apps/frontend/src/app/projects/[id]/store/page.tsx')
+  ? readFileSync('apps/frontend/src/app/projects/[id]/store/page.tsx', 'utf-8')
   : '';
 
 check('Client component directive', uiPage.includes("'use client'"));
@@ -196,8 +196,8 @@ check('Sample sandbox order creation', uiPage.includes('handleCreateSampleOrder'
 
 // ── 9. Proxy/session route protection ────────────────────────────────────
 console.log('\n9. Validating Proxy Route Protection...');
-const middleware = existsSync('src/lib/supabase/middleware.ts')
-  ? readFileSync('src/lib/supabase/middleware.ts', 'utf-8')
+const middleware = existsSync('apps/backend/src/lib/supabase/middleware.ts')
+  ? readFileSync('apps/backend/src/lib/supabase/middleware.ts', 'utf-8')
   : '';
 check('Middleware protects /stores paths', middleware.includes("pathname.startsWith('/stores')"));
 
@@ -209,21 +209,21 @@ const task9Files = [
   'supabase/migrations/20261127010000_module8_order_integrity.sql',
   'supabase/migrations/20261127020000_module8_secure_order_rpcs.sql',
   'supabase/migrations/20261127030000_module8_product_image_storage.sql',
-  'src/lib/store-management/tenant.ts',
-  'src/lib/store-management/public-store.ts',
-  'src/lib/store-management/domains.ts',
-  'src/lib/store-management/guest-checkout.ts',
-  'src/lib/store-management/seo.ts',
-  'src/app/api/stores/[id]/domain/route.ts',
-  'src/app/api/stores/[id]/publish/route.ts',
-  'src/app/api/storefront/[slug]/orders/route.ts',
-  'src/app/api/storefront/[slug]/products/route.ts',
-  'src/app/api/stores/[id]/products/images/route.ts',
-  'src/app/api/admin/usage/route.ts',
-  'src/app/[slug]/catalogue/layout.tsx',
-  'src/app/[slug]/cart/layout.tsx',
-  'src/app/[slug]/checkout/layout.tsx',
-  'src/app/[slug]/checkout/confirmation/layout.tsx',
+  'apps/backend/src/lib/store-management/tenant.ts',
+  'apps/backend/src/lib/store-management/public-store.ts',
+  'apps/backend/src/lib/store-management/domains.ts',
+  'apps/backend/src/lib/store-management/guest-checkout.ts',
+  'apps/backend/src/lib/store-management/seo.ts',
+  'apps/backend/src/app/api/stores/[id]/domain/route.ts',
+  'apps/backend/src/app/api/stores/[id]/publish/route.ts',
+  'apps/backend/src/app/api/storefront/[slug]/orders/route.ts',
+  'apps/backend/src/app/api/storefront/[slug]/products/route.ts',
+  'apps/backend/src/app/api/stores/[id]/products/images/route.ts',
+  'apps/backend/src/app/api/admin/usage/route.ts',
+  'apps/frontend/src/app/[slug]/catalogue/layout.tsx',
+  'apps/frontend/src/app/[slug]/cart/layout.tsx',
+  'apps/frontend/src/app/[slug]/checkout/layout.tsx',
+  'apps/frontend/src/app/[slug]/checkout/confirmation/layout.tsx',
   'tests/module8-storefront-deployment.test.mjs',
   'tests/module8-guest-checkout.test.mjs',
   'tests/module8-order-fulfilment.test.mjs',
@@ -231,8 +231,8 @@ const task9Files = [
 ];
 for (const file of task9Files) check(`Found ${file}`, existsSync(file));
 
-const domainRoute = existsSync('src/app/api/stores/[id]/domain/route.ts')
-  ? readFileSync('src/app/api/stores/[id]/domain/route.ts', 'utf-8') : '';
+const domainRoute = existsSync('apps/backend/src/app/api/stores/[id]/domain/route.ts')
+  ? readFileSync('apps/backend/src/app/api/stores/[id]/domain/route.ts', 'utf-8') : '';
 check('Domain route calls real Vercel API', domainRoute.includes('addProjectDomain') && domainRoute.includes('verifyProjectDomain'));
 check('Domain route requires owner/admin', domainRoute.includes('canManageStore'));
 const secureRpcs = existsSync('supabase/migrations/20261127020000_module8_secure_order_rpcs.sql')
@@ -240,33 +240,37 @@ const secureRpcs = existsSync('supabase/migrations/20261127020000_module8_secure
 check('Anonymous checkout is limited to one RPC', secureRpcs.includes('grant execute on function public.place_store_order'));
 check('Order transition RPC is transactional', secureRpcs.includes('security definer') && secureRpcs.includes('for update'));
 check('Idempotency unique index exists', existsSync('supabase/migrations/20261127010000_module8_order_integrity.sql'));
-const proxyCode = existsSync('src/proxy.ts') ? readFileSync('src/proxy.ts', 'utf-8') : '';
-check('Deprecated middleware file convention removed', !existsSync('src/middleware.ts'));
+const proxyCode = existsSync('apps/frontend/src/proxy.ts') ? readFileSync('apps/frontend/src/proxy.ts', 'utf-8') : '';
+check('Deprecated middleware file convention removed', !existsSync('apps/frontend/src/middleware.ts'));
 check('Proxy exports the Next.js 16 proxy function', proxyCode.includes('export async function proxy('));
 check('Proxy rewrites only verified published domains',
   proxyCode.includes("'domain_status', 'verified'") &&
   proxyCode.includes("'status', 'published'") &&
   proxyCode.includes("'is_banned', false"));
 
-const seoLib = existsSync('src/lib/store-management/seo.ts') ? readFileSync('src/lib/store-management/seo.ts', 'utf-8') : '';
+const seoLib = existsSync('apps/backend/src/lib/store-management/seo.ts') ? readFileSync('apps/backend/src/lib/store-management/seo.ts', 'utf-8') : '';
 check('Stored SEO metadata is normalized before rendering', seoLib.includes('export function normalizeStoredSeo'));
 check('Owner SEO score is computed server-side',
-  existsSync('src/app/api/stores/[id]/overview/route.ts') &&
-  readFileSync('src/app/api/stores/[id]/overview/route.ts', 'utf-8').includes('computeStoreSeoScore'));
-const descriptionRoute = existsSync('src/app/api/stores/[id]/products/[productId]/description/route.ts')
-  ? readFileSync('src/app/api/stores/[id]/products/[productId]/description/route.ts', 'utf-8') : '';
+  existsSync('apps/backend/src/app/api/stores/[id]/overview/route.ts') &&
+  readFileSync('apps/backend/src/app/api/stores/[id]/overview/route.ts', 'utf-8').includes('computeStoreSeoScore'));
+const descriptionRoutePath = 'apps/backend/src/app/api/stores/[id]/products/[productId]/description/route.ts';
+const descriptionHelperPath = 'apps/backend/src/lib/store-management/product-description.ts';
+const descriptionRoute =
+  (existsSync(descriptionRoutePath) ? readFileSync(descriptionRoutePath, 'utf-8') : '') +
+  '\n' +
+  (existsSync(descriptionHelperPath) ? readFileSync(descriptionHelperPath, 'utf-8') : '');
 check('AI description writer supports tone, language and keyword checks',
   descriptionRoute.includes('body.tone') && descriptionRoute.includes("body.language === 'ur_roman'") && descriptionRoute.includes('missingKeywords'));
 const storageMigration = existsSync('supabase/migrations/20261127030000_module8_product_image_storage.sql')
   ? readFileSync('supabase/migrations/20261127030000_module8_product_image_storage.sql', 'utf-8') : '';
 check('Product images use an owner-controlled Storage bucket',
   storageMigration.includes("'product-images'") && storageMigration.includes('public.can_manage_store'));
-const usageRoute = existsSync('src/app/api/admin/usage/route.ts')
-  ? readFileSync('src/app/api/admin/usage/route.ts', 'utf-8') : '';
+const usageRoute = existsSync('apps/backend/src/app/api/admin/usage/route.ts')
+  ? readFileSync('apps/backend/src/app/api/admin/usage/route.ts', 'utf-8') : '';
 check('Admin usage and sanitized AI log are available',
   usageRoute.includes("from('ai_call_log')") && usageRoute.includes('ai_calls_by_purpose'));
-const ownerPage = existsSync('src/app/projects/[id]/store/page.tsx')
-  ? readFileSync('src/app/projects/[id]/store/page.tsx', 'utf-8') : '';
+const ownerPage = existsSync('apps/frontend/src/app/projects/[id]/store/page.tsx')
+  ? readFileSync('apps/frontend/src/app/projects/[id]/store/page.tsx', 'utf-8') : '';
 check('Owner publish toggle sends an explicit action', ownerPage.includes("body: JSON.stringify({ action })"));
 
 // ── Summary ──────────────────────────────────────────────────────────────

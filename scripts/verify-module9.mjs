@@ -25,17 +25,17 @@ console.log('====================================================\n');
 console.log('1. Checking Module 9 File Deliverables...');
 const files = [
   'supabase/migrations/20261006070000_module9_analytics_schema.sql',
-  'src/types/analytics.ts',
-  'src/lib/analytics/metrics.ts',
-  'src/lib/analytics/events.ts',
-  'src/lib/analytics/report.ts',
-  'src/components/store-management/AnalyticsPanel.tsx',
-  'src/app/api/stores/[id]/analytics/overview/route.ts',
-  'src/app/api/stores/[id]/analytics/trends/route.ts',
-  'src/app/api/stores/[id]/analytics/products/route.ts',
-  'src/app/api/stores/[id]/analytics/behavior/route.ts',
-  'src/app/api/stores/[id]/analytics/events/route.ts',
-  'src/app/api/stores/[id]/analytics/reports/route.ts',
+  'apps/backend/src/types/analytics.ts',
+  'apps/backend/src/lib/analytics/metrics.ts',
+  'apps/backend/src/lib/analytics/events.ts',
+  'apps/backend/src/lib/analytics/report.ts',
+  'apps/frontend/src/components/store-management/AnalyticsPanel.tsx',
+  'apps/backend/src/app/api/stores/[id]/analytics/overview/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/trends/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/products/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/behavior/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/events/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/reports/route.ts',
   'docs/module-9-implementation-audit.md',
   'docs/module-9-analytics.md',
 ];
@@ -62,8 +62,8 @@ check('Public insert policy scoped to unbanned stores', migration.includes('is_b
 
 // ── 3. Metric Formula Verification ───────────────────────────────────────
 console.log('\n3. Validating Metric Formulas (Sales, Revenue, AOV, Delta)...');
-const metricsCode = existsSync('src/lib/analytics/metrics.ts')
-  ? readFileSync('src/lib/analytics/metrics.ts', 'utf-8')
+const metricsCode = existsSync('apps/backend/src/lib/analytics/metrics.ts')
+  ? readFileSync('apps/backend/src/lib/analytics/metrics.ts', 'utf-8')
   : '';
 
 check('calculateOrderMetrics exported', metricsCode.includes('export function calculateOrderMetrics'));
@@ -90,21 +90,21 @@ check('Traffic sources categories: Direct, Google Search, Social Media', metrics
 
 // ── 5. Event Ingestion Validation & Privacy ───────────────────────────────
 console.log('\n5. Validating Event Ingestion & Privacy Sanitizer...');
-const eventsCode = existsSync('src/lib/analytics/events.ts')
-  ? readFileSync('src/lib/analytics/events.ts', 'utf-8')
+const eventsCode = existsSync('apps/backend/src/lib/analytics/events.ts')
+  ? readFileSync('apps/backend/src/lib/analytics/events.ts', 'utf-8')
   : '';
 
 check('validateEventPayload exported', eventsCode.includes('export function validateEventPayload'));
 check('Allowed event types allowlist defined', eventsCode.includes("ALLOWED_EVENT_TYPES"));
-check('Bounded session_id truncation (slice 0, 128)', eventsCode.includes('slice(0, 128)'));
-check('Bounded referrer truncation (slice 0, 500)', eventsCode.includes('slice(0, 500)'));
-check('Bounded UTM truncation (slice 0, 100)', eventsCode.includes('slice(0, 100)'));
-check('Strict validation for required store_id', eventsCode.includes('typeof p.store_id !== \'string\''));
+check('Bounded session_id validation (max 128)', eventsCode.includes('sanitizeText(p.session_id, 128)'));
+check('Bounded referrer validation (max 500)', eventsCode.includes('sanitizeText(p.referrer, 500)'));
+check('Bounded UTM validation (max 100)', eventsCode.includes('sanitizeText(p.utm_source, 100)'));
+check('Strict validation for required store_id UUID', eventsCode.includes('isValidStoreId(p.store_id)'));
 
 // ── 6. Report Generation & XSS Escaping ───────────────────────────────────
 console.log('\n6. Validating Executive Report Generator & Security...');
-const reportCode = existsSync('src/lib/analytics/report.ts')
-  ? readFileSync('src/lib/analytics/report.ts', 'utf-8')
+const reportCode = existsSync('apps/backend/src/lib/analytics/report.ts')
+  ? readFileSync('apps/backend/src/lib/analytics/report.ts', 'utf-8')
   : '';
 
 check('generateAnalyticsReportHtml exported', reportCode.includes('export function generateAnalyticsReportHtml'));
@@ -119,11 +119,11 @@ check('Currency formatted in PKR', reportCode.includes('Rs. '));
 console.log('\n7. Validating API Route Security & Ownership Checks...');
 
 const routes = [
-  'src/app/api/stores/[id]/analytics/overview/route.ts',
-  'src/app/api/stores/[id]/analytics/trends/route.ts',
-  'src/app/api/stores/[id]/analytics/products/route.ts',
-  'src/app/api/stores/[id]/analytics/behavior/route.ts',
-  'src/app/api/stores/[id]/analytics/reports/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/overview/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/trends/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/products/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/behavior/route.ts',
+  'apps/backend/src/app/api/stores/[id]/analytics/reports/route.ts',
 ];
 
 for (const r of routes) {
@@ -134,20 +134,22 @@ for (const r of routes) {
   check(`${name}: returns 403 on unauthorized access`, content.includes('403'));
 }
 
-const eventRoute = readFileSync('src/app/api/stores/[id]/analytics/events/route.ts', 'utf-8');
-check('events route: validates event payload', eventRoute.includes('validateEventPayload'));
-check('events route: verifies store not banned', eventRoute.includes('is_banned'));
+const eventRoute = readFileSync('apps/backend/src/app/api/stores/[id]/analytics/events/route.ts', 'utf-8');
+const eventRouteHandler = readFileSync('apps/backend/src/lib/analytics/events-route.ts', 'utf-8');
+check('events route: delegates to hardened event handler', eventRoute.includes('handleAnalyticsEventPost'));
+check('events route: validates event payload', eventRouteHandler.includes('validateEventPayload'));
+check('events route: verifies store not banned', eventRouteHandler.includes('is_banned'));
 
 // ── 8. UI Integration ────────────────────────────────────────────────────
 console.log('\n8. Validating Merchant Control Panel UI Integration...');
 
-const storePage = readFileSync('src/app/projects/[id]/store/page.tsx', 'utf-8');
+const storePage = readFileSync('apps/frontend/src/app/projects/[id]/store/page.tsx', 'utf-8');
 check('ActiveTab includes analytics', storePage.includes("'analytics'"));
 check('AnalyticsPanel imported', storePage.includes('AnalyticsPanel'));
 check('Analytics tab button rendered', storePage.includes("label: 'Analytics & Reports'"));
 check('AnalyticsPanel rendered on activeTab === analytics', storePage.includes("activeTab === 'analytics'"));
 
-const panel = readFileSync('src/components/store-management/AnalyticsPanel.tsx', 'utf-8');
+const panel = readFileSync('apps/frontend/src/components/store-management/AnalyticsPanel.tsx', 'utf-8');
 check('AnalyticsPanel is client component', panel.includes("'use client'"));
 check('Date range selector implemented (7d, 30d, 90d)', panel.includes("'7d'") && panel.includes("'30d'") && panel.includes("'90d'"));
 check('KPI cards rendered (Gross, Net, Orders, AOV)', panel.includes('Gross Sales') && panel.includes('Net Revenue'));

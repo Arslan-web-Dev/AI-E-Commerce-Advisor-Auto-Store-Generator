@@ -7,12 +7,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import './helpers/ts-loader.mjs';
 
-const { handleAdminSyncPost } = await import('../src/lib/store-management/admin-sync.ts');
-const { handleAnalyticsEventPost } = await import('../src/lib/analytics/events-route.ts');
-const { resetRateLimits } = await import('../src/lib/security/rate-limit.ts');
+const { handleAdminSyncPost } = await import('../apps/backend/src/lib/store-management/admin-sync.ts');
+const { handleAnalyticsEventPost } = await import('../apps/backend/src/lib/analytics/events-route.ts');
+const { resetRateLimits } = await import('../apps/backend/src/lib/security/rate-limit.ts');
 const { handleMarketTrendsGet, clearMarketTrendCache } =
-  await import('../src/lib/market/trends-route.ts');
-const { validateEventPayload } = await import('../src/lib/analytics/events.ts');
+  await import('../apps/backend/src/lib/market/trends-route.ts');
+const { validateEventPayload } = await import('../apps/backend/src/lib/analytics/events.ts');
 
 const STORE_ID = '11111111-1111-4111-8111-111111111111';
 const ADMIN_USER = { id: 'admin-user' };

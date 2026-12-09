@@ -22,7 +22,7 @@ const {
   storeJsonLd,
   productJsonLd,
   breadcrumbJsonLd,
-} = await import('../src/lib/store-management/seo.ts');
+} = await import('../apps/backend/src/lib/store-management/seo.ts');
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -56,7 +56,7 @@ test('SEO-2 JSON-LD cannot terminate its script element', () => {
   const breadcrumbs = breadcrumbJsonLd([{ name: 'Home', url: 'https://example.com' }, { name: 'Shirt' }]);
   assert.equal(breadcrumbs.itemListElement[1].position, 2);
   assert.equal(Object.hasOwn(breadcrumbs.itemListElement[1], 'item'), false);
-  const legacyComponent = read('src/components/store-management/SeoScore.tsx');
+  const legacyComponent = read('apps/frontend/src/components/store-management/SeoScore.tsx');
   assert.ok(legacyComponent.includes('computeSeoScore'));
 });
 
@@ -77,11 +77,11 @@ test('SEO-3 canonical URLs and SEO-4 sitemap/robots use configured tenant domain
   assert.equal(robots.sitemap, 'https://boutique.stores.example.com/sitemap.xml');
   assert.ok(robots.rules[0].disallow.includes('/checkout'));
 
-  const sitemap = read('src/app/[slug]/sitemap.ts');
+  const sitemap = read('apps/frontend/src/app/[slug]/sitemap.ts');
   assert.ok(sitemap.includes('getPublicStore'));
   assert.ok(sitemap.includes(".eq('status', 'published')") === false);
   assert.equal(sitemap.includes('platform.pk'), false);
-  const layout = read('src/app/[slug]/layout.tsx');
+  const layout = read('apps/frontend/src/app/[slug]/layout.tsx');
   assert.ok(layout.includes('alternates: { canonical: store.baseUrl }'));
   assert.ok(layout.includes('serializeJsonLd'));
   assert.ok(layout.includes('themeCssVariables'));
@@ -132,55 +132,55 @@ test('stored SEO JSON is normalized before metadata or storage', () => {
   assert.equal(safeSeoKeywords(Array.from({ length: 20 }, (_, i) => `keyword-${i}`)).length, SEO_LIMITS.keywords.max);
 
   for (const route of [
-    'src/app/api/stores/[id]/products/route.ts',
-    'src/app/api/stores/[id]/products/[productId]/route.ts',
+    'apps/backend/src/app/api/stores/[id]/products/route.ts',
+    'apps/backend/src/app/api/stores/[id]/products/[productId]/route.ts',
   ]) assert.ok(read(route).includes('normalizeStoredSeo'));
 });
 
 test('SEO-1 and SEO-4 are wired on every public route, including client pages', () => {
   const metadataRoutes = [
-    'src/app/[slug]/layout.tsx',
-    'src/app/[slug]/page.tsx',
-    'src/app/[slug]/products/[id]/page.tsx',
-    'src/app/[slug]/about/page.tsx',
-    'src/app/[slug]/contact/page.tsx',
-    'src/app/[slug]/catalogue/layout.tsx',
-    'src/app/[slug]/cart/layout.tsx',
-    'src/app/[slug]/checkout/layout.tsx',
-    'src/app/[slug]/checkout/confirmation/layout.tsx',
+    'apps/frontend/src/app/[slug]/layout.tsx',
+    'apps/frontend/src/app/[slug]/page.tsx',
+    'apps/frontend/src/app/[slug]/products/[id]/page.tsx',
+    'apps/frontend/src/app/[slug]/about/page.tsx',
+    'apps/frontend/src/app/[slug]/contact/page.tsx',
+    'apps/frontend/src/app/[slug]/catalogue/layout.tsx',
+    'apps/frontend/src/app/[slug]/cart/layout.tsx',
+    'apps/frontend/src/app/[slug]/checkout/layout.tsx',
+    'apps/frontend/src/app/[slug]/checkout/confirmation/layout.tsx',
   ];
   for (const route of metadataRoutes) {
     const source = read(route);
     assert.ok(source.includes('resolveSeoMetadata'), `${route} must validate metadata`);
     assert.ok(source.includes('alternates: { canonical'), `${route} must set its own canonical URL`);
   }
-  const theme = read('src/lib/store-management/theme.ts');
+  const theme = read('apps/backend/src/lib/store-management/theme.ts');
   assert.ok(theme.includes('--store-grid-columns'));
   assert.ok(theme.includes('--store-hero-align'));
   assert.ok(theme.includes('--store-navbar-justify'));
-  assert.ok(read('src/app/[slug]/catalogue/page.tsx').includes('var(--store-grid-columns'));
+  assert.ok(read('apps/frontend/src/app/[slug]/catalogue/page.tsx').includes('var(--store-grid-columns'));
 });
 
 test('SEO-5 score is surfaced in owner and admin dashboards', () => {
-  const overview = read('src/app/api/stores/[id]/overview/route.ts');
+  const overview = read('apps/backend/src/app/api/stores/[id]/overview/route.ts');
   assert.ok(overview.includes('computeStoreSeoScore'));
   assert.ok(overview.includes('seo_score: seoScore'));
-  const adminStores = read('src/app/api/admin/stores/route.ts');
+  const adminStores = read('apps/backend/src/app/api/admin/stores/route.ts');
   assert.ok(adminStores.includes('computeStoreSeoScore'));
   assert.ok(adminStores.includes('seo_score:'));
-  assert.ok(read('src/app/projects/[id]/store/page.tsx').includes('SEO Score Summary'));
-  assert.ok(read('src/app/admin/page.tsx').includes('SEO'));
+  assert.ok(read('apps/frontend/src/app/projects/[id]/store/page.tsx').includes('SEO Score Summary'));
+  assert.ok(read('apps/frontend/src/app/admin/page.tsx').includes('SEO'));
 });
 
 test('FR-8.9 AI description writer accepts review controls and runs keyword/length checks', () => {
-  const route = read('src/lib/store-management/product-description.ts');
+  const route = read('apps/backend/src/lib/store-management/product-description.ts');
   assert.ok(route.includes("body.tone"));
   assert.ok(route.includes("body.language === 'ur_roman'"));
   assert.ok(route.includes('safeSeoKeywords(body.keywords)'));
   assert.ok(route.includes('validateSeoMetadata'));
   assert.ok(route.includes('requiresReview: true'));
   assert.ok(route.includes('missingKeywords'));
-  const page = read('src/app/projects/[id]/store/page.tsx');
+  const page = read('apps/frontend/src/app/projects/[id]/store/page.tsx');
   assert.ok(page.includes('Tone: Professional'));
   assert.ok(page.includes('Roman Urdu'));
   assert.ok(page.includes('Generate AI description (review before saving)'));
@@ -188,20 +188,20 @@ test('FR-8.9 AI description writer accepts review controls and runs keyword/leng
 
 test('all eight public pages and APIs are checked in', () => {
   const pages = [
-    'src/app/[slug]/page.tsx',
-    'src/app/[slug]/catalogue/page.tsx',
-    'src/app/[slug]/products/[id]/page.tsx',
-    'src/app/[slug]/cart/page.tsx',
-    'src/app/[slug]/checkout/page.tsx',
-    'src/app/[slug]/checkout/confirmation/page.tsx',
-    'src/app/[slug]/about/page.tsx',
-    'src/app/[slug]/contact/page.tsx',
+    'apps/frontend/src/app/[slug]/page.tsx',
+    'apps/frontend/src/app/[slug]/catalogue/page.tsx',
+    'apps/frontend/src/app/[slug]/products/[id]/page.tsx',
+    'apps/frontend/src/app/[slug]/cart/page.tsx',
+    'apps/frontend/src/app/[slug]/checkout/page.tsx',
+    'apps/frontend/src/app/[slug]/checkout/confirmation/page.tsx',
+    'apps/frontend/src/app/[slug]/about/page.tsx',
+    'apps/frontend/src/app/[slug]/contact/page.tsx',
   ];
   for (const page of pages) assert.ok(fs.existsSync(path.join(root, page)), `missing ${page}`);
   for (const api of [
-    'src/app/api/storefront/[slug]/products/route.ts',
-    'src/app/api/storefront/[slug]/orders/route.ts',
-    'src/app/api/stores/[id]/publish/route.ts',
-    'src/app/api/stores/[id]/domain/route.ts',
+    'apps/backend/src/app/api/storefront/[slug]/products/route.ts',
+    'apps/backend/src/app/api/storefront/[slug]/orders/route.ts',
+    'apps/backend/src/app/api/stores/[id]/publish/route.ts',
+    'apps/backend/src/app/api/stores/[id]/domain/route.ts',
   ]) assert.ok(fs.existsSync(path.join(root, api)), `missing ${api}`);
 });

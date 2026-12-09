@@ -50,7 +50,7 @@ console.log('PASS: RPC derives identity from auth.uid(), rejects NULL, and is lo
 
 // 2. Submit route has no non-atomic fallback
 console.log('\n[2/6] Verifying submit route contains no non-atomic fallback...');
-const submitCode = fs.readFileSync(path.resolve('src/app/api/projects/[id]/submit/route.ts'), 'utf8');
+const submitCode = fs.readFileSync(path.resolve('apps/backend/src/app/api/projects/[id]/submit/route.ts'), 'utf8');
 assert.ok(
   submitCode.includes('submit_project_for_feasibility') && submitCode.includes('p_project_id: id'),
   'Submit route must call the RPC with the project ID only'
@@ -113,7 +113,7 @@ console.log('PASS: Forward migration corrects deployed bucket privacy and enable
 
 // 5. Server-side password completion route
 console.log('\n[5/6] Verifying server-side password completion route...');
-const passwordRoutePath = path.resolve('src/app/api/auth/complete-password-change/route.ts');
+const passwordRoutePath = path.resolve('apps/backend/src/app/api/auth/complete-password-change/route.ts');
 assert.ok(fs.existsSync(passwordRoutePath), 'Password completion route must exist');
 const passwordRouteCode = fs.readFileSync(passwordRoutePath, 'utf8');
 
@@ -142,7 +142,7 @@ console.log('PASS: Password completion is server-side and reports success only w
 
 // 6. Update-password page uses the secure server flow
 console.log('\n[6/6] Verifying update-password page delegates to the server route...');
-const updatePasswordPage = fs.readFileSync(path.resolve('src/app/update-password/page.tsx'), 'utf8');
+const updatePasswordPage = fs.readFileSync(path.resolve('apps/frontend/src/app/update-password/page.tsx'), 'utf8');
 assert.ok(
   updatePasswordPage.includes('/api/auth/complete-password-change'),
   'Page must delegate completion to the server route'

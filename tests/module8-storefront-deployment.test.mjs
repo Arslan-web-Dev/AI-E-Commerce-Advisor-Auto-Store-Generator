@@ -13,11 +13,11 @@ import test from 'node:test';
 import './helpers/ts-loader.mjs';
 
 const { parseTenantRequest, buildStoreBaseUrl, buildStorePath, isValidStoreSlug } =
-  await import('../src/lib/store-management/tenant.ts');
+  await import('../apps/backend/src/lib/store-management/tenant.ts');
 const { mapThemeConfiguration, themeCssVariables } =
-  await import('../src/lib/store-management/theme.ts');
+  await import('../apps/backend/src/lib/store-management/theme.ts');
 const { parsePublicationAction, assertPublishable, publicationResponse } =
-  await import('../src/lib/store-management/publication.ts');
+  await import('../apps/backend/src/lib/store-management/publication.ts');
 const {
   normalizeStoreDomain,
   addProjectDomain,
@@ -25,9 +25,9 @@ const {
   verifyProjectDomain,
   domainStateFromProvider,
   DOMAIN_STATUS,
-} = await import('../src/lib/store-management/domains.ts');
-const { resolveProjectStore } = await import('../src/lib/store-management/project-store.ts');
-const { canManageStore, isSystemAdmin } = await import('../src/lib/store-management/authorization.ts');
+} = await import('../apps/backend/src/lib/store-management/domains.ts');
+const { resolveProjectStore } = await import('../apps/backend/src/lib/store-management/project-store.ts');
+const { canManageStore, isSystemAdmin } = await import('../apps/backend/src/lib/store-management/authorization.ts');
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -82,7 +82,7 @@ test('FR-8.1 store URLs use configured domains, never a fabricated platform host
     }),
     'https://boutique.custom.pk',
   );
-  const sitemap = read('src/app/[slug]/sitemap.ts');
+  const sitemap = read('apps/frontend/src/app/[slug]/sitemap.ts');
   assert.equal(sitemap.includes('platform.pk'), false);
   assert.ok(sitemap.includes('baseUrl'));
 });
@@ -116,11 +116,11 @@ test('FR-8.6 Module 7 theme.v1 and legacy themes map to bounded CSS tokens', () 
   assert.ok(css.includes('--store-hero-align: center'));
   assert.equal(css.includes('display:none'), false);
 
-  const layout = read('src/app/[slug]/layout.tsx');
+  const layout = read('apps/frontend/src/app/[slug]/layout.tsx');
   assert.ok(layout.includes('data-product-grid='));
   assert.ok(layout.includes('data-navbar-style='));
   assert.ok(layout.includes('var(--store-navbar-direction'));
-  assert.ok(read('src/app/[slug]/catalogue/page.tsx').includes('var(--store-grid-columns'));
+  assert.ok(read('apps/frontend/src/app/[slug]/catalogue/page.tsx').includes('var(--store-grid-columns'));
 });
 
 test('FR-8.2 publish/unpublish requires an explicit authorized action', () => {
@@ -208,12 +208,12 @@ test('FR-8.3 Vercel domain flow only accepts provider-confirmed verification', a
   assert.match(failed.error, /domain scope/);
   assert.equal(domainStateFromProvider(undefined).status, DOMAIN_STATUS.FAILED);
 
-  const domainRoute = read('src/app/api/stores/[id]/domain/route.ts');
+  const domainRoute = read('apps/backend/src/app/api/stores/[id]/domain/route.ts');
   assert.ok(domainRoute.includes('verifyProjectDomain'));
   assert.equal(domainRoute.includes("status: isConfigured ? 'verified'"), false);
 
-  assert.equal(fs.existsSync(path.join(root, 'src/middleware.ts')), false);
-  const proxy = read('src/proxy.ts');
+  assert.equal(fs.existsSync(path.join(root, 'apps/frontend/src/middleware.ts')), false);
+  const proxy = read('apps/frontend/src/proxy.ts');
   assert.ok(proxy.includes('export async function proxy('));
   assert.ok(proxy.includes("'domain_status', 'verified'"));
   assert.ok(proxy.includes("'is_banned', false"));

@@ -21,26 +21,26 @@ const {
   getCheckoutAttemptKey,
   readLastCheckoutPhone,
   rememberLastCheckoutPhone,
-} = await import('../src/lib/store-management/checkout-attempt.ts');
+} = await import('../apps/backend/src/lib/store-management/checkout-attempt.ts');
 const { createIdempotencyKey } =
-  await import('../src/lib/store-management/guest-checkout.ts');
+  await import('../apps/backend/src/lib/store-management/guest-checkout.ts');
 const {
   priceMerchantItems,
   validateMerchantOrderPayload,
   validateMerchantShippingFee,
-} = await import('../src/lib/store-management/merchant-orders.ts');
+} = await import('../apps/backend/src/lib/store-management/merchant-orders.ts');
 const {
   buildOrderLookupUrl,
   confirmationState,
   normalizeOrderNumber,
   parseOrderLookupPayload,
-} = await import('../src/lib/store-management/order-confirmation.ts');
+} = await import('../apps/backend/src/lib/store-management/order-confirmation.ts');
 const { handleGuestOrderPost } =
-  await import('../src/lib/store-management/guest-order-route.ts');
+  await import('../apps/backend/src/lib/store-management/guest-order-route.ts');
 const { handleGuestOrderLookup } =
-  await import('../src/lib/store-management/guest-order-lookup-route.ts');
+  await import('../apps/backend/src/lib/store-management/guest-order-lookup-route.ts');
 const { handleMerchantOrderPost } =
-  await import('../src/lib/store-management/merchant-order-route.ts');
+  await import('../apps/backend/src/lib/store-management/merchant-order-route.ts');
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');

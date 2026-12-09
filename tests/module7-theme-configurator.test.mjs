@@ -20,28 +20,28 @@ const {
   InvalidAIOutputError,
   resetAIResilienceState,
   validateAIOutput,
-} = await import('../src/lib/ai/gateway/index.ts');
+} = await import('../apps/backend/src/lib/ai/gateway/index.ts');
 const {
   MODULE7_OPTION_COUNTS,
   PALETTE_OPTIONS,
-} = await import('../src/lib/theme/options.ts');
+} = await import('../apps/backend/src/lib/theme/options.ts');
 const {
   THEME_OUTPUT_SCHEMA,
   assertValidThemeConfiguration,
   isValidThemeConfiguration,
-} = await import('../src/lib/theme/schema.ts');
+} = await import('../apps/backend/src/lib/theme/schema.ts');
 const {
   contrastRatio,
   evaluatePaletteContrast,
-} = await import('../src/lib/theme/contrast.ts');
-const { generateThemeConfiguration } = await import('../src/lib/theme/generator.ts');
+} = await import('../apps/backend/src/lib/theme/contrast.ts');
+const { generateThemeConfiguration } = await import('../apps/backend/src/lib/theme/generator.ts');
 const {
   getThemeProject,
   getThemeState,
   saveThemeConfiguration,
   saveWizardDraft,
   ThemePersistenceError,
-} = await import('../src/lib/theme/persistence.ts');
+} = await import('../apps/backend/src/lib/theme/persistence.ts');
 
 const root = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
@@ -494,7 +494,7 @@ test('FR-7.4 ownership and published-store guards reject unsafe writes', async (
 });
 
 test('FR-7.1–FR-7.6 client, API and migration source contracts', () => {
-  const component = read('src/components/theme-configurator/ThemeConfigurator.tsx');
+  const component = read('apps/frontend/src/components/theme-configurator/ThemeConfigurator.tsx');
   for (const label of ['Colour palette', 'Navbar style', 'Hero section', 'Product grid layout']) {
     assert.ok(component.includes(label), `missing wizard step: ${label}`);
   }
@@ -505,14 +505,14 @@ test('FR-7.1–FR-7.6 client, API and migration source contracts', () => {
   assert.ok(component.includes('WCAG AA contrast'));
   assert.ok(component.includes('Saved history'));
 
-  const route = read('src/app/api/projects/[id]/theme-configurator/route.ts');
+  const route = read('apps/backend/src/app/api/projects/[id]/theme-configurator/route.ts');
   assert.ok(route.includes("action === 'save_draft'"));
   assert.ok(route.includes("action === 'generate'"));
   assert.ok(route.includes("action === 'save'"));
   assert.ok(route.includes('supabase.auth.getUser()'));
   assert.ok(!/body\.(model|provider|apiKey)/.test(route), 'client must not override provider or model');
 
-  const page = read('src/app/projects/[id]/storefront-wizard/page.tsx');
+  const page = read('apps/frontend/src/app/projects/[id]/storefront-wizard/page.tsx');
   assert.ok(page.includes('<ThemeConfigurator'));
 
   const migration = read('supabase/migrations/20261126160000_module7_theme_configurator.sql');

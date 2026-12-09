@@ -23,7 +23,7 @@ const TASK3_CATEGORIES = [
 
 // 1. Exactly three wizard steps with the Task 3 titles
 console.log('\n[1/8] Verifying the three-step wizard structure...');
-const wizardCode = fs.readFileSync(path.resolve('src/components/wizard/BusinessIdeaWizard.tsx'), 'utf8');
+const wizardCode = fs.readFileSync(path.resolve('apps/frontend/src/components/wizard/BusinessIdeaWizard.tsx'), 'utf8');
 assert.ok(
   wizardCode.includes('Step 01 — Profile & Location') &&
   wizardCode.includes('Step 02 — Finance & Operations') &&
@@ -40,7 +40,7 @@ console.log('PASS: Wizard is a strict three-step flow with the mandated titles.'
 
 // 2. Five approved categories consistent across every layer
 console.log('\n[2/8] Verifying the five approved categories across all layers...');
-const projectTypesCode = fs.readFileSync(path.resolve('src/types/project.ts'), 'utf8');
+const projectTypesCode = fs.readFileSync(path.resolve('apps/backend/src/types/project.ts'), 'utf8');
 for (const cat of TASK3_CATEGORIES) {
   assert.ok(
     projectTypesCode.includes(`'${cat}'`),
@@ -54,9 +54,9 @@ const categoryBlock = projectTypesCode.slice(
 const categoryCount = (categoryBlock.match(/name: '/g) || []).length;
 assert.strictEqual(categoryCount, 5, 'There must be exactly five predefined categories');
 
-const overpassCode = fs.readFileSync(path.resolve('src/lib/providers/competitors/overpass.ts'), 'utf8');
-const trendsCode = fs.readFileSync(path.resolve('src/lib/providers/trends/google-trends.ts'), 'utf8');
-const demoCode = fs.readFileSync(path.resolve('src/lib/providers/competitors/demo.ts'), 'utf8');
+const overpassCode = fs.readFileSync(path.resolve('apps/backend/src/lib/providers/competitors/overpass.ts'), 'utf8');
+const trendsCode = fs.readFileSync(path.resolve('apps/backend/src/lib/providers/trends/google-trends.ts'), 'utf8');
+const demoCode = fs.readFileSync(path.resolve('apps/backend/src/lib/providers/competitors/demo.ts'), 'utf8');
 for (const cat of TASK3_CATEGORIES) {
   assert.ok(overpassCode.includes(`'${cat}'`), `Overpass CATEGORY_TAG_MAP must be keyed by "${cat}"`);
   assert.ok(trendsCode.includes(`'${cat}'`), `Trends CATEGORY_TREND_CURVES must be keyed by "${cat}"`);
@@ -75,12 +75,12 @@ const legacyNames = [
   'Other Niche Venture',
 ];
 const appFiles = [
-  'src/types/project.ts',
-  'src/lib/validation/project.ts',
-  'src/lib/providers/competitors/overpass.ts',
-  'src/lib/providers/competitors/demo.ts',
-  'src/lib/providers/trends/google-trends.ts',
-  'src/components/wizard/BusinessIdeaWizard.tsx',
+  'apps/backend/src/types/project.ts',
+  'apps/backend/src/lib/validation/project.ts',
+  'apps/backend/src/lib/providers/competitors/overpass.ts',
+  'apps/backend/src/lib/providers/competitors/demo.ts',
+  'apps/backend/src/lib/providers/trends/google-trends.ts',
+  'apps/frontend/src/components/wizard/BusinessIdeaWizard.tsx',
 ];
 for (const file of appFiles) {
   const code = fs.readFileSync(path.resolve(file), 'utf8');
@@ -99,7 +99,7 @@ console.log('PASS: Legacy six-category keys no longer appear in application sour
 
 // 4. Nationwide geographic identity with region-aware validation
 console.log('\n[4/8] Verifying the national geographic dataset and region-aware validation...');
-const geoPath = path.resolve('src/lib/geo/pakistan-geography.ts');
+const geoPath = path.resolve('apps/backend/src/lib/geo/pakistan-geography.ts');
 assert.ok(fs.existsSync(geoPath), 'The national geographic dataset module must exist');
 const geoCode = fs.readFileSync(geoPath, 'utf8');
 for (const symbol of ['PAKISTAN_REGIONS', 'PAKISTAN_REGION_NAMES', 'PAKISTAN_BOUNDS', 'buildCoverageSnapshot']) {
@@ -137,7 +137,7 @@ assert.ok(
   'Project and ProjectFormData must both carry a district field'
 );
 
-const validationCode = fs.readFileSync(path.resolve('src/lib/validation/project.ts'), 'utf8');
+const validationCode = fs.readFileSync(path.resolve('apps/backend/src/lib/validation/project.ts'), 'utf8');
 assert.ok(
   validationCode.includes('ALLOWED_CATEGORY_NAMES'),
   'Validation must derive allowed categories from the canonical dataset'
@@ -186,7 +186,7 @@ assert.ok(
   validationCode.includes('budget_pkr') || validationCode.includes("currency === 'USD'"),
   'Validation must handle the USD benchmark conversion path'
 );
-const exchangeRateCode = fs.readFileSync(path.resolve('src/lib/currency/exchange-rate.ts'), 'utf8');
+const exchangeRateCode = fs.readFileSync(path.resolve('apps/backend/src/lib/currency/exchange-rate.ts'), 'utf8');
 assert.ok(exchangeRateCode.includes('278'), 'Benchmark FX rate must be Rs. 278 / USD');
 assert.ok(
   exchangeRateCode.includes('State Bank of Pakistan') || exchangeRateCode.includes('SBP'),
@@ -196,8 +196,8 @@ console.log('PASS: Canonical PKR budget is validated server-side with the SBP be
 
 // 6. Server-side validation on both draft routes and ownership enforcement
 console.log('\n[6/8] Verifying draft persistence, ownership and server validation...');
-const createRouteCode = fs.readFileSync(path.resolve('src/app/api/projects/route.ts'), 'utf8');
-const updateRouteCode = fs.readFileSync(path.resolve('src/app/api/projects/[id]/route.ts'), 'utf8');
+const createRouteCode = fs.readFileSync(path.resolve('apps/backend/src/app/api/projects/route.ts'), 'utf8');
+const updateRouteCode = fs.readFileSync(path.resolve('apps/backend/src/app/api/projects/[id]/route.ts'), 'utf8');
 
 assert.ok(
   createRouteCode.includes('validateProjectFields(body)') &&
@@ -238,7 +238,7 @@ assert.ok(
   'Wizard must debounce autosave (1500 ms)'
 );
 assert.ok(
-  wizardCode.includes("fetch('/api/projects'") && wizardCode.includes('method: \'PATCH\''),
+  (wizardCode.includes("apiFetch('/api/projects'") || wizardCode.includes("fetch('/api/projects'")) && wizardCode.includes('method: \'PATCH\''),
   'Wizard must create and update drafts via the REST routes'
 );
 assert.ok(
@@ -250,7 +250,7 @@ assert.ok(
   'Wizard must restore the saved district when resuming a draft'
 );
 assert.ok(
-  wizardCode.includes("fetch(`/api/projects/${currentProjId}/submit`"),
+  wizardCode.includes("apiFetch(`/api/projects/${currentProjId}/submit`") || wizardCode.includes("fetch(`/api/projects/${currentProjId}/submit`"),
   'Wizard must submit only through the secure submit route'
 );
 assert.ok(

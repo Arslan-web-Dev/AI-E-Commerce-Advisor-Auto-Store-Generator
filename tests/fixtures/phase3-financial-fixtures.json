@@ -1,0 +1,331 @@
+{
+  "base_physical": {
+    "input": {
+      "category_id": "BIZ-001",
+      "business_category": "Grocery / General Stores",
+      "locality": "Gulberg",
+      "district": "Lahore",
+      "business_area_sqft": 1000,
+      "security_advance_pkr": 200000,
+      "fitout_setup_pkr": 500000,
+      "equipment_setup_pkr": 300000,
+      "opening_inventory_pkr": 400000,
+      "licensing_registration_pkr": 50000,
+      "working_capital_pkr": 600000,
+      "monthly_rent_pkr": 100000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_sales_pkr": 1000000,
+      "monthly_cogs_pkr": 600000,
+      "input_source": "user_supplied",
+      "evidence_class": "user_declared",
+      "verification_status": "unverified",
+      "estimate_status": "estimate"
+    },
+    "expected": {
+      "category_id": "BIZ-001",
+      "resolved_from": "category_id",
+      "calculation_status": "complete",
+      "initial_investment_pkr": 2050000,
+      "monthly_fixed_operating_cost_pkr": 350000,
+      "gross_profit_pkr": 400000,
+      "gross_margin_pct": 40,
+      "monthly_operating_profit_pkr": 50000,
+      "break_even_revenue_pkr": 875000,
+      "annualized_roi_pct": 29.27,
+      "cash_runway_status": "not_applicable_positive_or_zero_cashflow",
+      "risks": {
+        "high_initial_investment": "not_triggered",
+        "negative_gross_profit": "not_triggered",
+        "negative_operating_profit": "not_triggered",
+        "high_fixed_operating_costs": "not_triggered",
+        "revenue_below_break_even": "not_triggered",
+        "low_contribution_margin": "not_triggered",
+        "insufficient_working_capital": "triggered",
+        "missing_financial_inputs": "not_triggered",
+        "unverified_assumptions": "triggered"
+      }
+    }
+  },
+  "zero_sales": {
+    "input": {
+      "category_id": "BIZ-001",
+      "business_area_sqft": 1000,
+      "security_advance_pkr": 200000,
+      "fitout_setup_pkr": 500000,
+      "equipment_setup_pkr": 300000,
+      "opening_inventory_pkr": 400000,
+      "licensing_registration_pkr": 50000,
+      "working_capital_pkr": 600000,
+      "monthly_rent_pkr": 100000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_sales_pkr": 0,
+      "monthly_cogs_pkr": 0,
+      "input_source": "user_supplied",
+      "evidence_class": "user_declared",
+      "verification_status": "unverified",
+      "estimate_status": "estimate"
+    },
+    "expected": {
+      "calculation_status": "complete",
+      "gross_profit_pkr": 0,
+      "gross_margin_status": "unavailable_division_by_zero",
+      "monthly_operating_profit_pkr": -350000,
+      "break_even_status": "unavailable_division_by_zero",
+      "annualized_roi_pct": -204.88,
+      "cash_runway_months": 1.71,
+      "risks": {
+        "negative_operating_profit": "triggered",
+        "high_fixed_operating_costs": "unavailable",
+        "revenue_below_break_even": "unavailable",
+        "low_contribution_margin": "unavailable",
+        "insufficient_working_capital": "triggered"
+      }
+    }
+  },
+  "negative_margin": {
+    "input": {
+      "category_id": "BIZ-001",
+      "business_area_sqft": 1000,
+      "security_advance_pkr": 200000,
+      "fitout_setup_pkr": 500000,
+      "equipment_setup_pkr": 300000,
+      "opening_inventory_pkr": 400000,
+      "licensing_registration_pkr": 50000,
+      "working_capital_pkr": 600000,
+      "monthly_rent_pkr": 100000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_sales_pkr": 100000,
+      "monthly_cogs_pkr": 150000,
+      "input_source": "user_supplied",
+      "evidence_class": "user_declared",
+      "verification_status": "unverified",
+      "estimate_status": "estimate"
+    },
+    "expected": {
+      "calculation_status": "complete",
+      "gross_profit_pkr": -50000,
+      "gross_margin_pct": -50,
+      "monthly_operating_profit_pkr": -400000,
+      "break_even_status": "unavailable_negative_contribution_margin",
+      "annualized_roi_pct": -234.15,
+      "cash_runway_months": 1.5,
+      "risks": {
+        "negative_gross_profit": "triggered",
+        "negative_operating_profit": "triggered",
+        "high_fixed_operating_costs": "triggered",
+        "revenue_below_break_even": "unavailable",
+        "low_contribution_margin": "triggered"
+      }
+    }
+  },
+  "zero_investment": {
+    "input": {
+      "category_id": "BIZ-001",
+      "business_area_sqft": 1000,
+      "security_advance_pkr": 0,
+      "fitout_setup_pkr": 0,
+      "equipment_setup_pkr": 0,
+      "opening_inventory_pkr": 0,
+      "licensing_registration_pkr": 0,
+      "working_capital_pkr": 0,
+      "monthly_rent_pkr": 100000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_sales_pkr": 1000000,
+      "monthly_cogs_pkr": 600000,
+      "input_source": "user_supplied",
+      "evidence_class": "user_declared",
+      "verification_status": "unverified",
+      "estimate_status": "estimate"
+    },
+    "expected": {
+      "calculation_status": "complete",
+      "initial_investment_pkr": 0,
+      "annualized_roi_status": "unavailable_non_positive_denominator",
+      "cash_runway_status": "not_applicable_positive_or_zero_cashflow",
+      "risks": {
+        "insufficient_working_capital": "triggered"
+      }
+    }
+  },
+  "online_optional_premises": {
+    "input": {
+      "category_id": "BIZ-032",
+      "business_area_sqft": null,
+      "security_advance_pkr": null,
+      "fitout_setup_pkr": null,
+      "monthly_rent_pkr": null,
+      "equipment_setup_pkr": 300000,
+      "opening_inventory_pkr": 400000,
+      "licensing_registration_pkr": 50000,
+      "working_capital_pkr": 600000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_sales_pkr": 1000000,
+      "monthly_cogs_pkr": 600000,
+      "input_source": "user_supplied",
+      "evidence_class": "user_declared",
+      "verification_status": "unverified",
+      "estimate_status": "estimate"
+    },
+    "expected": {
+      "category_id": "BIZ-032",
+      "calculation_status": "complete",
+      "initial_investment_pkr": 1350000,
+      "monthly_fixed_operating_cost_pkr": 250000,
+      "gross_profit_pkr": 400000,
+      "gross_margin_pct": 40,
+      "monthly_operating_profit_pkr": 150000,
+      "break_even_revenue_pkr": 625000,
+      "annualized_roi_pct": 133.33,
+      "cash_runway_status": "not_applicable_positive_or_zero_cashflow",
+      "missing_inputs": []
+    }
+  },
+  "missing_sales": {
+    "input": {
+      "category_id": "BIZ-001",
+      "business_area_sqft": 1000,
+      "security_advance_pkr": 200000,
+      "fitout_setup_pkr": 500000,
+      "equipment_setup_pkr": 300000,
+      "opening_inventory_pkr": 400000,
+      "licensing_registration_pkr": 50000,
+      "working_capital_pkr": 600000,
+      "monthly_rent_pkr": 100000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_cogs_pkr": 600000,
+      "input_source": "user_supplied",
+      "evidence_class": "user_declared",
+      "verification_status": "unverified",
+      "estimate_status": "estimate"
+    },
+    "expected": {
+      "calculation_status": "incomplete",
+      "gross_profit_status": "unavailable_missing_input",
+      "monthly_operating_profit_status": "unavailable_missing_input",
+      "break_even_status": "unavailable_missing_input",
+      "annualized_roi_status": "unavailable_missing_input",
+      "cash_runway_status": "unavailable_missing_input",
+      "missing_inputs": ["monthly_sales_pkr"],
+      "risks": {
+        "missing_financial_inputs": "triggered"
+      }
+    }
+  },
+  "verified_provenance": {
+    "input": {
+      "category_id": "BIZ-001",
+      "business_area_sqft": 1000,
+      "security_advance_pkr": 200000,
+      "fitout_setup_pkr": 500000,
+      "equipment_setup_pkr": 300000,
+      "opening_inventory_pkr": 400000,
+      "licensing_registration_pkr": 50000,
+      "working_capital_pkr": 600000,
+      "monthly_rent_pkr": 100000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_sales_pkr": 1000000,
+      "monthly_cogs_pkr": 600000,
+      "input_source": "imported",
+      "evidence_class": "verified",
+      "verification_status": "verified",
+      "estimate_status": "actual"
+    },
+    "expected": {
+      "calculation_status": "complete",
+      "risks": {
+        "unverified_assumptions": "not_triggered"
+      }
+    }
+  },
+  "legacy_alias": {
+    "input": {
+      "business_category": "Grocery / General Stores",
+      "business_area_sqft": 1000,
+      "security_advance_pkr": 200000,
+      "fitout_setup_pkr": 500000,
+      "equipment_setup_pkr": 300000,
+      "opening_inventory_pkr": 400000,
+      "licensing_registration_pkr": 50000,
+      "working_capital_pkr": 600000,
+      "monthly_rent_pkr": 100000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_sales_pkr": 1000000,
+      "monthly_cogs_pkr": 600000,
+      "input_source": "user_supplied",
+      "evidence_class": "user_declared",
+      "verification_status": "unverified",
+      "estimate_status": "estimate"
+    },
+    "expected": {
+      "category_id": "BIZ-001",
+      "resolved_from": "legacy_name",
+      "calculation_status": "complete"
+    }
+  },
+  "below_break_even_high_investment": {
+    "input": {
+      "category_id": "BIZ-001",
+      "business_area_sqft": 1000,
+      "security_advance_pkr": 1000000,
+      "fitout_setup_pkr": 2000000,
+      "equipment_setup_pkr": 1500000,
+      "opening_inventory_pkr": 1000000,
+      "licensing_registration_pkr": 100000,
+      "working_capital_pkr": 600000,
+      "monthly_rent_pkr": 100000,
+      "staff_count": 4,
+      "monthly_payroll_pkr": 200000,
+      "monthly_utilities_pkr": 30000,
+      "monthly_other_opex_pkr": 20000,
+      "monthly_sales_pkr": 500000,
+      "monthly_cogs_pkr": 250000,
+      "input_source": "user_supplied",
+      "evidence_class": "user_declared",
+      "verification_status": "unverified",
+      "estimate_status": "estimate"
+    },
+    "expected": {
+      "calculation_status": "complete",
+      "initial_investment_pkr": 6200000,
+      "monthly_fixed_operating_cost_pkr": 350000,
+      "gross_profit_pkr": 250000,
+      "gross_margin_pct": 50,
+      "monthly_operating_profit_pkr": -100000,
+      "break_even_revenue_pkr": 700000,
+      "annualized_roi_pct": -19.35,
+      "cash_runway_months": 6,
+      "risks": {
+        "high_initial_investment": "triggered",
+        "negative_operating_profit": "triggered",
+        "high_fixed_operating_costs": "triggered",
+        "revenue_below_break_even": "triggered",
+        "low_contribution_margin": "not_triggered",
+        "insufficient_working_capital": "triggered"
+      }
+    }
+  }
+}

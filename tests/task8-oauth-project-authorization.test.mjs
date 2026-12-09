@@ -20,13 +20,13 @@ const FALLBACK = '/account/security';
 const {
   resolveSafeRedirect,
   SAFE_REDIRECT_FALLBACK,
-} = await import('../src/lib/security/safe-redirect.ts');
+} = await import('../apps/backend/src/lib/security/safe-redirect.ts');
 const {
   actionBelongsToMetadata,
   authorizeProjectRequest,
   isValidActionId,
   isValidProjectId,
-} = await import('../src/lib/security/project-authorization.ts');
+} = await import('../apps/backend/src/lib/security/project-authorization.ts');
 
 console.log('\n================ TASK 8 OAUTH / PROJECT AUTHZ ================');
 
@@ -181,12 +181,12 @@ assert.equal(actionBelongsToMetadata({}, 'a-1'), false);
 // ---------------------------------------------------------------------------
 console.log('\n[3] Route wiring (supplementary static checks)...');
 
-assert.ok(read('src/app/auth/callback/route.ts').includes('resolveSafeRedirect('));
+assert.ok(read('apps/frontend/src/app/auth/callback/route.ts').includes('resolveSafeRedirect('));
 for (const route of [
-  'src/app/api/projects/[id]/advisory/route.ts',
-  'src/app/api/projects/[id]/advisory/simulation/route.ts',
-  'src/app/api/projects/[id]/advisory/actions/[actionId]/route.ts',
-  'src/app/api/projects/[id]/feasibility/route.ts',
+  'apps/backend/src/app/api/projects/[id]/advisory/route.ts',
+  'apps/backend/src/app/api/projects/[id]/advisory/simulation/route.ts',
+  'apps/backend/src/app/api/projects/[id]/advisory/actions/[actionId]/route.ts',
+  'apps/backend/src/app/api/projects/[id]/feasibility/route.ts',
 ]) {
   const source = read(route);
   assert.ok(source.includes('requireProjectAccess('), `${route} must use the shared gate`);
