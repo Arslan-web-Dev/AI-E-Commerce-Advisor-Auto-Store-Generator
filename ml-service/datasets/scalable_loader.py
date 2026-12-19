@@ -231,14 +231,14 @@ def load_training_dataframe(
                     adapted_chunk = normalize_categorical_text(adapted_chunk)
                     adapted_chunk = downcast_numeric(adapted_chunk)
                     if not adapted_chunk.empty:
-                        staged_path = Path(staging_dir) / f"part-{chunk_index:06d}.pkl"
-                        adapted_chunk.to_pickle(staged_path)
+                        staged_path = Path(staging_dir) / f"part-{chunk_index:06d}.parquet"
+                        adapted_chunk.to_parquet(staged_path)
                         staged_paths.append(staged_path)
                         loaded_rows_acc += len(adapted_chunk)
                 if not staged_paths:
                     raise ValueError("No labelled rows remain after legacy schema adaptation.")
                 final_df = pd.concat(
-                    (pd.read_pickle(staged_path) for staged_path in staged_paths),
+                    (pd.read_parquet(staged_path) for staged_path in staged_paths),
                     ignore_index=True,
                 )
             sampling_applied = max_rows is not None and total_rows_scanned > len(final_df)
@@ -333,8 +333,8 @@ def load_training_dataframe(
 
                     chunk = normalize_categorical_text(chunk)
                     chunk = downcast_numeric(chunk)
-                    staged_path = Path(staging_dir) / f"part-{len(staged_paths):06d}.pkl"
-                    chunk.to_pickle(staged_path)
+                    staged_path = Path(staging_dir) / f"part-{len(staged_paths):06d}.parquet"
+                    chunk.to_parquet(staged_path)
                     staged_paths.append(staged_path)
                     loaded_rows_acc += len(chunk)
 
@@ -344,7 +344,7 @@ def load_training_dataframe(
 
                 final_df = (
                     pd.concat(
-                        (pd.read_pickle(staged_path) for staged_path in staged_paths),
+                        (pd.read_parquet(staged_path) for staged_path in staged_paths),
                         ignore_index=True,
                     )
                     if staged_paths
