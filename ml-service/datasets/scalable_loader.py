@@ -104,12 +104,6 @@ def _iter_raw_chunks(
         yield df
 
 
-def _locality_in_sample(locality_val: str, sample_fraction: float, seed: int) -> bool:
-    digest = hashlib.blake2b(f"{seed}:{locality_val}".encode("utf-8"), digest_size=8).digest()
-    val = int.from_bytes(digest, "big") / float(2**64 - 1)
-    return val <= sample_fraction
-
-
 def load_training_dataframe(
     file_path: Path | str,
     *,
@@ -238,11 +232,32 @@ def load_training_dataframe(
                 total_known = 0
                 for count_chunk in _iter_raw_chunks(path, fmt, usecols=[target_col], chunksize=chunksize):
                     total_known += int(count_chunk[target_col].notna().sum())
-            sample_fraction = (
-                min(1.0, max_rows / float(total_known))
-                if max_rows is not None and active_group and total_known and total_known > max_rows
-                else None
-            )
+
+            selected_localities = None
+            if max_rows is not None and active_group and total_known and total_known > max_rows:
+                locality_counts: Dict[str, int] = {}
+                for count_chunk in _iter_raw_chunks(
+                    path, fmt, usecols=[active_group, target_col], chunksize=chunksize
+                ):
+                    valid = count_chunk.dropna(subset=[target_col])
+                    for locality, count in valid[active_group].astype(str).value_counts().items():
+                        locality_counts[str(locality)] = locality_counts.get(str(locality), 0) + int(count)
+                ordered_localities = sorted(
+                    locality_counts,
+                    key=lambda locality: hashlib.blake2b(
+                        f"{random_seed}:{locality}".encode("utf-8"), digest_size=8
+                    ).digest(),
+                )
+                selected_localities = set()
+                selected_rows = 0
+                for locality in ordered_localities:
+                    locality_rows = locality_counts[locality]
+                    if selected_localities and selected_rows + locality_rows > max_rows:
+                        break
+                    selected_localities.add(locality)
+                    selected_rows += locality_rows
+                    if selected_rows >= max_rows:
+                        break
 
             with tempfile.TemporaryDirectory(prefix="ml-loader-") as staging_dir:
                 for raw_chunk in _iter_raw_chunks(path, fmt, usecols=usecols, chunksize=chunksize):
@@ -258,20 +273,16 @@ def load_training_dataframe(
                         )
 
                     if max_rows is not None:
-                        if active_group and sample_fraction is not None:
-                            keep_mask = chunk[active_group].astype(str).map(
-                                lambda loc: _locality_in_sample(loc, sample_fraction, random_seed)
-                            )
-                            if not bool(keep_mask.all()):
+                        if active_group and selected_localities is not None:
+                            chunk = chunk.loc[chunk[active_group].astype(str).isin(selected_localities)]
+                        else:
+                            remaining = max_rows - loaded_rows_acc
+                            if remaining <= 0:
                                 capped_by_max_rows = True
-                            chunk = chunk.loc[keep_mask]
-                        remaining = max_rows - loaded_rows_acc
-                        if remaining <= 0:
-                            capped_by_max_rows = True
-                            break
-                        if len(chunk) > remaining:
-                            capped_by_max_rows = True
-                            chunk = chunk.iloc[:remaining]
+                                break
+                            if len(chunk) > remaining:
+                                capped_by_max_rows = True
+                                chunk = chunk.iloc[:remaining]
 
                     if chunk.empty:
                         continue
@@ -283,7 +294,7 @@ def load_training_dataframe(
                     staged_paths.append(staged_path)
                     loaded_rows_acc += len(chunk)
 
-                    if max_rows is not None and loaded_rows_acc >= max_rows and not active_group:
+                    if max_rows is not None and loaded_rows_acc >= max_rows and selected_localities is None:
                         capped_by_max_rows = True
                         break
 
@@ -301,8 +312,8 @@ def load_training_dataframe(
                 or (max_rows is not None and valid_target_rows_seen > len(final_df))
             )
             sampling_strategy = (
-                f"deterministic_locality_group_hash_then_cap(max_rows={max_rows})"
-                if sampling_applied and active_group and sample_fraction is not None
+                f"deterministic_complete_locality_groups(max_rows={max_rows})"
+                if sampling_applied and active_group and selected_localities is not None
                 else (f"streaming_cap(max_rows={max_rows})" if sampling_applied else "none")
             )
 
