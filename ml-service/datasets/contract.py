@@ -886,7 +886,6 @@ def detect_dataset_schema(columns: Iterable[str]) -> str:
         "initial_capital_pkr",
         "monthly_operating_cost_pkr",
         "expected_monthly_revenue_pkr",
-        "data_source",
     }
     if legacy_markers.issubset(col_set):
         return LEGACY_FR4_SCHEMA_VERSION
