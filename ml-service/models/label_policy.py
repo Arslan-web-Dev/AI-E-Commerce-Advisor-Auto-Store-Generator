@@ -268,6 +268,15 @@ def artifact_ready_for_serving(bundle: Dict[str, Any]) -> bool:
         return False
     if not bundle.get("cv_metrics") or not bundle.get("feature_columns"):
         return False
+    evaluation_protocol = bundle.get("evaluation_protocol")
+    if isinstance(evaluation_protocol, dict):
+        if evaluation_protocol.get("cv_metrics_available") is False:
+            return False
+        if str(evaluation_protocol.get("evaluation_strategy", "")).startswith("out_of_core"):
+            return False
+    cv_metrics = bundle.get("cv_metrics")
+    if isinstance(cv_metrics, dict) and str(cv_metrics.get("strategy", "")).startswith("out_of_core"):
+        return False
     if bundle.get("approved_for_production") is not True:
         return False
     if bundle.get("training_mode") != "production":

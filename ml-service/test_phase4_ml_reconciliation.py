@@ -495,14 +495,6 @@ def test_representative_scale_streaming_and_colab_artifacts():
         loaded_df, manifest = load_training_dataframe(
             csv_path,
             target_col="net_operating_profit_pkr",
-            group_column="locality_id",
-            chunksize=5_000,
-            max_rows=None,
-            validate_contract=True,
-            execution_mode="local",
-        ) if False else load_training_dataframe(
-            csv_path,
-            target_col="net_operating_profit_pkr",
             group_col="locality_id",
             chunksize=5_000,
             max_rows=None,

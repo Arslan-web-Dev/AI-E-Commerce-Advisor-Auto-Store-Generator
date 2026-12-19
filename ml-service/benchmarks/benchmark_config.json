@@ -1,0 +1,45 @@
+{
+  "schema_version": "ml-pipeline-benchmark-v1",
+  "description": "Reproducible staged Parquet ingestion + training benchmarks. Results are measured at runtime and never embedded.",
+  "profiles": {
+    "smoke_synthetic": {
+      "description": "Fast synthetic end-to-end smoke benchmark for CI and local verification.",
+      "dataset_path": null,
+      "synthetic": {
+        "rows": 1500,
+        "num_localities": 24,
+        "random_seed": 42
+      },
+      "target_col": "net_operating_profit_pkr",
+      "problem_type": "regression",
+      "group_column": "locality_id",
+      "chunksize": 250,
+      "max_rows": null,
+      "execution_strategy": "out_of_core",
+      "batch_size": 250,
+      "test_size": 0.2,
+      "preprocessing_sample_size": 500,
+      "evaluation_reservoir_size": 500,
+      "expected_rows": 1500,
+      "require_expected_rows": true,
+      "fail_closed_if_missing": false
+    },
+    "full_1748000": {
+      "description": "Full-scale Punjab dataset benchmark. Stays pending unless the real 1,748,000-row dataset is supplied.",
+      "dataset_path": "Punjab_Full_Dataset_1_748_000_Complete/Punjab_Full_Dataset_1_748_000_Complete.csv",
+      "target_col": "net_operating_profit_pkr",
+      "problem_type": "regression",
+      "group_column": "locality_id",
+      "chunksize": 50000,
+      "max_rows": null,
+      "execution_strategy": "out_of_core",
+      "batch_size": 50000,
+      "test_size": 0.2,
+      "preprocessing_sample_size": 20000,
+      "evaluation_reservoir_size": 20000,
+      "expected_rows": 1748000,
+      "require_expected_rows": true,
+      "fail_closed_if_missing": true
+    }
+  }
+}
