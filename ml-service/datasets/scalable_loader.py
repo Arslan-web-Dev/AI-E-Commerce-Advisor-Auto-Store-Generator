@@ -14,6 +14,7 @@ import hashlib
 import json
 import time
 import tracemalloc
+import tempfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -158,40 +159,55 @@ def load_training_dataframe(
                     + "; ".join(validation_report["errors"])
                 )
 
-        if target_col not in columns:
-            raise ValueError(f"Target column '{target_col}' not found in dataset.")
-
         schema_adapted_from: Optional[str] = None
         if detected_schema == LEGACY_FR4_SCHEMA_VERSION and adapt_legacy_to_punjab:
-            # Explicit migration adapter requested for legacy 41-col files
-            raw_chunks = list(_iter_raw_chunks(path, fmt, usecols=None, chunksize=chunksize))
-            raw_df = pd.concat(raw_chunks, ignore_index=True) if raw_chunks else pd.DataFrame()
-            adapted_df = adapt_legacy_fr4_to_punjab_contract(raw_df)
-            schema_adapted_from = LEGACY_FR4_SCHEMA_VERSION
-            columns = list(adapted_df.columns)
-            detected_schema = SCHEMA_VERSION
-            schema_spec = build_feature_schema(target_col=target_col, available_columns=columns)
-            keep_cols = list(
-                dict.fromkeys(
-                    [
+            # Adapt each legacy chunk independently so raw input is never accumulated in RAM.
+            staged_paths: List[Path] = []
+            total_rows_scanned = 0
+            loaded_rows_acc = 0
+            with tempfile.TemporaryDirectory(prefix="ml-loader-") as staging_dir:
+                for chunk_index, raw_chunk in enumerate(
+                    _iter_raw_chunks(path, fmt, usecols=None, chunksize=chunksize)
+                ):
+                    total_rows_scanned += len(raw_chunk)
+                    adapted_chunk = adapt_legacy_fr4_to_punjab_contract(raw_chunk)
+                    if target_col not in adapted_chunk.columns:
+                        raise ValueError(
+                            f"Target column '{target_col}' not found after legacy adaptation."
+                        )
+                    schema_adapted_from = LEGACY_FR4_SCHEMA_VERSION
+                    columns = list(adapted_chunk.columns)
+                    detected_schema = SCHEMA_VERSION
+                    schema_spec = build_feature_schema(target_col=target_col, available_columns=columns)
+                    keep_cols = list(dict.fromkeys([
                         *schema_spec["feature_columns"],
                         *([group_col] if group_col and group_col in columns else []),
                         target_col,
-                    ]
+                    ]))
+                    adapted_chunk = adapted_chunk[keep_cols].dropna(subset=[target_col])
+                    if max_rows is not None:
+                        remaining = max_rows - loaded_rows_acc
+                        if remaining <= 0:
+                            break
+                        adapted_chunk = adapted_chunk.iloc[:remaining]
+                    adapted_chunk = normalize_categorical_text(adapted_chunk)
+                    adapted_chunk = downcast_numeric(adapted_chunk)
+                    if not adapted_chunk.empty:
+                        staged_path = Path(staging_dir) / f"part-{chunk_index:06d}.pkl"
+                        adapted_chunk.to_pickle(staged_path)
+                        staged_paths.append(staged_path)
+                        loaded_rows_acc += len(adapted_chunk)
+                if not staged_paths:
+                    raise ValueError("No labelled rows remain after legacy schema adaptation.")
+                final_df = pd.concat(
+                    (pd.read_pickle(staged_path) for staged_path in staged_paths),
+                    ignore_index=True,
                 )
-            )
-            final_df = adapted_df[keep_cols].copy()
-            total_rows_scanned = len(final_df)
-            if max_rows is not None and len(final_df) > max_rows:
-                final_df = final_df.iloc[:max_rows].copy()
-                sampling_applied = True
-                sampling_strategy = f"head_cap_{max_rows}"
-            else:
-                sampling_applied = False
-                sampling_strategy = "none"
-            final_df = normalize_categorical_text(final_df)
-            final_df = downcast_numeric(final_df)
+            sampling_applied = max_rows is not None and total_rows_scanned > len(final_df)
+            sampling_strategy = f"legacy_chunk_cap({max_rows})" if sampling_applied else "none"
         else:
+            if target_col not in columns:
+                raise ValueError(f"Target column '{target_col}' not found in dataset.")
             schema_spec = build_feature_schema(
                 target_col=target_col,
                 available_columns=columns,
@@ -216,13 +232,26 @@ def load_training_dataframe(
             if max_rows is not None and total_known and total_known > max_rows:
                 sample_fraction = min(1.0, max_rows / float(total_known))
 
-            chunks: List[pd.DataFrame] = []
+            staged_paths: List[Path] = []
             total_rows_scanned = 0
             valid_target_rows_seen = 0
             loaded_rows_acc = 0
             capped_by_max_rows = False
 
-            for raw_chunk in _iter_raw_chunks(path, fmt, usecols=usecols, chunksize=chunksize):
+            # First pass supplies a reliable sampling denominator even when
+            # validation is intentionally delegated to an upstream caller.
+            total_known = (validation_report or {}).get("total_records")
+            active_group = group_col if (group_col and group_col in columns) else None
+            if max_rows is not None and total_known is None and active_group:
+                total_known = 0
+                for count_chunk in _iter_raw_chunks(path, fmt, usecols=[target_col], chunksize=chunksize):
+                    total_known += int(count_chunk[target_col].notna().sum())
+            sample_fraction: Optional[float] = None
+            if max_rows is not None and total_known and total_known > max_rows and active_group:
+                sample_fraction = min(1.0, max_rows / float(total_known))
+
+            with tempfile.TemporaryDirectory(prefix="ml-loader-") as staging_dir:
+                for raw_chunk in _iter_raw_chunks(path, fmt, usecols=usecols, chunksize=chunksize):
                 total_rows_scanned += len(raw_chunk)
                 chunk = raw_chunk.dropna(subset=[target_col])
                 valid_target_rows_seen += len(chunk)
@@ -255,18 +284,23 @@ def load_training_dataframe(
 
                 chunk = normalize_categorical_text(chunk)
                 chunk = downcast_numeric(chunk)
-                chunks.append(chunk)
+                staged_path = Path(staging_dir) / f"part-{len(staged_paths):06d}.pkl"
+                chunk.to_pickle(staged_path)
+                staged_paths.append(staged_path)
                 loaded_rows_acc += len(chunk)
 
                 if max_rows is not None and loaded_rows_acc >= max_rows and not active_group:
                     capped_by_max_rows = True
                     break
 
-            final_df = (
-                pd.concat(chunks, ignore_index=True)
-                if chunks
-                else pd.DataFrame(columns=usecols)
-            )
+                final_df = (
+                    pd.concat(
+                        (pd.read_pickle(staged_path) for staged_path in staged_paths),
+                        ignore_index=True,
+                    )
+                    if staged_paths
+                    else pd.DataFrame(columns=usecols)
+                )
             sampling_applied = bool(capped_by_max_rows or (max_rows is not None and total_rows_scanned > len(final_df)))
             sampling_strategy = (
                 f"deterministic_locality_group_hash(max_rows={max_rows})"
