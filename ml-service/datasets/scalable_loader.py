@@ -226,72 +226,66 @@ def load_training_dataframe(
                 )
             )
 
-            # Determine row budget fraction if max_rows requested and validation_report known
-            total_known = (validation_report or {}).get("total_records")
-            sample_fraction: Optional[float] = None
-            if max_rows is not None and total_known and total_known > max_rows:
-                sample_fraction = min(1.0, max_rows / float(total_known))
-
             staged_paths: List[Path] = []
             total_rows_scanned = 0
             valid_target_rows_seen = 0
             loaded_rows_acc = 0
             capped_by_max_rows = False
 
-            # First pass supplies a reliable sampling denominator even when
-            # validation is intentionally delegated to an upstream caller.
+            # Obtain a valid-row denominator when contract validation was delegated.
             total_known = (validation_report or {}).get("total_records")
-            active_group = group_col if (group_col and group_col in columns) else None
             if max_rows is not None and total_known is None and active_group:
                 total_known = 0
                 for count_chunk in _iter_raw_chunks(path, fmt, usecols=[target_col], chunksize=chunksize):
                     total_known += int(count_chunk[target_col].notna().sum())
-            sample_fraction: Optional[float] = None
-            if max_rows is not None and total_known and total_known > max_rows and active_group:
-                sample_fraction = min(1.0, max_rows / float(total_known))
+            sample_fraction = (
+                min(1.0, max_rows / float(total_known))
+                if max_rows is not None and active_group and total_known and total_known > max_rows
+                else None
+            )
 
             with tempfile.TemporaryDirectory(prefix="ml-loader-") as staging_dir:
                 for raw_chunk in _iter_raw_chunks(path, fmt, usecols=usecols, chunksize=chunksize):
-                total_rows_scanned += len(raw_chunk)
-                chunk = raw_chunk.dropna(subset=[target_col])
-                valid_target_rows_seen += len(chunk)
-                if chunk.empty:
-                    continue
+                    total_rows_scanned += len(raw_chunk)
+                    chunk = raw_chunk.dropna(subset=[target_col])
+                    valid_target_rows_seen += len(chunk)
+                    if chunk.empty:
+                        continue
 
-                if "business_category" in chunk.columns:
-                    chunk, _ = normalize_category_columns(
-                        chunk, allow_legacy_aliases=True, inplace=False
-                    )
-
-                if max_rows is not None:
-                    if active_group and sample_fraction is not None:
-                        keep_mask = chunk[active_group].astype(str).map(
-                            lambda loc: _locality_in_sample(loc, sample_fraction, random_seed)
+                    if "business_category" in chunk.columns:
+                        chunk, _ = normalize_category_columns(
+                            chunk, allow_legacy_aliases=True, inplace=False
                         )
-                        if not bool(keep_mask.all()):
+
+                    if max_rows is not None:
+                        if active_group and sample_fraction is not None:
+                            keep_mask = chunk[active_group].astype(str).map(
+                                lambda loc: _locality_in_sample(loc, sample_fraction, random_seed)
+                            )
+                            if not bool(keep_mask.all()):
+                                capped_by_max_rows = True
+                            chunk = chunk.loc[keep_mask]
+                        remaining = max_rows - loaded_rows_acc
+                        if remaining <= 0:
                             capped_by_max_rows = True
-                        chunk = chunk.loc[keep_mask]
-                    remaining = max_rows - loaded_rows_acc
-                    if remaining <= 0:
+                            break
+                        if len(chunk) > remaining:
+                            capped_by_max_rows = True
+                            chunk = chunk.iloc[:remaining]
+
+                    if chunk.empty:
+                        continue
+
+                    chunk = normalize_categorical_text(chunk)
+                    chunk = downcast_numeric(chunk)
+                    staged_path = Path(staging_dir) / f"part-{len(staged_paths):06d}.pkl"
+                    chunk.to_pickle(staged_path)
+                    staged_paths.append(staged_path)
+                    loaded_rows_acc += len(chunk)
+
+                    if max_rows is not None and loaded_rows_acc >= max_rows and not active_group:
                         capped_by_max_rows = True
                         break
-                    if len(chunk) > remaining:
-                        capped_by_max_rows = True
-                        chunk = chunk.iloc[:remaining]
-
-                if chunk.empty:
-                    continue
-
-                chunk = normalize_categorical_text(chunk)
-                chunk = downcast_numeric(chunk)
-                staged_path = Path(staging_dir) / f"part-{len(staged_paths):06d}.pkl"
-                chunk.to_pickle(staged_path)
-                staged_paths.append(staged_path)
-                loaded_rows_acc += len(chunk)
-
-                if max_rows is not None and loaded_rows_acc >= max_rows and not active_group:
-                    capped_by_max_rows = True
-                    break
 
                 final_df = (
                     pd.concat(
@@ -301,10 +295,14 @@ def load_training_dataframe(
                     if staged_paths
                     else pd.DataFrame(columns=usecols)
                 )
-            sampling_applied = bool(capped_by_max_rows or (max_rows is not None and total_rows_scanned > len(final_df)))
+
+            sampling_applied = bool(
+                capped_by_max_rows
+                or (max_rows is not None and valid_target_rows_seen > len(final_df))
+            )
             sampling_strategy = (
-                f"deterministic_locality_group_hash(max_rows={max_rows})"
-                if sampling_applied and active_group
+                f"deterministic_locality_group_hash_then_cap(max_rows={max_rows})"
+                if sampling_applied and active_group and sample_fraction is not None
                 else (f"streaming_cap(max_rows={max_rows})" if sampling_applied else "none")
             )
 
