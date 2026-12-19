@@ -573,5 +573,63 @@ def test_representative_scale_streaming_and_colab_artifacts():
     nb_text = (colab_dir / "feasibility_training.ipynb").read_text(encoding="utf-8")
     nb_json = json.loads(nb_text)
     assert len(nb_json["cells"]) >= 8
+    assert "N/A (CV-only)" in nb_text
     for forbidden in ("AIzaSy", "sb_secret_", "internal-dev-ml-secret-key-2026"):
         assert forbidden not in nb_text
+
+
+def test_partitioned_parquet_staging_and_out_of_core_training():
+    from datasets.scalable_loader import stage_to_partitioned_parquet
+    from models.candidate_models import candidate_catalog
+
+    cat = candidate_catalog("regression")
+    assert cat["ridge"]["training_strategy"] == "in_memory_full_matrix"
+    assert cat["xgboost_regressor"]["training_strategy"] == "histogram_tree_scalable"
+
+    df = _build_punjab_35cat_df(num_rows=350, num_localities=14, seed=42)
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "src.csv"
+        part_dir = Path(tmp) / "staged_parts"
+        df.to_csv(csv_path, index=False)
+
+        stage_manifest = stage_to_partitioned_parquet(
+            csv_path,
+            part_dir,
+            target_col="net_operating_profit_pkr",
+            group_col="locality_id",
+            chunksize=100,
+            validate_contract=True,
+        )
+        assert stage_manifest["materialized_in_memory"] is False
+        assert stage_manifest["partition_count"] >= 3
+        assert (part_dir / "parquet_manifest.json").is_file()
+
+        # Directory load_training_dataframe works directly on partitioned Parquet dirs
+        loaded_from_parts, dir_manifest = load_training_dataframe(
+            part_dir,
+            target_col="net_operating_profit_pkr",
+            group_col="locality_id",
+            chunksize=100,
+            validate_contract=False,
+        )
+        assert len(loaded_from_parts) == 350
+        assert dir_manifest["materialized_in_memory"] is True
+
+        # Out-of-core SGDRegressor streams partitioned Parquet without materializing full dataset
+        ooc_res = trainer.train_incremental_from_parquet(
+            part_dir,
+            target_col="net_operating_profit_pkr",
+            problem_type="regression",
+            group_column="locality_id",
+            batch_size=100,
+            test_size=0.25,
+            artifacts_dir=Path(tmp) / "ooc_artifacts",
+            dataset_info={"is_sample": True, "data_source": "synthetic"},
+        )
+        assert ooc_res["training_execution_strategy"] == "out_of_core_parquet_streaming"
+        assert ooc_res["materialized_in_memory"] is False
+        assert ooc_res["dev_holdout_locality_overlap"] == 0
+        assert ooc_res["approved_for_production"] is False
+        assert ooc_res["label_approval_status"] == "BLOCKED"
+        assert Path(ooc_res["artifact_path"]).is_file()
+        assert Path(ooc_res["artifact_manifest_path"]).is_file()
