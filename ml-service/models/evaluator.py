@@ -55,9 +55,16 @@ def evaluate_classification(y_true, y_pred, y_prob=None, labels: Optional[List[s
         y_prob_arr = np.asarray(y_prob, dtype=float)
         try:
             if n_unique == 2 and y_prob_arr.ndim == 2 and y_prob_arr.shape[1] >= 2:
-                pos_label = label_list[1] if len(label_list) == 2 else str(np.unique(y_true_arr)[1])
+                if len(label_list) == 2:
+                    pos_label = label_list[1]
+                    pos_index = 1
+                else:
+                    pos_label = str(np.unique(y_true_arr.astype(str))[1])
+                    pos_index = label_list.index(pos_label) if pos_label in label_list else 1
+                if pos_index >= y_prob_arr.shape[1]:
+                    pos_index = y_prob_arr.shape[1] - 1
                 y_bin = (y_true_arr.astype(str) == pos_label).astype(int)
-                p_pos = np.clip(y_prob_arr[:, 1], 1e-15, 1.0 - 1e-15)
+                p_pos = np.clip(y_prob_arr[:, pos_index], 1e-15, 1.0 - 1e-15)
                 roc_auc = float(roc_auc_score(y_bin, p_pos))
                 pr_auc = float(average_precision_score(y_bin, p_pos))
                 brier = float(brier_score_loss(y_bin, p_pos))

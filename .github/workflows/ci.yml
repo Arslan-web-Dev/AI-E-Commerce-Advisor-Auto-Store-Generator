@@ -138,5 +138,8 @@ jobs:
       - name: Run ML reconciliation and grouped-split tests
         working-directory: ml-service
         run: python -m pytest test_phase4_ml_reconciliation.py -q
+      - name: Run ML pipeline correctness and artifact-integrity tests
+        working-directory: ml-service
+        run: python -m pytest test_ml_pipeline_correctness.py -q
       - name: Compile-check the ML service
         run: python -m compileall -q ml-service
