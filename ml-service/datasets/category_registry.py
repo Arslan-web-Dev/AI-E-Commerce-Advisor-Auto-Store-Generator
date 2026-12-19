@@ -281,3 +281,150 @@ def get_registered_category_names(*, include_legacy: bool = True) -> List[str]:
                 seen.add(key)
                 names.append(candidate)
     return names
+
+
+def canonicalize_category_value(
+    value: Optional[str],
+    *,
+    allow_legacy_aliases: bool = True,
+) -> Dict[str, Any]:
+    """Resolve a category ID, slug, canonical display name or approved legacy alias.
+
+    Fails closed by raising ``ValueError`` for any empty or unregistered string.
+    Never guesses or silently maps unapproved names to fallback categories.
+    """
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("business_category must be a non-empty registered category.")
+
+    text = value.strip()
+    by_id = get_category(text)
+    if by_id:
+        return {
+            "category_id": by_id["category_id"],
+            "display_name": by_id["display_name"],
+            "slug": by_id["slug"],
+            "input_profile_id": by_id["input_profile_id"],
+            "resolved_from": "category_id",
+            "is_legacy_alias": False,
+        }
+
+    by_slug = get_category_by_slug(text)
+    if by_slug:
+        return {
+            "category_id": by_slug["category_id"],
+            "display_name": by_slug["display_name"],
+            "slug": by_slug["slug"],
+            "input_profile_id": by_slug["input_profile_id"],
+            "resolved_from": "slug",
+            "is_legacy_alias": False,
+        }
+
+    normalized = normalize_category_name(text)
+    for category in get_categories():
+        if normalize_category_name(category["display_name"]) == normalized:
+            return {
+                "category_id": category["category_id"],
+                "display_name": category["display_name"],
+                "slug": category["slug"],
+                "input_profile_id": category["input_profile_id"],
+                "resolved_from": "canonical_display_name",
+                "is_legacy_alias": False,
+            }
+        if allow_legacy_aliases and any(
+            normalize_category_name(legacy) == normalized
+            for legacy in category["legacy_names"]
+        ):
+            return {
+                "category_id": category["category_id"],
+                "display_name": category["display_name"],
+                "slug": category["slug"],
+                "input_profile_id": category["input_profile_id"],
+                "resolved_from": "legacy_alias",
+                "is_legacy_alias": True,
+            }
+
+    raise ValueError(
+        f"Unregistered business_category '{value}'. Expected one of the 35 canonical "
+        "Punjab categories (BIZ-001..BIZ-035) or an approved legacy alias."
+    )
+
+
+def normalize_category_columns(
+    df: Any,
+    *,
+    category_col: str = "business_category",
+    category_id_col: str = "category_id",
+    allow_legacy_aliases: bool = True,
+    inplace: bool = False,
+) -> tuple[Any, Dict[str, Any]]:
+    """Validate and canonicalize category columns on a pandas DataFrame.
+
+    Raises ``ValueError`` if ``business_category`` is missing, contains null or
+    unregistered values, or disagrees with ``category_id``.
+    """
+    if category_col not in df.columns:
+        raise ValueError(f"{category_col} is required and must match the 35-category Punjab registry.")
+
+    target_df = df if inplace else df.copy()
+    raw_series = target_df[category_col]
+    if raw_series.isna().any():
+        missing_count = int(raw_series.isna().sum())
+        raise ValueError(f"{category_col} contains {missing_count} null/missing value(s).")
+
+    unique_raw = [str(v) for v in raw_series.unique().tolist()]
+    resolved_map: Dict[str, Dict[str, Any]] = {}
+    legacy_aliases_mapped: Dict[str, str] = {}
+    invalid_values: List[str] = []
+
+    for raw_val in unique_raw:
+        try:
+            info = canonicalize_category_value(
+                raw_val, allow_legacy_aliases=allow_legacy_aliases
+            )
+            resolved_map[raw_val] = info
+            if info["is_legacy_alias"]:
+                legacy_aliases_mapped[raw_val] = info["display_name"]
+        except ValueError:
+            invalid_values.append(raw_val)
+
+    if invalid_values:
+        raise ValueError(
+            f"{category_col} contains unregistered categories: {sorted(invalid_values)}. "
+            "Use canonical Punjab 35-category IDs/names or approved legacy aliases."
+        )
+
+    if category_id_col in target_df.columns:
+        id_series = target_df[category_id_col]
+        if id_series.isna().any():
+            raise ValueError(f"{category_id_col} contains null value(s).")
+        pairs = (
+            target_df[[category_id_col, category_col]]
+            .astype(str)
+            .drop_duplicates()
+            .itertuples(index=False)
+        )
+        mismatches: List[tuple[str, str]] = []
+        for cid_val, cat_val in pairs:
+            cid_info = canonicalize_category_value(cid_val, allow_legacy_aliases=False)
+            cat_info = resolved_map[cat_val]
+            if cid_info["category_id"] != cat_info["category_id"]:
+                mismatches.append((cid_val, cat_val))
+        if mismatches:
+            raise ValueError(
+                f"{category_id_col}/{category_col} pair mismatch(es): {mismatches}"
+            )
+
+    canonical_series = raw_series.astype(str).map(lambda val: resolved_map[val]["display_name"])
+    target_df[category_col] = canonical_series
+    if category_id_col in target_df.columns:
+        target_df[category_id_col] = raw_series.astype(str).map(
+            lambda val: resolved_map[val]["category_id"]
+        )
+
+    report = {
+        "registry_version": get_registry_version(),
+        "categories_observed": sorted({info["category_id"] for info in resolved_map.values()}),
+        "category_count_observed": len({info["category_id"] for info in resolved_map.values()}),
+        "legacy_aliases_mapped": legacy_aliases_mapped,
+    }
+    return target_df, report

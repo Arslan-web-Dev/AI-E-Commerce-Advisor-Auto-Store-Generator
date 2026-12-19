@@ -62,7 +62,19 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { dataset_id, target_column, problem_type, candidate_algorithms, cv_folds, test_size } = body;
+    const {
+      dataset_id,
+      target_column,
+      problem_type,
+      candidate_algorithms,
+      validation_strategy,
+      group_column,
+      cv_folds,
+      test_size,
+      chunksize,
+      max_rows,
+      adapt_legacy_to_punjab,
+    } = body;
 
     if (!dataset_id || !target_column || !problem_type) {
       return NextResponse.json({ error: 'dataset_id, target_column, and problem_type are required' }, { status: 400 });
@@ -91,8 +103,13 @@ export async function POST(request: Request) {
       target_column,
       problem_type,
       candidate_algorithms,
+      validation_strategy: typeof validation_strategy === 'string' ? validation_strategy : undefined,
+      group_column: typeof group_column === 'string' ? group_column : undefined,
       cv_folds: cv_folds || 5,
       test_size: test_size || 0.2,
+      chunksize: typeof chunksize === 'number' ? chunksize : undefined,
+      max_rows: typeof max_rows === 'number' ? max_rows : undefined,
+      adapt_legacy_to_punjab: typeof adapt_legacy_to_punjab === 'boolean' ? adapt_legacy_to_punjab : undefined,
     });
 
     // TestClient/synchronous implementations may return a finished job. Persist

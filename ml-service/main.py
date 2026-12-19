@@ -48,8 +48,15 @@ from config import (
     validate_risk_thresholds,
 )
 from security import constant_time_text_compare
+from datasets.category_registry import (
+    EXPECTED_REGISTRY_VERSION,
+    canonicalize_category_value,
+    get_categories as get_registry_categories,
+)
 from datasets.manager import inspect_dataset
 from datasets.sample_dataset_generator import save_sample_dataset
+from datasets.scalable_loader import DEFAULT_CHUNKSIZE, load_training_dataframe
+from governance.feature_schema import FEATURE_POLICY_VERSION, build_feature_schema
 from models.candidate_models import (
     INELIGIBLE_CANDIDATES,
     XGBOOST_AVAILABLE,
@@ -65,7 +72,7 @@ from models.label_policy import (
     load_label_policy,
 )
 from models.artifact_integrity import load_verified_artifact
-from models.preprocessor import validate_input_schema
+from models.preprocessor import prepare_inference_dataframe, validate_input_schema
 from models.trainer import train_and_compare_models
 from governance import (
     MODEL_CONFIG_REGISTRY_VERSION,
@@ -122,6 +129,7 @@ _JOBS_LOCK = threading.RLock()
 TRAINING_JOBS: Dict[str, Dict[str, Any]] = {}
 DATASETS_STORE: Dict[str, Dict[str, Any]] = {}
 ACTIVE_MODEL_ID: Optional[str] = None
+PREVIOUS_ACTIVE_MODEL_ID: Optional[str] = None
 
 # New jobs use the Supabase ml_training_jobs enum value ``pending``; legacy
 # ``queued`` values are normalized on load and never re-enter runtime state.
@@ -238,18 +246,22 @@ def _persist_jobs_state_locked() -> None:
 
 
 def _load_active_state() -> None:
-    global ACTIVE_MODEL_ID
+    global ACTIVE_MODEL_ID, PREVIOUS_ACTIVE_MODEL_ID
     try:
         payload = json.loads(ACTIVE_MODEL_STATE_PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         ACTIVE_MODEL_ID = None
+        PREVIOUS_ACTIVE_MODEL_ID = None
         return
     if isinstance(payload, dict):
         ACTIVE_MODEL_ID = payload.get("active_model_id")
+        PREVIOUS_ACTIVE_MODEL_ID = payload.get("previous_active_model_id")
     elif isinstance(payload, str):
         ACTIVE_MODEL_ID = payload
+        PREVIOUS_ACTIVE_MODEL_ID = None
     else:
         ACTIVE_MODEL_ID = None
+        PREVIOUS_ACTIVE_MODEL_ID = None
 
 
 def _persist_active_state() -> None:
@@ -259,6 +271,7 @@ def _persist_active_state() -> None:
                 ACTIVE_MODEL_STATE_PATH,
                 {
                     "active_model_id": ACTIVE_MODEL_ID,
+                    "previous_active_model_id": PREVIOUS_ACTIVE_MODEL_ID,
                     "updated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
                 },
             )
@@ -334,8 +347,16 @@ class TrainRequest(BaseModel):
     problem_type: str
     candidate_algorithms: Optional[List[str]] = None
     validation_strategy: Optional[str] = None
+    group_column: Optional[str] = None
     cv_folds: Optional[int] = 5
     test_size: Optional[float] = 0.2
+    chunksize: Optional[int] = DEFAULT_CHUNKSIZE
+    max_rows: Optional[int] = None
+    adapt_legacy_to_punjab: Optional[bool] = False
+
+
+class RollbackRequest(BaseModel):
+    target_model_id: Optional[str] = None
 
 
 class PredictRequest(BaseModel):
@@ -369,10 +390,22 @@ def health_check():
 
 @app.get("/training-policy", dependencies=[Depends(verify_api_key)])
 def get_training_policy():
-    """Server-side OI-6 gate state, catalogue and approved taxonomy."""
+    """Server-side OI-6 gate state, 35-category registry, catalogue and governance."""
+    canonical_categories = [
+        {
+            "category_id": cat["category_id"],
+            "display_name": cat["display_name"],
+            "slug": cat["slug"],
+            "input_profile_id": cat["input_profile_id"],
+        }
+        for cat in get_registry_categories()
+    ]
     return {
         "label_policy": load_label_policy(),
         "approved_categories": list(APPROVED_MODULE4_CATEGORIES),
+        "category_registry_version": EXPECTED_REGISTRY_VERSION,
+        "category_count": len(canonical_categories),
+        "canonical_categories": canonical_categories,
         "candidates": {
             "classification": candidate_catalog("classification"),
             "regression": candidate_catalog("regression"),
@@ -384,6 +417,7 @@ def get_training_policy():
             "required_by": "FR-4.5 (8 classification + 8 regression)",
         },
         "feature_schema_version": FEATURE_SCHEMA_VERSION,
+        "feature_policy_version": FEATURE_POLICY_VERSION,
         "random_seed": TRAINING_RANDOM_SEED,
         # Phase 4 governance is centralised in ``ml-service/governance`` and is
         # exposed here rather than through a duplicate policy endpoint.
@@ -402,6 +436,14 @@ def get_training_policy():
         "limited_data_disclaimer": SCORING_CONFIG["limited_data_disclaimer"],
         "job_storage": _JOB_STORAGE_NOTE,
     }
+
+
+@app.get("/governance/features", dependencies=[Depends(verify_api_key)])
+def get_feature_governance(
+    target_column: str = Query("net_operating_profit_pkr", description="Target column to inspect exclusions for"),
+):
+    """Return the governed feature schema and target-specific leakage exclusions."""
+    return build_feature_schema(target_col=target_column)
 
 
 @app.get("/governance/targets", dependencies=[Depends(verify_api_key)])
@@ -567,10 +609,21 @@ def _run_training_job_task(job_id: str, req: TrainRequest):
 
     try:
         file_path = dataset_entry["file_path"]
-        if str(file_path).lower().endswith(".csv"):
-            df = pd.read_csv(file_path)
+        file_path_str = str(file_path).lower()
+        if file_path_str.endswith((".csv", ".parquet")):
+            df, dataset_manifest = load_training_dataframe(
+                file_path,
+                target_col=req.target_column,
+                group_col=req.group_column or "locality_id",
+                chunksize=req.chunksize or DEFAULT_CHUNKSIZE,
+                max_rows=req.max_rows,
+                validate_contract=False,
+                adapt_legacy_to_punjab=bool(req.adapt_legacy_to_punjab),
+                execution_mode="local",
+            )
         else:
             df = pd.read_excel(file_path)
+            dataset_manifest = None
 
         # The gate is advisory for experimental training: it records the exact
         # approval state in the artifact and never promotes an unapproved model.
@@ -583,6 +636,7 @@ def _run_training_job_task(job_id: str, req: TrainRequest):
             problem_type=req.problem_type,
             candidate_algorithms=req.candidate_algorithms,
             validation_strategy=req.validation_strategy,
+            group_column=req.group_column,
             cv_folds=req.cv_folds or 5,
             test_size=req.test_size or 0.2,
             progress_callback=progress_callback,
@@ -591,6 +645,7 @@ def _run_training_job_task(job_id: str, req: TrainRequest):
             dataset_ref=req.dataset_id,
             dataset_info=dataset_entry,
             training_provenance=policy_decision,
+            dataset_manifest=dataset_manifest,
         )
 
         _update_job(
@@ -730,7 +785,7 @@ def get_model(model_id: str):
 
 @app.post("/models/{model_id}/activate", dependencies=[Depends(verify_api_key)])
 def activate_model(model_id: str):
-    global ACTIVE_MODEL_ID
+    global ACTIVE_MODEL_ID, PREVIOUS_ACTIVE_MODEL_ID
     for file_path in ARTIFACTS_DIR.glob("*.joblib"):
         try:
             bundle = load_verified_artifact(file_path)
@@ -752,16 +807,57 @@ def activate_model(model_id: str):
                     "leakage detected, experimental training mode, or OI-6 approval incomplete."
                 ),
             )
+        if ACTIVE_MODEL_ID and ACTIVE_MODEL_ID != model_id:
+            PREVIOUS_ACTIVE_MODEL_ID = ACTIVE_MODEL_ID
         ACTIVE_MODEL_ID = model_id
         _persist_active_state()
         return {
             "status": "success",
             "active_model_id": ACTIVE_MODEL_ID,
+            "previous_active_model_id": PREVIOUS_ACTIVE_MODEL_ID,
             "approved_for_production": True,
             "label_policy_status": load_label_policy()["status"],
             "storage_note": _JOB_STORAGE_NOTE,
         }
     raise HTTPException(status_code=404, detail="Model artifact not found.")
+
+
+@app.post("/models/rollback", dependencies=[Depends(verify_api_key)])
+def rollback_model(req: Optional[RollbackRequest] = None):
+    """Roll back active serving model to a prior verified, governance-approved artifact."""
+    global ACTIVE_MODEL_ID, PREVIOUS_ACTIVE_MODEL_ID
+    rollback_target = (req.target_model_id if req and req.target_model_id else PREVIOUS_ACTIVE_MODEL_ID)
+    if not rollback_target:
+        raise HTTPException(status_code=404, detail="No previous verified model available for rollback.")
+
+    for file_path in ARTIFACTS_DIR.glob("*.joblib"):
+        try:
+            bundle = load_verified_artifact(file_path)
+        except Exception:
+            continue
+        if bundle.get("model_id") != rollback_target:
+            continue
+        target_col = str(bundle.get("target_col", ""))
+        try:
+            assert_production_approval(target_col)
+        except Exception as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        if not artifact_ready_for_serving(bundle):
+            raise HTTPException(
+                status_code=422,
+                detail="Rollback target artifact failed serving-readiness or governance checks.",
+            )
+        old_active = ACTIVE_MODEL_ID
+        ACTIVE_MODEL_ID = rollback_target
+        PREVIOUS_ACTIVE_MODEL_ID = old_active
+        _persist_active_state()
+        return {
+            "status": "rolled_back",
+            "active_model_id": ACTIVE_MODEL_ID,
+            "previous_active_model_id": PREVIOUS_ACTIVE_MODEL_ID,
+            "artifact_version": bundle.get("artifact_version"),
+        }
+    raise HTTPException(status_code=404, detail="Rollback target model artifact not found.")
 
 
 # ----------------- PREDICTION & INFERENCE -----------------
@@ -798,14 +894,16 @@ def validate_prediction_features(features: Dict[str, Any]) -> None:
 @app.post("/predict", dependencies=[Depends(verify_api_key)])
 def predict_feasibility(req: PredictRequest):
     category = req.input_features.get("business_category")
-    if not isinstance(category, str) or category not in APPROVED_MODULE4_CATEGORIES:
+    try:
+        resolved_category = canonicalize_category_value(
+            category if isinstance(category, str) else None,
+            allow_legacy_aliases=True,
+        )
+    except ValueError as exc:
         raise HTTPException(
             status_code=422,
-            detail=(
-                "business_category is required and must be one of the five approved "
-                "Module 4 categories."
-            ),
-        )
+            detail=str(exc),
+        ) from exc
     validate_prediction_features(req.input_features)
 
     try:
@@ -848,13 +946,14 @@ def predict_feasibility(req: PredictRequest):
             ),
         )
 
-    input_df = pd.DataFrame([req.input_features])
+    raw_input_df = pd.DataFrame([req.input_features])
     try:
-        validate_input_schema(
-            input_df,
+        input_df = prepare_inference_dataframe(
+            raw_input_df,
             target_bundle.get("feature_columns") or target_bundle.get("raw_feature_columns") or [],
             target_bundle.get("feature_schema_version") or FEATURE_SCHEMA_VERSION,
             req.feature_schema_version,
+            canonicalize_categories=bool(target_bundle.get("category_registry_version") is not None),
         )
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
@@ -932,6 +1031,13 @@ def predict_feasibility(req: PredictRequest):
         "model_id": target_model_id,
         "artifact_version": target_bundle.get("artifact_version"),
         "feature_schema_version": target_bundle.get("feature_schema_version") or FEATURE_SCHEMA_VERSION,
+        "feature_policy_version": target_bundle.get("feature_policy_version") or FEATURE_POLICY_VERSION,
+        "category_registry_version": target_bundle.get("category_registry_version") or EXPECTED_REGISTRY_VERSION,
+        "category_resolved": {
+            "category_id": resolved_category["category_id"],
+            "display_name": resolved_category["display_name"],
+            "resolved_from": resolved_category["resolved_from"],
+        },
         "model_name": target_bundle["name"],
         "algorithm": target_bundle["algorithm_key"],
         "problem_type": target_bundle["problem_type"],

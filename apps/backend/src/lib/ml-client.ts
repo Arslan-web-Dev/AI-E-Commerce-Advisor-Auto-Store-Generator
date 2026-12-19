@@ -96,8 +96,12 @@ export interface TrainingJobRequest {
   problem_type: 'classification' | 'regression';
   candidate_algorithms?: string[];
   validation_strategy?: string;
+  group_column?: string;
   cv_folds?: number;
   test_size?: number;
+  chunksize?: number;
+  max_rows?: number;
+  adapt_legacy_to_punjab?: boolean;
 }
 
 export interface TrainingJobResponse {
@@ -120,6 +124,10 @@ export interface TrainingJobResponse {
     comparison_report_path?: string;
     feature_columns?: string[];
     feature_schema_version?: string;
+    feature_policy_version?: string;
+    category_registry_version?: string;
+    feature_selection_report?: Record<string, unknown>;
+    dataset_manifest?: Record<string, unknown>;
     training_mode?: 'production' | 'experimental_sandbox';
     approved_for_production?: boolean;
     label_approval_status?: 'BLOCKED' | 'APPROVED';
@@ -211,6 +219,14 @@ export interface TrainingPolicyResponse {
     };
   };
   approved_categories: string[];
+  category_registry_version?: string;
+  category_count?: number;
+  canonical_categories?: Array<{
+    category_id: string;
+    display_name: string;
+    slug: string;
+    input_profile_id: string;
+  }>;
   candidates: {
     classification: Record<string, CandidateSpec>;
     regression: Record<string, CandidateSpec>;
@@ -218,6 +234,7 @@ export interface TrainingPolicyResponse {
   ineligible_candidates: Record<string, { problem_type: string; reason: string }>;
   xgboost: { available: boolean; version: string | null; required_by: string };
   feature_schema_version: string;
+  feature_policy_version?: string;
   random_seed: number;
   job_storage: string;
   risk_thresholds: {

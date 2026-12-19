@@ -217,3 +217,63 @@ def finite_or_none(value: Any) -> Optional[float]:
     except (TypeError, ValueError):
         return None
     return numeric if np.isfinite(numeric) else None
+
+
+def build_feature_selection_report(
+    schema: Mapping[str, Any],
+    *,
+    group_column_used_for_split: Optional[str] = None,
+    category_normalization: Optional[Mapping[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Build an auditable feature inclusion and exclusion report per experiment."""
+    target_col = str(schema.get("target_col") or "")
+    identifiers = set(schema.get("identifier_columns") or ())
+    metadata_cols = set(schema.get("metadata_columns") or ())
+    constant_cols = set(schema.get("constant_columns") or ())
+    high_card_cols = set(schema.get("high_cardinality_columns") or ())
+    leakage_cols = set(schema.get("target_leakage_columns") or ())
+
+    included = [
+        str(c) for c in schema.get("feature_columns", [])
+        if str(c) != str(group_column_used_for_split or "")
+    ]
+    excluded_details: List[Dict[str, str]] = []
+    for col in schema.get("excluded_columns", []):
+        reasons: List[str] = []
+        if col == target_col:
+            reasons.append("target_column")
+        if col in identifiers:
+            reasons.append("identifier")
+        if col in metadata_cols:
+            reasons.append("provenance_or_metadata")
+        if col in leakage_cols and col != target_col:
+            reasons.append("target_leakage")
+        if col in constant_cols:
+            reasons.append("constant_zero_variance")
+        if col in high_card_cols and col not in identifiers:
+            reasons.append("high_cardinality")
+        if not reasons:
+            reasons.append("governed_exclusion")
+        excluded_details.append({"column": str(col), "reasons": reasons})
+
+    if group_column_used_for_split and group_column_used_for_split not in {
+        item["column"] for item in excluded_details
+    }:
+        excluded_details.append(
+            {
+                "column": str(group_column_used_for_split),
+                "reasons": ["locality_group_key_only"],
+            }
+        )
+
+    return {
+        "feature_policy_version": schema.get("policy_version", FEATURE_POLICY_VERSION),
+        "leakage_policy_version": schema.get("leakage_policy_version"),
+        "target_col": target_col,
+        "included_feature_count": len(included),
+        "included_columns": included,
+        "excluded_feature_count": len(excluded_details),
+        "excluded_columns": excluded_details,
+        "group_column_for_split": group_column_used_for_split,
+        "category_normalization": dict(category_normalization) if category_normalization else None,
+    }

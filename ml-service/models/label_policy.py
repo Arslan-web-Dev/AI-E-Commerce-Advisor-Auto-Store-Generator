@@ -21,7 +21,16 @@ from config import (
     FEATURE_SCHEMA_VERSION,
     LABEL_POLICY_PATH,
 )
+from datasets.category_registry import (
+    EXPECTED_CATEGORY_COUNT as REGISTRY_CATEGORY_COUNT,
+    EXPECTED_REGISTRY_VERSION,
+    get_category_names,
+    resolve_category as resolve_registered_category,
+)
 
+# Legacy 5-category subset retained for backward compatibility with older unit fixtures
+# and the legacy 41-column generator. Canonical category validation uses the full
+# 35-category Punjab registry (``config/category-registry/punjab-categories-v1.json``).
 APPROVED_MODULE4_CATEGORIES = (
     "Grocery / General Stores",
     "Clothing / Footwear",
@@ -29,6 +38,20 @@ APPROVED_MODULE4_CATEGORIES = (
     "Restaurants / Cafes",
     "Pharmacies / Medical Stores",
 )
+CANONICAL_CATEGORY_REGISTRY_VERSION = EXPECTED_REGISTRY_VERSION
+CANONICAL_CATEGORY_COUNT = REGISTRY_CATEGORY_COUNT
+
+
+def get_canonical_punjab_categories() -> tuple[str, ...]:
+    """Return all 35 canonical Punjab category display names."""
+    return tuple(get_category_names())
+
+
+def resolve_canonical_category(value: Any) -> Optional[Dict[str, Any]]:
+    """Resolve an ID, slug, canonical name, or approved legacy alias."""
+    if not isinstance(value, str):
+        return None
+    return resolve_registered_category(value)
 
 RULE_LABEL_TARGETS = frozenset({"feasibility_class", "feasibility_score"})
 
@@ -237,6 +260,11 @@ def artifact_ready_for_serving(bundle: Dict[str, Any]) -> bool:
     if bundle.get("artifact_schema_version") != ARTIFACT_SCHEMA_VERSION:
         return False
     if bundle.get("feature_schema_version") != FEATURE_SCHEMA_VERSION:
+        return False
+    if (
+        bundle.get("category_registry_version") is not None
+        and bundle.get("category_registry_version") != CANONICAL_CATEGORY_REGISTRY_VERSION
+    ):
         return False
     if not bundle.get("cv_metrics") or not bundle.get("feature_columns"):
         return False

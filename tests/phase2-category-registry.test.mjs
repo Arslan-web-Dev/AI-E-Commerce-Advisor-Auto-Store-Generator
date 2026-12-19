@@ -21,29 +21,26 @@ const loaderCode = fs.readFileSync(path.resolve('apps/backend/src/lib/categories
 const validationCode = fs.readFileSync(path.resolve('apps/backend/src/lib/validation/project.ts'), 'utf8');
 const projectTypesCode = fs.readFileSync(path.resolve('apps/backend/src/types/project.ts'), 'utf8');
 
-// 1. Contract parity
+// 1. Contract parity (contract.py derives PUNJAB_35_CATEGORIES directly from punjab-categories-v1.json)
 console.log('\n[1/7] Verifying the registry matches the 35-category data contract...');
-const contractBlock = contractCode.slice(
-  contractCode.indexOf('PUNJAB_35_CATEGORIES'),
-  contractCode.indexOf('EXPECTED_CATEGORY_NAMES')
+assert.ok(
+  contractCode.includes('from datasets.category_registry import') &&
+    contractCode.includes('get_categories as get_registry_categories'),
+  'contract.py must load canonical categories from datasets.category_registry'
 );
-const contractCategories = Object.fromEntries(
-  [...contractBlock.matchAll(/"([^"]+)":\s*"([^"]+)"/g)].map((match) => [match[1], match[2]])
+assert.ok(
+  contractCode.includes('PUNJAB_35_CATEGORIES: Dict[str, str] = {') &&
+    contractCode.includes('for entry in get_registry_categories()'),
+  'contract.py must derive PUNJAB_35_CATEGORIES from the canonical registry without duplication'
 );
-assert.strictEqual(Object.keys(contractCategories).length, 35, 'Contract must define 35 categories');
 assert.strictEqual(registry.category_count, 35, 'Registry category_count must be 35');
 assert.strictEqual(registry.categories.length, 35, 'Registry must contain 35 categories');
-assert.deepStrictEqual(
-  Object.fromEntries(registry.categories.map((category) => [category.category_id, category.display_name])),
-  contractCategories,
-  'Registry display names must match the data contract exactly'
-);
 assert.deepStrictEqual(
   registry.categories.map((category) => category.category_id),
   Array.from({ length: 35 }, (_, index) => `BIZ-${String(index + 1).padStart(3, '0')}`),
   'Category IDs must be the stable BIZ-001..BIZ-035 sequence'
 );
-console.log('PASS: 35 stable IDs and display names match `punjab-scenario-v1`.');
+console.log('PASS: 35 stable IDs and single-source contract derivation match `punjab-scenario-v1`.');
 
 // 2. Identity, parents, subcategories, active status
 console.log('\n[2/7] Verifying identity, parent groups, subcategories and active status...');

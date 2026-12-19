@@ -1,0 +1,64 @@
+# Shared Local & Google Colab Training Configuration Contract
+# Compatible with ml-service/datasets/scalable_loader.py::load_training_config
+
+experiment:
+  name: punjab-35cat-experimental-run
+  execution_mode: colab   # "local" or "colab"
+  random_seed: 42
+
+contracts:
+  dataset_schema_version: punjab-scenario-v1
+  category_registry_version: punjab-categories-v1
+  feature_policy_version: punjab-feature-policy-v1
+  feature_schema_version: v2.0-fr4
+  target_definition_version: punjab-target-governance-v1
+
+dataset:
+  # Supported formats: .csv or .parquet
+  # In Colab, point to your Google Drive dataset path or mounted directory:
+  # e.g. /content/drive/MyDrive/AI-Ecommerce-Advisor/Punjab_Dataset_Part_01_of_20.csv
+  path: ml-service/data/datasets/punjab_scenario_colab_sample.csv
+  validate_contract: true
+  adapt_legacy_to_punjab: false
+  chunksize: 50000
+  # Set max_rows: null for full-dataset ingestion (e.g. 1,748,000 rows in High-RAM Colab).
+  # If bounded-memory sampling is enabled, set an integer limit; manifest will stamp sampling_applied=true.
+  max_rows: null
+
+target:
+  # Allowed exploratory Punjab contract targets:
+  #   - net_operating_profit_pkr (regression)
+  #   - gross_margin_pct (regression)
+  #   - monthly_sales_pkr (regression)
+  #   - monthly_cogs_pkr (regression)
+  # Blocked for production while OI-6 is open: feasibility_score, feasibility_class
+  column: net_operating_profit_pkr
+  problem_type: regression
+
+splitting:
+  strategy: grouped_by_locality
+  group_column: locality_id
+  cv_folds: 5
+  holdout_test_size: 0.2
+
+models:
+  # Fast tree/linear defaults suitable for CPU Colab; full 8-model run optional.
+  # Use GPU/high-RAM only when training large ensembles on 1.748M rows.
+  candidates:
+    - ridge
+    - lasso
+    - linear_regression
+    - decision_tree_regressor
+    - random_forest_regressor
+    - extra_trees_regressor
+    - gradient_boosting_regressor
+    - xgboost_regressor
+
+outputs:
+  artifacts_dir: ml-service/artifacts/colab_runs
+  auto_activate_production: false   # Must remain false while OI-6 & outcome dataset gate are blocked
+
+supabase:
+  sync_enabled: false               # Opt-in: set true only after verifying Colab Secrets
+  registry_table: model_registry
+  auto_promote_active: false        # Experimental artifacts are NEVER auto-promoted

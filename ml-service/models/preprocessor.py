@@ -15,6 +15,10 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
+from datasets.category_registry import canonicalize_category_value
+from governance.feature_schema import normalize_categorical_text
+
+
 def build_preprocessor(df: pd.DataFrame, target_col: str) -> Tuple[ColumnTransformer, List[str], List[str]]:
     """Build a leakage-free, memory-efficient preprocessing pipeline with missing indicators."""
     feature_df = df.drop(columns=[target_col], errors="ignore")
@@ -92,3 +96,30 @@ def validate_input_schema(
         "columns": expected,
         "column_count": len(expected),
     }
+
+
+def prepare_inference_dataframe(
+    input_df: pd.DataFrame,
+    expected_columns: List[str],
+    schema_version: str,
+    provided_schema_version: Any = None,
+    *,
+    canonicalize_categories: bool = True,
+) -> pd.DataFrame:
+    """Validate inference schema and apply the exact same normalization used during training."""
+    validate_input_schema(
+        input_df,
+        expected_columns,
+        schema_version,
+        provided_schema_version,
+    )
+    frame = input_df.loc[:, [str(c) for c in expected_columns]].copy()
+    if canonicalize_categories and "business_category" in frame.columns:
+        frame["business_category"] = frame["business_category"].map(
+            lambda v: canonicalize_category_value(str(v), allow_legacy_aliases=True)["display_name"]
+        )
+    if canonicalize_categories and "category_id" in frame.columns:
+        frame["category_id"] = frame["category_id"].map(
+            lambda v: canonicalize_category_value(str(v), allow_legacy_aliases=False)["category_id"]
+        )
+    return normalize_categorical_text(frame)

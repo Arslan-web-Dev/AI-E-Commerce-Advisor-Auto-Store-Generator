@@ -46,17 +46,33 @@ def write_artifact_manifest(artifact_path: Path, bundle: Dict[str, Any]) -> Path
     artifact_path = Path(artifact_path)
     manifest_path = Path(str(artifact_path) + ".manifest.json")
     manifest = {
-        "manifest_version": "v1",
+        "manifest_version": "v2",
         "model_id": bundle.get("model_id"),
         "artifact_version": bundle.get("artifact_version"),
         "artifact_schema_version": bundle.get("artifact_schema_version"),
         "feature_schema_version": bundle.get("feature_schema_version"),
+        "feature_policy_version": bundle.get("feature_policy_version"),
+        "category_registry_version": bundle.get("category_registry_version"),
+        "target_definition_version": bundle.get("target_definition_version"),
         "algorithm_key": bundle.get("algorithm_key"),
         "problem_type": bundle.get("problem_type"),
         "target_col": bundle.get("target_col"),
+        "feature_columns": bundle.get("feature_columns"),
+        "validation_strategy": (bundle.get("cv_metrics") or {}).get("strategy"),
         "training_mode": bundle.get("training_mode"),
         "approved_for_production": bundle.get("approved_for_production"),
         "dataset_fingerprint": bundle.get("dataset_fingerprint"),
+        "dataset_ref": bundle.get("dataset_ref"),
+        "dataset_manifest": bundle.get("dataset_manifest"),
+        "model_parameters": bundle.get("model_parameters"),
+        "cv_metrics_summary": {
+            "primary_metric": (bundle.get("cv_metrics") or {}).get("primary_metric"),
+            "mean_cv_score": (bundle.get("cv_metrics") or {}).get("mean_cv_score"),
+            "std_cv_score": (bundle.get("cv_metrics") or {}).get("std_cv_score"),
+            "cv_folds": (bundle.get("cv_metrics") or {}).get("cv_folds"),
+        },
+        "holdout_metrics_summary": bundle.get("metrics"),
+        "library_versions": bundle.get("library_versions"),
         "created_at": bundle.get("created_at"),
         "artifact_sha256": sha256_file(artifact_path),
     }
@@ -90,4 +106,11 @@ def load_verified_artifact(artifact_path: Path) -> Dict[str, Any]:
         raise ValueError(f"Artifact schema mismatch for {artifact_path.name}.")
     if bundle.get("feature_schema_version") != manifest.get("feature_schema_version"):
         raise ValueError(f"Artifact feature schema mismatch for {artifact_path.name}.")
+    for compat_key in ("category_registry_version", "feature_policy_version", "target_col", "algorithm_key"):
+        if (
+            manifest.get(compat_key) is not None
+            and bundle.get(compat_key) is not None
+            and bundle.get(compat_key) != manifest.get(compat_key)
+        ):
+            raise ValueError(f"Artifact {compat_key} mismatch for {artifact_path.name}.")
     return bundle

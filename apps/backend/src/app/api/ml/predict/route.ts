@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { mlClient } from '@/lib/ml-client';
 import { loadScoringThresholds } from '@/lib/scoring/mcda';
-import { APPROVED_CATEGORIES } from '@/types/project';
+import { resolveCategory } from '@/lib/categories/registry';
 import type { RiskThresholds } from '@/lib/ml/scoring-contract';
 
 export const dynamic = 'force-dynamic';
@@ -20,11 +20,11 @@ const NUMERIC_LIMITS: Record<string, { min: number; max: number; label: string }
   runway_months: { min: 0, max: 1200, label: 'runway_months' },
 };
 
-/** Rejects negative, non-finite and out-of-range sandbox inputs before inference. */
+/** Rejects unregistered categories and negative/non-finite/out-of-range sandbox inputs before inference. */
 function validateSandboxFeatures(features: Record<string, unknown>): string | null {
   const category = features.business_category;
-  if (typeof category !== 'string' || !APPROVED_CATEGORIES.includes(category)) {
-    return `business_category must be one of: ${APPROVED_CATEGORIES.join(', ')}.`;
+  if (typeof category !== 'string' || !resolveCategory(category)) {
+    return 'business_category must resolve to one of the 35 registered Punjab categories or an approved legacy alias.';
   }
   for (const [key, limit] of Object.entries(NUMERIC_LIMITS)) {
     const value = features[key];

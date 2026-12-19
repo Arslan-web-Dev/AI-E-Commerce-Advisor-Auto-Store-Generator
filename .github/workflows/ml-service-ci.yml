@@ -3,10 +3,12 @@ on:
   push:
     paths:
       - 'ml-service/**'
+      - 'config/**'
       - '.github/workflows/ml-service-ci.yml'
   pull_request:
     paths:
       - 'ml-service/**'
+      - 'config/**'
       - '.github/workflows/ml-service-ci.yml'
 jobs:
   test:

@@ -126,7 +126,7 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install ML dependencies
-        run: pip install -r ml-service/requirements.txt
+        run: pip install -r ml-service/requirements.txt pytest
       - name: Verify XGBoost dependency
         run: python -c "import xgboost; print(f'xgboost {xgboost.__version__}')"
       - name: Run ML pipeline tests
@@ -135,5 +135,8 @@ jobs:
         run: python ml-service/test_auth_security.py
       - name: Run ML governance regression tests
         run: python ml-service/test_task12_1_governance.py
+      - name: Run ML reconciliation and grouped-split tests
+        working-directory: ml-service
+        run: python -m pytest test_phase4_ml_reconciliation.py -q
       - name: Compile-check the ML service
         run: python -m compileall -q ml-service

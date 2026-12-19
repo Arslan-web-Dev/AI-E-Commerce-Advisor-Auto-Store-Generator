@@ -18,47 +18,23 @@ import pandas as pd
 
 DATASET_NAME = "Punjab Business Feasibility Urban Locality Scenario Dataset"
 SCHEMA_VERSION = "punjab-scenario-v1"
+FEATURE_CONTRACT_VERSION = "punjab-feature-contract-v1"
+LEGACY_FR4_SCHEMA_VERSION = "v2.0-fr4-synthetic"
 RECORD_IDENTIFIER = "scenario_id"
 EXPECTED_CATEGORY_COUNT = 35
 EXPECTED_COLUMN_COUNT = 30
 
-# Canonical 35 Punjab business categories (from 08A_35_Category_Collection / Batch 1).
+from datasets.category_registry import (
+    EXPECTED_REGISTRY_VERSION,
+    canonicalize_category_value,
+    get_categories as get_registry_categories,
+)
+
+# Canonical 35 Punjab business categories derived directly from the single
+# authoritative JSON registry (`config/category-registry/punjab-categories-v1.json`).
 PUNJAB_35_CATEGORIES: Dict[str, str] = {
-    "BIZ-001": "Grocery and general stores",
-    "BIZ-002": "Clothing and footwear",
-    "BIZ-003": "Mobile phones and accessories",
-    "BIZ-004": "Electronics and home appliances",
-    "BIZ-005": "Hardware, paint and building materials",
-    "BIZ-006": "Furniture and home furnishings",
-    "BIZ-007": "Cosmetics and personal care products",
-    "BIZ-008": "Restaurants and cafes",
-    "BIZ-009": "Bakeries and confectionery",
-    "BIZ-010": "Fast food and takeaway",
-    "BIZ-011": "Catering services",
-    "BIZ-012": "Hotels and guest houses",
-    "BIZ-013": "Agricultural inputs (seeds, fertilizers and pesticides)",
-    "BIZ-014": "Agricultural machinery and equipment",
-    "BIZ-015": "Dairy farming and milk collection",
-    "BIZ-016": "Poultry farming",
-    "BIZ-017": "Livestock farming and animal feed",
-    "BIZ-018": "Food processing and packaging",
-    "BIZ-019": "Pharmacies and medical stores",
-    "BIZ-020": "Clinics and diagnostic laboratories",
-    "BIZ-021": "Beauty salons and barbershops",
-    "BIZ-022": "Fitness centers and gyms",
-    "BIZ-023": "Private schools, academies and tuition centers",
-    "BIZ-024": "IT services, software houses and digital agencies",
-    "BIZ-025": "Auto repair, spare parts and workshops",
-    "BIZ-026": "Transport and logistics",
-    "BIZ-027": "Construction and contracting",
-    "BIZ-028": "Real estate services",
-    "BIZ-029": "Solar energy installation and sales",
-    "BIZ-030": "Tailoring and textile production",
-    "BIZ-031": "Printing and packaging",
-    "BIZ-032": "E-commerce and online stores",
-    "BIZ-033": "Tourism and travel services",
-    "BIZ-034": "Recycling and waste management",
-    "BIZ-035": "Repair of household appliances",
+    entry["category_id"]: entry["display_name"]
+    for entry in get_registry_categories()
 }
 
 EXPECTED_CATEGORY_NAMES = frozenset(PUNJAB_35_CATEGORIES.values())
@@ -239,6 +215,7 @@ ALLOWED_VERIFICATION_STATUSES = frozenset(
 ALLOWED_LOCALITY_SIZE_CLASSES = frozenset({"Big", "Medium", "Small"})
 _DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 _CATEGORY_ID_PATTERN = re.compile(r"^BIZ-\d{3}$")
+_LOCALITY_ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{2,63}$")
 
 # Always excluded from predictive ML features regardless of target.
 BASE_EXCLUDED_FEATURE_COLUMNS: Tuple[str, ...] = IDENTIFIER_COLUMNS + PROVENANCE_METADATA_COLUMNS
@@ -305,6 +282,8 @@ def get_data_contract() -> Dict[str, Any]:
     return {
         "dataset_name": DATASET_NAME,
         "schema_version": SCHEMA_VERSION,
+        "feature_contract_version": FEATURE_CONTRACT_VERSION,
+        "category_registry_version": EXPECTED_REGISTRY_VERSION,
         "record_identifier": RECORD_IDENTIFIER,
         "expected_column_count": EXPECTED_COLUMN_COUNT,
         "expected_category_count": EXPECTED_CATEGORY_COUNT,
@@ -430,8 +409,13 @@ def _init_validation_state(columns: List[str]) -> Dict[str, Any]:
         "invalid_percentage_counts": {},
         "invalid_date_count": 0,
         "invalid_category_id_count": 0,
+        "invalid_locality_id_count": 0,
+        "locality_ids_present": set(),
         "unexpected_categories": set(),
         "category_id_name_mismatches": 0,
+        "gross_margin_mismatch_count": 0,
+        "operating_profit_mismatch_count": 0,
+        "cogs_exceeds_sales_count": 0,
         "categories_present": set(),
         "evidence_classes": set(),
         "verification_statuses": set(),
@@ -561,8 +545,8 @@ def _update_validation_state(state: Dict[str, Any], chunk: pd.DataFrame) -> None
         state["unexpected_categories"].update(cats - EXPECTED_CATEGORY_NAMES)
 
     if "category_id" in chunk.columns:
-        cids = chunk["category_id"].dropna().astype(str)
-        bad_cids = int((~cids.str.match(_CATEGORY_ID_PATTERN)).sum())
+        cids = chunk["category_id"].dropna().astype(str).str.strip()
+        bad_cids = int((~cids.isin(EXPECTED_CATEGORY_IDS)).sum())
         state["invalid_category_id_count"] += bad_cids
         if "business_category" in chunk.columns:
             pairs = chunk[["category_id", "business_category"]].dropna().drop_duplicates()
@@ -581,6 +565,62 @@ def _update_validation_state(state: Dict[str, Any], chunk: pd.DataFrame) -> None
         state["locality_size_classes"].update(
             chunk["locality_size_class"].dropna().astype(str).unique().tolist()
         )
+    if "locality_id" in chunk.columns:
+        lids = chunk["locality_id"].dropna().astype(str).str.strip()
+        bad_lids = int((~lids.str.match(_LOCALITY_ID_PATTERN)).sum())
+        state["invalid_locality_id_count"] += bad_lids
+        if len(state["locality_ids_present"]) < 2000:
+            state["locality_ids_present"].update(lids.unique().tolist()[:2000])
+
+    # Financial accounting consistency diagnostics (non-destructive; never mutates raw data).
+    fin_cols = {
+        "monthly_sales_pkr",
+        "monthly_cogs_pkr",
+        "gross_margin_pct",
+        "monthly_rent_pkr",
+        "monthly_payroll_pkr",
+        "monthly_utilities_pkr",
+        "monthly_other_opex_pkr",
+        "net_operating_profit_pkr",
+    }
+    if fin_cols.issubset(chunk.columns):
+        sales = pd.to_numeric(chunk["monthly_sales_pkr"], errors="coerce")
+        cogs = pd.to_numeric(chunk["monthly_cogs_pkr"], errors="coerce")
+        gm_pct = pd.to_numeric(chunk["gross_margin_pct"], errors="coerce")
+        rent = pd.to_numeric(chunk["monthly_rent_pkr"], errors="coerce")
+        payroll = pd.to_numeric(chunk["monthly_payroll_pkr"], errors="coerce")
+        utilities = pd.to_numeric(chunk["monthly_utilities_pkr"], errors="coerce")
+        other_opex = pd.to_numeric(chunk["monthly_other_opex_pkr"], errors="coerce")
+        nop = pd.to_numeric(chunk["net_operating_profit_pkr"], errors="coerce")
+
+        valid_sc = sales.notna() & cogs.notna() & (sales > 0)
+        state["cogs_exceeds_sales_count"] += int((valid_sc & (cogs > sales)).sum())
+        if valid_sc.any():
+            expected_gm = ((sales[valid_sc] - cogs[valid_sc]) / sales[valid_sc]) * 100.0
+            gm_actual = gm_pct[valid_sc]
+            gm_valid = gm_actual.notna()
+            if gm_valid.any():
+                state["gross_margin_mismatch_count"] += int(
+                    ((expected_gm[gm_valid] - gm_actual[gm_valid]).abs() > 1.0).sum()
+                )
+        opex_valid = (
+            sales.notna()
+            & cogs.notna()
+            & rent.notna()
+            & payroll.notna()
+            & utilities.notna()
+            & other_opex.notna()
+            & nop.notna()
+        )
+        if opex_valid.any():
+            expected_nop = (
+                sales[opex_valid]
+                - cogs[opex_valid]
+                - (rent[opex_valid] + payroll[opex_valid] + utilities[opex_valid] + other_opex[opex_valid])
+            )
+            state["operating_profit_mismatch_count"] += int(
+                ((expected_nop - nop[opex_valid]).abs() > 5.0).sum()
+            )
 
 
 def _finalize_validation_report(
@@ -588,6 +628,7 @@ def _finalize_validation_report(
     *,
     strict_categories: bool = True,
     target_col: Optional[str] = None,
+    strict_financial_consistency: bool = False,
 ) -> Dict[str, Any]:
     columns = state["columns"]
     total_records = state["total_records"]
@@ -631,10 +672,34 @@ def _finalize_validation_report(
         errors.append(f"Invalid observation_date format in {state['invalid_date_count']} row(s).")
     if state["invalid_category_id_count"] > 0:
         errors.append(f"Invalid category_id format in {state['invalid_category_id_count']} row(s).")
+    if state["invalid_locality_id_count"] > 0:
+        errors.append(f"Invalid locality_id format in {state['invalid_locality_id_count']} row(s).")
     if state["category_id_name_mismatches"] > 0:
         errors.append(
             f"Found {state['category_id_name_mismatches']} category_id/business_category pair mismatch(es)."
         )
+
+    fin_consistency = {
+        "gross_margin_mismatch_count": state["gross_margin_mismatch_count"],
+        "operating_profit_mismatch_count": state["operating_profit_mismatch_count"],
+        "cogs_exceeds_sales_count": state["cogs_exceeds_sales_count"],
+        "consistent": (
+            state["gross_margin_mismatch_count"] == 0
+            and state["operating_profit_mismatch_count"] == 0
+        ),
+    }
+    if state["gross_margin_mismatch_count"] > 0:
+        msg = f"Financial consistency check: {state['gross_margin_mismatch_count']} row(s) have gross_margin_pct differing from (sales - cogs)/sales * 100 by > 1.0%."
+        if strict_financial_consistency:
+            errors.append(msg)
+        else:
+            warnings.append(msg)
+    if state["operating_profit_mismatch_count"] > 0:
+        msg = f"Financial consistency check: {state['operating_profit_mismatch_count']} row(s) have net_operating_profit_pkr differing from sales - cogs - opex by > 5 PKR."
+        if strict_financial_consistency:
+            errors.append(msg)
+        else:
+            warnings.append(msg)
 
     unexpected_cats = sorted(state["unexpected_categories"])
     if unexpected_cats and strict_categories:
@@ -711,6 +776,8 @@ def _finalize_validation_report(
     return {
         "dataset_name": DATASET_NAME,
         "dataset_version": SCHEMA_VERSION,
+        "feature_contract_version": FEATURE_CONTRACT_VERSION,
+        "category_registry_version": EXPECTED_REGISTRY_VERSION,
         "valid": len(errors) == 0,
         "total_records": total_records,
         "total_columns": len(columns),
@@ -744,8 +811,10 @@ def _finalize_validation_report(
             "evidence_classes": sorted(state["evidence_classes"]),
             "verification_statuses": sorted(state["verification_statuses"]),
             "locality_size_classes": sorted(state["locality_size_classes"]),
+            "locality_count_observed": len(state["locality_ids_present"]),
             "observation_dates": sorted(state["observation_dates"]),
         },
+        "financial_consistency_summary": fin_consistency,
     }
 
 
@@ -754,13 +823,17 @@ def validate_scenario_dataframe(
     *,
     strict_categories: bool = True,
     target_col: Optional[str] = None,
+    strict_financial_consistency: bool = False,
 ) -> Dict[str, Any]:
     """Validate an in-memory DataFrame against the ``punjab-scenario-v1`` data contract."""
     columns = [str(col) for col in df.columns]
     state = _init_validation_state(columns)
     _update_validation_state(state, df)
     return _finalize_validation_report(
-        state, strict_categories=strict_categories, target_col=target_col
+        state,
+        strict_categories=strict_categories,
+        target_col=target_col,
+        strict_financial_consistency=strict_financial_consistency,
     )
 
 
@@ -770,6 +843,7 @@ def validate_scenario_csv(
     chunksize: int = 20_000,
     strict_categories: bool = True,
     target_col: Optional[str] = None,
+    strict_financial_consistency: bool = False,
 ) -> Dict[str, Any]:
     """Stream and validate a CSV file in chunks without loading the full dataset into RAM."""
     file_path = Path(file_path)
@@ -792,5 +866,137 @@ def validate_scenario_csv(
         _update_validation_state(state, chunk)
 
     return _finalize_validation_report(
-        state, strict_categories=strict_categories, target_col=target_col
+        state,
+        strict_categories=strict_categories,
+        target_col=target_col,
+        strict_financial_consistency=strict_financial_consistency,
     )
+
+
+def detect_dataset_schema(columns: Iterable[str]) -> str:
+    """Explicitly classify a column list as canonical, legacy FR-4, or unknown."""
+    col_set = {str(col) for col in columns}
+    if set(RAW_COLUMNS).issubset(col_set) or is_punjab_scenario_columns(col_set):
+        if set(RAW_COLUMNS).issubset(col_set):
+            return SCHEMA_VERSION
+        return f"{SCHEMA_VERSION}-partial"
+    legacy_markers = {
+        "district",
+        "business_category",
+        "initial_capital_pkr",
+        "monthly_operating_cost_pkr",
+        "expected_monthly_revenue_pkr",
+        "data_source",
+    }
+    if legacy_markers.issubset(col_set):
+        return LEGACY_FR4_SCHEMA_VERSION
+    return "unknown"
+
+
+def adapt_legacy_fr4_to_punjab_contract(
+    df: pd.DataFrame,
+    *,
+    observation_date: str = "2026-12-02",
+) -> pd.DataFrame:
+    """Explicit migration adapter from legacy 41-column synthetic FR-4 schema to ``punjab-scenario-v1``.
+
+    Preserves explicit synthetic provenance, resolves categories strictly through
+    the 35-category registry (never guessing unknown strings), and raises
+    ``ValueError`` if required legacy columns are absent or contain invalid data.
+    """
+    detected = detect_dataset_schema(df.columns)
+    if detected == SCHEMA_VERSION:
+        return df.copy()
+    if detected != LEGACY_FR4_SCHEMA_VERSION:
+        raise ValueError(
+            f"Cannot adapt dataset with unsupported or mixed schema '{detected}' to {SCHEMA_VERSION}."
+        )
+
+    required_legacy = {
+        "district",
+        "business_category",
+        "shop_area_sqft",
+        "estimated_monthly_rent_pkr",
+        "initial_capital_pkr",
+        "monthly_operating_cost_pkr",
+        "expected_monthly_revenue_pkr",
+        "estimated_monthly_profit_pkr",
+    }
+    missing = sorted(required_legacy - set(df.columns))
+    if missing:
+        raise ValueError(f"Legacy dataset is missing required migration columns: {missing}")
+
+    resolved_cats = [
+        canonicalize_category_value(str(val), allow_legacy_aliases=True)
+        for val in df["business_category"].tolist()
+    ]
+    districts = df["district"].fillna("Lahore").astype(str).str.strip()
+    sales = pd.to_numeric(df["expected_monthly_revenue_pkr"], errors="coerce").fillna(0.0).clip(lower=0.0).round().astype(int)
+    op_cost = pd.to_numeric(df["monthly_operating_cost_pkr"], errors="coerce").fillna(0.0).clip(lower=0.0)
+    rent = pd.to_numeric(df["estimated_monthly_rent_pkr"], errors="coerce").fillna(0.0).clip(lower=0.0).round().astype(int)
+    capital = pd.to_numeric(df["initial_capital_pkr"], errors="coerce").fillna(0.0).clip(lower=0.0)
+    area = pd.to_numeric(df["shop_area_sqft"], errors="coerce").fillna(400.0).clip(lower=1.0).round().astype(int)
+
+    # Decompose legacy operating cost + capital proportionally using deterministic accounting identity
+    cogs = (sales * 0.65).round().astype(int)
+    non_rent_opex = (op_cost - rent).clip(lower=0.0)
+    payroll = (non_rent_opex * 0.60).round().astype(int)
+    utilities = (non_rent_opex * 0.15).round().astype(int)
+    other_opex = (non_rent_opex - payroll - utilities).clip(lower=0.0).round().astype(int)
+    gross_margin_pct = np.where(
+        sales > 0,
+        np.round(((sales - cogs) / sales) * 100.0, 2),
+        0.0,
+    )
+    nop = (sales - cogs - (rent + payroll + utilities + other_opex)).round().astype(int)
+
+    out = pd.DataFrame(
+        {
+            "scenario_id": [f"MIG-FR4-{i + 1:06d}" for i in range(len(df))],
+            "category_id": [c["category_id"] for c in resolved_cats],
+            "business_category": [c["display_name"] for c in resolved_cats],
+            "business_subtype": (
+                df["location_type"].fillna("Migrated FR-4 Sandbox").astype(str)
+                if "location_type" in df.columns
+                else "Migrated FR-4 Sandbox"
+            ),
+            "locality_id": districts.map(lambda d: f"PB-MIG-{re.sub(r'[^A-Z0-9]+', '_', d.upper()).strip('_')}"),
+            "locality_name": (
+                df["city_locality"].fillna(districts).astype(str)
+                if "city_locality" in df.columns
+                else districts
+            ),
+            "district": districts,
+            "division": (
+                df["administrative_region"].fillna(districts).astype(str)
+                if "administrative_region" in df.columns
+                else districts
+            ),
+            "locality_size_class": districts.map(
+                lambda d: "Big" if d in {"Lahore", "Faisalabad", "Rawalpindi", "Multan", "Gujranwala"} else "Medium"
+            ),
+            "observation_date": observation_date,
+            "business_area_sqft": area,
+            "monthly_rent_pkr": rent,
+            "security_advance_pkr": (rent * 3).astype(int),
+            "fitout_setup_pkr": (capital * 0.25).round().astype(int),
+            "equipment_setup_pkr": (capital * 0.25).round().astype(int),
+            "opening_inventory_pkr": (capital * 0.30).round().astype(int),
+            "licensing_registration_pkr": (capital * 0.02).round().astype(int),
+            "working_capital_pkr": (capital * 0.18).round().astype(int),
+            "staff_count": np.maximum(1, np.round(payroll / 35000.0).astype(int)),
+            "monthly_payroll_pkr": payroll,
+            "monthly_utilities_pkr": utilities,
+            "monthly_other_opex_pkr": other_opex,
+            "monthly_sales_pkr": sales,
+            "monthly_cogs_pkr": cogs,
+            "gross_margin_pct": gross_margin_pct,
+            "net_operating_profit_pkr": nop,
+            "source_record_id": np.nan,
+            "evidence_class": "synthetic",
+            "verification_status": "synthetic_not_verified",
+            "scenario_generation_note": "Explicit migration adapter from v2.0-fr4-synthetic to punjab-scenario-v1 (synthetic only).",
+        },
+        columns=list(RAW_COLUMNS),
+    )
+    return out

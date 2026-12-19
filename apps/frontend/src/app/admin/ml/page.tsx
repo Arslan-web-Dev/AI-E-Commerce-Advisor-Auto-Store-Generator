@@ -91,12 +91,21 @@ interface CandidateSpec {
 
 interface TrainingPolicy {
   label_policy?: LabelPolicy;
+  category_registry_version?: string;
+  category_count?: number;
+  canonical_categories?: Array<{
+    category_id: string;
+    display_name: string;
+    slug: string;
+    input_profile_id: string;
+  }>;
   candidates?: {
     classification: Record<string, CandidateSpec>;
     regression: Record<string, CandidateSpec>;
   };
   xgboost?: { available: boolean; version: string | null };
   feature_schema_version?: string;
+  feature_policy_version?: string;
   job_storage?: string;
   limited_data_disclaimer?: string;
 }
@@ -879,8 +888,12 @@ export default function MLPipelineAdminPage() {
                     onChange={(e) => setTargetColumn(e.target.value)}
                     className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd] focus:border-[#4edea3] outline-none"
                   >
-                    <option value="feasibility_class">feasibility_class (Classification)</option>
-                    <option value="feasibility_score">feasibility_score (Regression)</option>
+                    <option value="feasibility_class">feasibility_class (Classification · OI-6 Blocked Sandbox)</option>
+                    <option value="feasibility_score">feasibility_score (Regression · OI-6 Blocked Sandbox)</option>
+                    <option value="net_operating_profit_pkr">net_operating_profit_pkr (Regression · punjab-scenario-v1 Experimental)</option>
+                    <option value="gross_margin_pct">gross_margin_pct (Regression · punjab-scenario-v1 Experimental)</option>
+                    <option value="monthly_sales_pkr">monthly_sales_pkr (Regression · punjab-scenario-v1 Experimental)</option>
+                    <option value="monthly_cogs_pkr">monthly_cogs_pkr (Regression · punjab-scenario-v1 Experimental)</option>
                   </select>
                 </div>
 
@@ -1202,11 +1215,17 @@ export default function MLPipelineAdminPage() {
                     onChange={(e) => setPredictInputs({ ...predictInputs, business_category: e.target.value })}
                     className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
                   >
-                    {APPROVED_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
+                    {trainingPolicy?.canonical_categories?.length
+                      ? trainingPolicy.canonical_categories.map((c) => (
+                          <option key={c.category_id} value={c.display_name}>
+                            {c.category_id} · {c.display_name}
+                          </option>
+                        ))
+                      : APPROVED_CATEGORIES.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
                   </select>
                 </div>
 
