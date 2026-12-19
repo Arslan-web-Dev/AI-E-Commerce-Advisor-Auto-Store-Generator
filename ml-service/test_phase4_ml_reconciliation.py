@@ -255,6 +255,7 @@ def test_loader_adapts_legacy_schema_before_target_validation():
         "location_type": base["business_subtype"],
         "city_locality": base["locality_name"],
         "administrative_region": base["division"],
+        "data_source": "synthetic",
     })
     with tempfile.TemporaryDirectory() as tmp:
         csv_path = Path(tmp) / "legacy_fr4.csv"
