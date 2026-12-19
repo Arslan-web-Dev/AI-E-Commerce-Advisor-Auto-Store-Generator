@@ -350,7 +350,6 @@ def train_and_compare_models(
         raise ValueError(f"No valid candidate algorithms selected for problem type '{problem_type}'.")
 
     leaderboard: List[Dict[str, Any]] = []
-    comparison_rows: List[Dict[str, Any]] = []
     trained_candidates: Dict[str, Dict[str, Any]] = {}
     total_candidates = len(candidates)
 
@@ -398,43 +397,6 @@ def train_and_compare_models(
         cv_mean = float(aggregated[primary]["mean"])
         cv_std = float(aggregated[primary]["std"])
 
-        # Fit final preprocessor & model strictly on X_train; holdout is evaluated ONCE.
-        preprocessor, num_cols, cat_cols = build_preprocessor(X_train, target_col="")
-        X_train_trans = preprocessor.fit_transform(X_train)
-        X_test_trans = preprocessor.transform(X_test)
-        feature_names = get_transformed_feature_names(preprocessor, num_cols, cat_cols)
-
-        model = model_factory()
-        _fit_model(model, X_train_trans, y_train, spec, unique_classes)
-        test_preds = model.predict(X_test_trans)
-        if spec.get("needs_label_encoding") and unique_classes:
-            test_preds = np.asarray(
-                [unique_classes[int(value)] for value in np.asarray(test_preds).astype(int)],
-                dtype=object,
-            )
-        test_probs = model.predict_proba(X_test_trans) if hasattr(model, "predict_proba") else None
-
-        if problem_type == "classification":
-            test_metrics = evaluate_classification(y_test, test_preds, test_probs, labels=unique_classes)
-            holdout_primary_score = float(test_metrics["f1"])
-        else:
-            test_metrics = evaluate_regression(y_test, test_preds)
-            holdout_primary_score = float(test_metrics["r2"])
-
-        category_breakdown = (
-            evaluate_by_category(y_test.tolist(), test_preds.tolist(), holdout_categories, problem_type)
-            if holdout_categories is not None
-            else {}
-        )
-
-        importances = compute_global_feature_importances(model, feature_names, X_test_trans, y_test)
-        serving_model = (
-            _DecodedClassifier(model, unique_classes)
-            if spec.get("needs_label_encoding") and unique_classes
-            else model
-        )
-        full_pipeline = Pipeline([("preprocessor", preprocessor), ("model", serving_model)])
-
         cv_payload = {
             "strategy": actual_validation_strategy,
             "locality_aware": split_plan["locality_aware"],
@@ -448,18 +410,10 @@ def train_and_compare_models(
             "shuffle_seed": TRAINING_RANDOM_SEED,
         }
         trained_candidates[alg_key] = {
-            "pipeline": full_pipeline,
-            "model": model,
-            "model_parameters": _extract_model_parameters(model),
             "spec": spec,
-            "metrics": test_metrics,
             "cv_metrics": cv_payload,
-            "category_breakdown": category_breakdown,
-            "importances": importances,
             "cv_score": round(cv_mean, 4),
             "cv_std": round(cv_std, 4),
-            "holdout_score": round(holdout_primary_score, 4),
-            "feature_names": feature_names,
         }
 
         leaderboard.append({
@@ -469,25 +423,80 @@ def train_and_compare_models(
             "rank_score": round(cv_mean, 4),
             "cv_score": round(cv_mean, 4),
             "cv_std": round(cv_std, 4),
-            "holdout_score": round(holdout_primary_score, 4),
-            "selection_basis": "cv_score_mean (holdout evaluated once after CV ranking)",
+            "holdout_score": None,
+            "selection_basis": "cv_score_mean; holdout reserved for the selected candidate",
             "primary_metric": primary,
-            "test_metrics": test_metrics,
+            "test_metrics": None,
             "cv_metrics": cv_payload,
-            "category_breakdown": category_breakdown,
+            "category_breakdown": {},
             "hyperparameters": spec.get("params", {}),
-            "model_parameters": trained_candidates[alg_key]["model_parameters"],
+            "model_parameters": {},
             "library": spec.get("library", "scikit-learn"),
             "library_version": spec.get("library_version"),
-            "global_importances": importances[:15],
+            "global_importances": [],
             "training_mode": training_mode,
         })
-        comparison_rows.append(leaderboard[-1])
 
     # Rank and select strictly by Cross-Validation score (tie-broken by lower CV std).
     leaderboard.sort(key=lambda item: (item["cv_score"], -item["cv_std"]), reverse=True)
     best_key = leaderboard[0]["algorithm_key"]
     best_candidate = trained_candidates[best_key]
+
+    # The untouched holdout is evaluated exactly once, after CV-only candidate selection.
+    best_spec = best_candidate["spec"]
+    preprocessor, num_cols, cat_cols = build_preprocessor(X_train, target_col="")
+    X_train_trans = preprocessor.fit_transform(X_train)
+    X_test_trans = preprocessor.transform(X_test)
+    feature_names = get_transformed_feature_names(preprocessor, num_cols, cat_cols)
+    best_model = best_spec["factory"]()
+    _fit_model(best_model, X_train_trans, y_train, best_spec, unique_classes)
+    test_preds = best_model.predict(X_test_trans)
+    if best_spec.get("needs_label_encoding") and unique_classes:
+        test_preds = np.asarray(
+            [unique_classes[int(value)] for value in np.asarray(test_preds).astype(int)],
+            dtype=object,
+        )
+    test_probs = (
+        best_model.predict_proba(X_test_trans)
+        if problem_type == "classification" and hasattr(best_model, "predict_proba")
+        else None
+    )
+    if problem_type == "classification":
+        test_metrics = evaluate_classification(y_test, test_preds, test_probs, labels=unique_classes)
+        holdout_primary_score = float(test_metrics["f1"])
+    else:
+        test_metrics = evaluate_regression(y_test, test_preds)
+        holdout_primary_score = float(test_metrics["r2"])
+    category_breakdown = (
+        evaluate_by_category(y_test.tolist(), test_preds.tolist(), holdout_categories, problem_type)
+        if holdout_categories is not None
+        else {}
+    )
+    # Feature importance is derived from the training partition, never the holdout.
+    importances = compute_global_feature_importances(best_model, feature_names, X_train_trans, y_train)
+    serving_model = (
+        _DecodedClassifier(best_model, unique_classes)
+        if best_spec.get("needs_label_encoding") and unique_classes
+        else best_model
+    )
+    full_pipeline = Pipeline([("preprocessor", preprocessor), ("model", serving_model)])
+    best_candidate.update({
+        "pipeline": full_pipeline,
+        "model": best_model,
+        "model_parameters": _extract_model_parameters(best_model),
+        "metrics": test_metrics,
+        "category_breakdown": category_breakdown,
+        "importances": importances,
+        "holdout_score": round(holdout_primary_score, 4),
+        "feature_names": feature_names,
+    })
+    leaderboard[0].update({
+        "holdout_score": round(holdout_primary_score, 4),
+        "test_metrics": test_metrics,
+        "category_breakdown": category_breakdown,
+        "model_parameters": best_candidate["model_parameters"],
+        "global_importances": importances[:15],
+    })
 
     model_id = str(uuid.uuid4())
     created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
