@@ -230,6 +230,73 @@ def test_feature_governance_leakage_and_target_eligibility():
         )
 
 
+
+
+def test_loader_adapts_legacy_schema_before_target_validation():
+    # Legacy FR-4 files do not contain the canonical target until the adapter
+    # derives it. Exercise the real loader, not only the adapter function.
+    base = _build_punjab_35cat_df(num_rows=70, num_localities=7)
+    legacy = pd.DataFrame({
+        "district": base["district"],
+        "business_category": base["business_category"],
+        "shop_area_sqft": base["business_area_sqft"],
+        "estimated_monthly_rent_pkr": base["monthly_rent_pkr"],
+        "initial_capital_pkr": (
+            base["fitout_setup_pkr"] + base["equipment_setup_pkr"]
+            + base["opening_inventory_pkr"] + base["licensing_registration_pkr"]
+            + base["working_capital_pkr"]
+        ),
+        "monthly_operating_cost_pkr": (
+            base["monthly_rent_pkr"] + base["monthly_payroll_pkr"]
+            + base["monthly_utilities_pkr"] + base["monthly_other_opex_pkr"]
+        ),
+        "expected_monthly_revenue_pkr": base["monthly_sales_pkr"],
+        "estimated_monthly_profit_pkr": base["net_operating_profit_pkr"],
+        "location_type": base["business_subtype"],
+        "city_locality": base["locality_name"],
+        "administrative_region": base["division"],
+    })
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "legacy_fr4.csv"
+        legacy.to_csv(csv_path, index=False)
+        loaded, manifest = load_training_dataframe(
+            csv_path,
+            target_col="net_operating_profit_pkr",
+            group_col="locality_id",
+            chunksize=17,
+            validate_contract=True,
+            adapt_legacy_to_punjab=True,
+        )
+    assert not loaded.empty
+    assert "net_operating_profit_pkr" in loaded.columns
+    assert manifest["schema_adapted_from"] == LEGACY_FR4_SCHEMA_VERSION
+    assert manifest["detected_schema"] == SCHEMA_VERSION
+
+
+def test_loader_sampling_keeps_locality_groups_intact_without_validation_report():
+    df = _build_punjab_35cat_df(num_rows=400, num_localities=8)
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "group_sample.csv"
+        df.to_csv(csv_path, index=False)
+        sampled, manifest = load_training_dataframe(
+            csv_path,
+            target_col="net_operating_profit_pkr",
+            group_col="locality_id",
+            chunksize=37,
+            max_rows=100,
+            validate_contract=False,
+            random_seed=42,
+        )
+    assert not sampled.empty
+    assert manifest["sampling_applied"] is True
+    assert manifest["sampling_strategy"] == "deterministic_complete_locality_groups(max_rows=100)"
+    assert sampled["locality_id"].nunique() < df["locality_id"].nunique()
+    # Each chosen locality must retain all its original labelled records.
+    expected = df[df["locality_id"].isin(sampled["locality_id"].unique())]
+    assert len(sampled) == len(expected)
+
+
+
 def test_locality_grouped_split_cv_selection_and_holdout_isolation():
     df = _build_punjab_35cat_df(num_rows=280, num_localities=14, seed=42)
     with tempfile.TemporaryDirectory() as tmp1, tempfile.TemporaryDirectory() as tmp2:
