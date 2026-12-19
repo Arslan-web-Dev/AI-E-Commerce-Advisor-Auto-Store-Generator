@@ -30,6 +30,7 @@ from datasets.contract import (
     adapt_legacy_fr4_to_punjab_contract,
     detect_dataset_schema,
     validate_scenario_csv,
+    validate_scenario_dataframe,
 )
 from datasets.sample_dataset_generator import compute_dataset_fingerprint
 from governance.feature_schema import (
@@ -150,6 +151,49 @@ def load_training_dataframe(
             if not validation_report["valid"]:
                 raise ValueError(
                     f"Dataset failed {SCHEMA_VERSION} contract validation: "
+                    + "; ".join(validation_report["errors"])
+                )
+        elif validate_contract and detected_schema == SCHEMA_VERSION and fmt == "parquet":
+            # Validate each Parquet record batch without materializing the full dataset.
+            try:
+                import pyarrow.parquet as pq
+            except ImportError as exc:
+                raise RuntimeError("Parquet contract validation requires pyarrow.") from exc
+            t_val = time.perf_counter()
+            parquet_file = pq.ParquetFile(path)
+            validation_errors: List[str] = []
+            evidence_classes, verification_statuses = set(), set()
+            categories_present = set()
+            total_records = 0
+            for batch in parquet_file.iter_batches(batch_size=chunksize):
+                batch_df = batch.to_pandas()
+                report = validate_scenario_dataframe(
+                    batch_df, strict_categories=True, target_col=target_col
+                )
+                total_records += int(report["total_records"])
+                validation_errors.extend(report["errors"])
+                evidence_classes.update(report["provenance_summary"]["evidence_classes"])
+                verification_statuses.update(report["provenance_summary"]["verification_statuses"])
+                categories_present.update(report["categories_present"])
+            validation_report = {
+                "valid": not validation_errors,
+                "errors": sorted(set(validation_errors)),
+                "total_records": total_records,
+                "category_count": len(categories_present),
+                "categories_present": sorted(categories_present),
+                "provenance_summary": {
+                    "evidence_classes": sorted(evidence_classes),
+                    "verification_statuses": sorted(verification_statuses),
+                },
+                "constant_columns": [],
+                "unique_counts": {},
+                "duplicate_rows": 0,
+                "warnings": [],
+            }
+            validation_sec = round(time.perf_counter() - t_val, 4)
+            if not validation_report["valid"]:
+                raise ValueError(
+                    f"Dataset failed {SCHEMA_VERSION} Parquet contract validation: "
                     + "; ".join(validation_report["errors"])
                 )
 
