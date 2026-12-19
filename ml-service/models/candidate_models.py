@@ -40,7 +40,8 @@ SEED = 42
 
 def _entry(name, description, factory, params, family, library="scikit-learn",
            supports_class_weight=False, needs_sample_weight=False,
-           uses_scale_pos_weight=False, needs_label_encoding=False):
+           uses_scale_pos_weight=False, needs_label_encoding=False,
+           training_strategy="in_memory_full_matrix", supports_out_of_core=False):
     return {
         "name": name,
         "description": description,
@@ -53,6 +54,8 @@ def _entry(name, description, factory, params, family, library="scikit-learn",
         "needs_sample_weight": needs_sample_weight,
         "uses_scale_pos_weight": uses_scale_pos_weight,
         "needs_label_encoding": needs_label_encoding,
+        "training_strategy": training_strategy,
+        "supports_out_of_core": supports_out_of_core,
         "random_state": SEED,
         "eligible": True,
         "ineligibility_reason": None,
@@ -124,6 +127,7 @@ CLASSIFICATION_CANDIDATES: Dict[str, Dict[str, Any]] = {
         {"n_estimators": 120, "max_depth": 4, "learning_rate": 0.08,
          "tree_method": "hist", "imbalance_strategy": "scale_pos_weight_for_binary"},
         "boosting", library="xgboost", uses_scale_pos_weight=True, needs_label_encoding=True,
+        training_strategy="histogram_tree_scalable",
     ),
 }
 
@@ -189,6 +193,7 @@ REGRESSION_CANDIDATES: Dict[str, Dict[str, Any]] = {
         {"n_estimators": 120, "max_depth": 4, "learning_rate": 0.08,
          "objective": "reg:squarederror", "tree_method": "hist"},
         "boosting", library="xgboost",
+        training_strategy="histogram_tree_scalable",
     ),
 }
 

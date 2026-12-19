@@ -617,7 +617,7 @@ def _run_training_job_task(job_id: str, req: TrainRequest):
                 group_col=req.group_column or "locality_id",
                 chunksize=req.chunksize or DEFAULT_CHUNKSIZE,
                 max_rows=req.max_rows,
-                validate_contract=False,
+                validate_contract=True,
                 adapt_legacy_to_punjab=bool(req.adapt_legacy_to_punjab),
                 execution_mode="local",
             )

@@ -230,6 +230,74 @@ def test_feature_governance_leakage_and_target_eligibility():
         )
 
 
+
+
+def test_loader_adapts_legacy_schema_before_target_validation():
+    # Legacy FR-4 files do not contain the canonical target until the adapter
+    # derives it. Exercise the real loader, not only the adapter function.
+    base = _build_punjab_35cat_df(num_rows=70, num_localities=7)
+    legacy = pd.DataFrame({
+        "district": base["district"],
+        "business_category": base["business_category"],
+        "shop_area_sqft": base["business_area_sqft"],
+        "estimated_monthly_rent_pkr": base["monthly_rent_pkr"],
+        "initial_capital_pkr": (
+            base["fitout_setup_pkr"] + base["equipment_setup_pkr"]
+            + base["opening_inventory_pkr"] + base["licensing_registration_pkr"]
+            + base["working_capital_pkr"]
+        ),
+        "monthly_operating_cost_pkr": (
+            base["monthly_rent_pkr"] + base["monthly_payroll_pkr"]
+            + base["monthly_utilities_pkr"] + base["monthly_other_opex_pkr"]
+        ),
+        "expected_monthly_revenue_pkr": base["monthly_sales_pkr"],
+        "estimated_monthly_profit_pkr": base["net_operating_profit_pkr"],
+        "location_type": base["business_subtype"],
+        "city_locality": base["locality_name"],
+        "administrative_region": base["division"],
+        "data_source": "synthetic",
+    })
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "legacy_fr4.csv"
+        legacy.to_csv(csv_path, index=False)
+        loaded, manifest = load_training_dataframe(
+            csv_path,
+            target_col="net_operating_profit_pkr",
+            group_col="locality_id",
+            chunksize=17,
+            validate_contract=True,
+            adapt_legacy_to_punjab=True,
+        )
+    assert not loaded.empty
+    assert "net_operating_profit_pkr" in loaded.columns
+    assert manifest["schema_adapted_from"] == LEGACY_FR4_SCHEMA_VERSION
+    assert manifest["detected_schema"] == SCHEMA_VERSION
+
+
+def test_loader_sampling_keeps_locality_groups_intact_without_validation_report():
+    df = _build_punjab_35cat_df(num_rows=400, num_localities=8)
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "group_sample.csv"
+        df.to_csv(csv_path, index=False)
+        sampled, manifest = load_training_dataframe(
+            csv_path,
+            target_col="net_operating_profit_pkr",
+            group_col="locality_id",
+            chunksize=37,
+            max_rows=100,
+            validate_contract=False,
+            random_seed=42,
+        )
+    assert not sampled.empty
+    assert manifest["sampling_applied"] is True
+    assert manifest["sampling_strategy"] == "deterministic_complete_locality_groups(max_rows=100)"
+    assert sampled["locality_id"].nunique() < df["locality_id"].nunique()
+    # Each chosen locality must retain all its original labelled records.
+    expected = df[df["locality_id"].isin(sampled["locality_id"].unique())]
+    assert len(sampled) == len(expected)
+
+
+
 def test_locality_grouped_split_cv_selection_and_holdout_isolation():
     df = _build_punjab_35cat_df(num_rows=280, num_localities=14, seed=42)
     with tempfile.TemporaryDirectory() as tmp1, tempfile.TemporaryDirectory() as tmp2:
@@ -505,5 +573,63 @@ def test_representative_scale_streaming_and_colab_artifacts():
     nb_text = (colab_dir / "feasibility_training.ipynb").read_text(encoding="utf-8")
     nb_json = json.loads(nb_text)
     assert len(nb_json["cells"]) >= 8
+    assert "N/A (CV-only)" in nb_text
     for forbidden in ("AIzaSy", "sb_secret_", "internal-dev-ml-secret-key-2026"):
         assert forbidden not in nb_text
+
+
+def test_partitioned_parquet_staging_and_out_of_core_training():
+    from datasets.scalable_loader import stage_to_partitioned_parquet
+    from models.candidate_models import candidate_catalog
+
+    cat = candidate_catalog("regression")
+    assert cat["ridge"]["training_strategy"] == "in_memory_full_matrix"
+    assert cat["xgboost_regressor"]["training_strategy"] == "histogram_tree_scalable"
+
+    df = _build_punjab_35cat_df(num_rows=350, num_localities=14, seed=42)
+    with tempfile.TemporaryDirectory() as tmp:
+        csv_path = Path(tmp) / "src.csv"
+        part_dir = Path(tmp) / "staged_parts"
+        df.to_csv(csv_path, index=False)
+
+        stage_manifest = stage_to_partitioned_parquet(
+            csv_path,
+            part_dir,
+            target_col="net_operating_profit_pkr",
+            group_col="locality_id",
+            chunksize=100,
+            validate_contract=True,
+        )
+        assert stage_manifest["materialized_in_memory"] is False
+        assert stage_manifest["partition_count"] >= 3
+        assert (part_dir / "parquet_manifest.json").is_file()
+
+        # Directory load_training_dataframe works directly on partitioned Parquet dirs
+        loaded_from_parts, dir_manifest = load_training_dataframe(
+            part_dir,
+            target_col="net_operating_profit_pkr",
+            group_col="locality_id",
+            chunksize=100,
+            validate_contract=False,
+        )
+        assert len(loaded_from_parts) == 350
+        assert dir_manifest["materialized_in_memory"] is True
+
+        # Out-of-core SGDRegressor streams partitioned Parquet without materializing full dataset
+        ooc_res = trainer.train_incremental_from_parquet(
+            part_dir,
+            target_col="net_operating_profit_pkr",
+            problem_type="regression",
+            group_column="locality_id",
+            batch_size=100,
+            test_size=0.25,
+            artifacts_dir=Path(tmp) / "ooc_artifacts",
+            dataset_info={"is_sample": True, "data_source": "synthetic"},
+        )
+        assert ooc_res["training_execution_strategy"] == "out_of_core_parquet_streaming"
+        assert ooc_res["materialized_in_memory"] is False
+        assert ooc_res["dev_holdout_locality_overlap"] == 0
+        assert ooc_res["approved_for_production"] is False
+        assert ooc_res["label_approval_status"] == "BLOCKED"
+        assert Path(ooc_res["artifact_path"]).is_file()
+        assert Path(ooc_res["artifact_manifest_path"]).is_file()

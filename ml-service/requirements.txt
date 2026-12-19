@@ -12,3 +12,6 @@ python-multipart>=0.0.9
 httpx>=0.27.0
 pytrends>=4.9.2
 pyyaml>=6.0.1
+
+# Partitioned Parquet staging for hybrid ML data ingestion
+pyarrow>=19.0.1

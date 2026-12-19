@@ -350,7 +350,6 @@ def train_and_compare_models(
         raise ValueError(f"No valid candidate algorithms selected for problem type '{problem_type}'.")
 
     leaderboard: List[Dict[str, Any]] = []
-    comparison_rows: List[Dict[str, Any]] = []
     trained_candidates: Dict[str, Dict[str, Any]] = {}
     total_candidates = len(candidates)
 
@@ -398,43 +397,6 @@ def train_and_compare_models(
         cv_mean = float(aggregated[primary]["mean"])
         cv_std = float(aggregated[primary]["std"])
 
-        # Fit final preprocessor & model strictly on X_train; holdout is evaluated ONCE.
-        preprocessor, num_cols, cat_cols = build_preprocessor(X_train, target_col="")
-        X_train_trans = preprocessor.fit_transform(X_train)
-        X_test_trans = preprocessor.transform(X_test)
-        feature_names = get_transformed_feature_names(preprocessor, num_cols, cat_cols)
-
-        model = model_factory()
-        _fit_model(model, X_train_trans, y_train, spec, unique_classes)
-        test_preds = model.predict(X_test_trans)
-        if spec.get("needs_label_encoding") and unique_classes:
-            test_preds = np.asarray(
-                [unique_classes[int(value)] for value in np.asarray(test_preds).astype(int)],
-                dtype=object,
-            )
-        test_probs = model.predict_proba(X_test_trans) if hasattr(model, "predict_proba") else None
-
-        if problem_type == "classification":
-            test_metrics = evaluate_classification(y_test, test_preds, test_probs, labels=unique_classes)
-            holdout_primary_score = float(test_metrics["f1"])
-        else:
-            test_metrics = evaluate_regression(y_test, test_preds)
-            holdout_primary_score = float(test_metrics["r2"])
-
-        category_breakdown = (
-            evaluate_by_category(y_test.tolist(), test_preds.tolist(), holdout_categories, problem_type)
-            if holdout_categories is not None
-            else {}
-        )
-
-        importances = compute_global_feature_importances(model, feature_names, X_test_trans, y_test)
-        serving_model = (
-            _DecodedClassifier(model, unique_classes)
-            if spec.get("needs_label_encoding") and unique_classes
-            else model
-        )
-        full_pipeline = Pipeline([("preprocessor", preprocessor), ("model", serving_model)])
-
         cv_payload = {
             "strategy": actual_validation_strategy,
             "locality_aware": split_plan["locality_aware"],
@@ -448,18 +410,10 @@ def train_and_compare_models(
             "shuffle_seed": TRAINING_RANDOM_SEED,
         }
         trained_candidates[alg_key] = {
-            "pipeline": full_pipeline,
-            "model": model,
-            "model_parameters": _extract_model_parameters(model),
             "spec": spec,
-            "metrics": test_metrics,
             "cv_metrics": cv_payload,
-            "category_breakdown": category_breakdown,
-            "importances": importances,
             "cv_score": round(cv_mean, 4),
             "cv_std": round(cv_std, 4),
-            "holdout_score": round(holdout_primary_score, 4),
-            "feature_names": feature_names,
         }
 
         leaderboard.append({
@@ -469,25 +423,81 @@ def train_and_compare_models(
             "rank_score": round(cv_mean, 4),
             "cv_score": round(cv_mean, 4),
             "cv_std": round(cv_std, 4),
-            "holdout_score": round(holdout_primary_score, 4),
-            "selection_basis": "cv_score_mean (holdout evaluated once after CV ranking)",
+            "holdout_score": None,
+            "selection_basis": "cv_score_mean; holdout reserved for the selected candidate",
             "primary_metric": primary,
-            "test_metrics": test_metrics,
+            "test_metrics": None,
             "cv_metrics": cv_payload,
-            "category_breakdown": category_breakdown,
+            "category_breakdown": {},
             "hyperparameters": spec.get("params", {}),
-            "model_parameters": trained_candidates[alg_key]["model_parameters"],
+            "model_parameters": {},
             "library": spec.get("library", "scikit-learn"),
             "library_version": spec.get("library_version"),
-            "global_importances": importances[:15],
+            "training_strategy": spec.get("training_strategy", "in_memory_full_matrix"),
+            "global_importances": [],
             "training_mode": training_mode,
         })
-        comparison_rows.append(leaderboard[-1])
 
     # Rank and select strictly by Cross-Validation score (tie-broken by lower CV std).
     leaderboard.sort(key=lambda item: (item["cv_score"], -item["cv_std"]), reverse=True)
     best_key = leaderboard[0]["algorithm_key"]
     best_candidate = trained_candidates[best_key]
+
+    # The untouched holdout is evaluated exactly once, after CV-only candidate selection.
+    best_spec = best_candidate["spec"]
+    preprocessor, num_cols, cat_cols = build_preprocessor(X_train, target_col="")
+    X_train_trans = preprocessor.fit_transform(X_train)
+    X_test_trans = preprocessor.transform(X_test)
+    feature_names = get_transformed_feature_names(preprocessor, num_cols, cat_cols)
+    best_model = best_spec["factory"]()
+    _fit_model(best_model, X_train_trans, y_train, best_spec, unique_classes)
+    test_preds = best_model.predict(X_test_trans)
+    if best_spec.get("needs_label_encoding") and unique_classes:
+        test_preds = np.asarray(
+            [unique_classes[int(value)] for value in np.asarray(test_preds).astype(int)],
+            dtype=object,
+        )
+    test_probs = (
+        best_model.predict_proba(X_test_trans)
+        if problem_type == "classification" and hasattr(best_model, "predict_proba")
+        else None
+    )
+    if problem_type == "classification":
+        test_metrics = evaluate_classification(y_test, test_preds, test_probs, labels=unique_classes)
+        holdout_primary_score = float(test_metrics["f1"])
+    else:
+        test_metrics = evaluate_regression(y_test, test_preds)
+        holdout_primary_score = float(test_metrics["r2"])
+    category_breakdown = (
+        evaluate_by_category(y_test.tolist(), test_preds.tolist(), holdout_categories, problem_type)
+        if holdout_categories is not None
+        else {}
+    )
+    # Feature importance is derived from the training partition, never the holdout.
+    importances = compute_global_feature_importances(best_model, feature_names, X_train_trans, y_train)
+    serving_model = (
+        _DecodedClassifier(best_model, unique_classes)
+        if best_spec.get("needs_label_encoding") and unique_classes
+        else best_model
+    )
+    full_pipeline = Pipeline([("preprocessor", preprocessor), ("model", serving_model)])
+    best_candidate.update({
+        "pipeline": full_pipeline,
+        "model": best_model,
+        "model_parameters": _extract_model_parameters(best_model),
+        "metrics": test_metrics,
+        "category_breakdown": category_breakdown,
+        "importances": importances,
+        "holdout_score": round(holdout_primary_score, 4),
+        "feature_names": feature_names,
+    })
+    leaderboard[0].update({
+        "holdout_score": round(holdout_primary_score, 4),
+        "test_metrics": test_metrics,
+        "category_breakdown": category_breakdown,
+        "model_parameters": best_candidate["model_parameters"],
+        "global_importances": importances[:15],
+    })
 
     model_id = str(uuid.uuid4())
     created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
@@ -558,6 +568,12 @@ def train_and_compare_models(
         },
         "validation": {
             "strategy": actual_validation_strategy,
+            "training_execution_strategy": (
+                "in_memory_locality_sampled"
+                if (dataset_manifest or {}).get("sampling_applied")
+                else "in_memory_full_dataset"
+            ),
+            "materialized_in_memory": True,
             "locality_aware": split_plan["locality_aware"],
             "split_metadata": split_metadata,
             "cv_folds": cv_folds,
@@ -704,4 +720,225 @@ def train_and_compare_models(
             "test_size": int(len(X_test)),
             "total_records": int(len(clean_df)),
         },
+    }
+
+
+def train_incremental_from_parquet(
+    parquet_dir: Path | str,
+    target_col: str,
+    problem_type: str,
+    *,
+    group_column: str = "locality_id",
+    batch_size: int = 10_000,
+    test_size: float = 0.2,
+    artifacts_dir: Optional[Any] = None,
+    dataset_info: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Out-of-core incremental training over a partitioned Parquet directory.
+
+    Streams partitions batch-by-batch without concatenating the dataset in RAM,
+    assigning every ``locality_id`` deterministically to either dev or holdout.
+    Supports ``SGDRegressor`` / ``SGDClassifier`` via ``partial_fit``.
+    """
+    import hashlib
+    import tracemalloc
+    import pyarrow.parquet as pq
+    from sklearn.linear_model import SGDClassifier, SGDRegressor
+    from datasets.scalable_loader import _dataset_size_and_fingerprint, _parquet_part_files
+
+    if problem_type not in {"classification", "regression"}:
+        raise ValueError("problem_type must be 'classification' or 'regression'.")
+    if target_col in REJECTED_COLUMNS:
+        raise ValueError(f"Target column '{target_col}' is forbidden: {REJECTED_COLUMNS[target_col]}")
+
+    policy_decision = load_label_policy()
+    oi6 = policy_decision["oi6_validation"]
+    dataset_info = dict(dataset_info or {})
+    target_eligibility = evaluate_target_eligibility(target_col, dataset_info)
+
+    part_dir = Path(parquet_dir)
+    part_files = _parquet_part_files(part_dir)
+    _, dataset_fingerprint = _dataset_size_and_fingerprint(part_dir)
+
+    tracemalloc.start()
+    try:
+        first_table = pq.ParquetFile(part_files[0]).read_row_group(0)
+        sample_df = first_table.to_pandas()
+        if target_col not in sample_df.columns:
+            raise ValueError(f"Target column '{target_col}' not found in Parquet partitions.")
+
+        feature_schema = build_feature_schema(
+            target_col=target_col,
+            available_columns=[str(c) for c in sample_df.columns],
+            row_count=None,
+        )
+        governed_feature_cols = [
+            str(c) for c in feature_schema["feature_columns"] if str(c) != str(group_column)
+        ]
+        assert_no_target_leakage(target_col, governed_feature_cols)
+        governed_schema = dict(feature_schema)
+        governed_schema["feature_columns"] = governed_feature_cols
+
+        def _is_holdout_locality(val: Any) -> bool:
+            digest = hashlib.blake2b(
+                f"{TRAINING_RANDOM_SEED}:{val}".encode("utf-8"), digest_size=4
+            ).digest()
+            bucket = int.from_bytes(digest, "big") / float(2**32)
+            return bucket < test_size
+
+        # Pass 1: fit bounded preprocessor on the first non-empty training batch (and collect classes).
+        preprocessor = None
+        num_cols: List[str] = []
+        cat_cols: List[str] = []
+        unique_classes: List[str] = []
+        dev_localities, holdout_localities = set(), set()
+
+        for part_path in part_files:
+            pf = pq.ParquetFile(part_path)
+            for batch in pf.iter_batches(batch_size=batch_size):
+                bdf = batch.to_pandas().dropna(subset=[target_col])
+                if bdf.empty:
+                    continue
+                if group_column in bdf.columns:
+                    is_hold = bdf[group_column].astype(str).map(_is_holdout_locality)
+                    holdout_localities.update(bdf.loc[is_hold, group_column].astype(str).unique())
+                    dev_df = bdf.loc[~is_hold]
+                    dev_localities.update(dev_df[group_column].astype(str).unique())
+                else:
+                    dev_df = bdf
+                if problem_type == "classification":
+                    unique_classes = sorted(set(unique_classes) | set(bdf[target_col].astype(str).unique()))
+                if preprocessor is None and not dev_df.empty:
+                    X_init = prepare_feature_frame(dev_df, governed_schema, downcast=True)
+                    preprocessor, num_cols, cat_cols = build_preprocessor(X_init, target_col="")
+                    preprocessor.fit(X_init)
+
+        if preprocessor is None:
+            raise ValueError("No non-empty training partitions found for out-of-core training.")
+        if group_column in sample_df.columns and (not dev_localities or not holdout_localities):
+            raise ValueError("Insufficient locality groups to form disjoint dev/holdout partitions.")
+        if problem_type == "classification" and len(unique_classes) < 2:
+            raise ValueError("Classification requires at least two target classes.")
+
+        estimator: Any = (
+            SGDClassifier(loss="log_loss", random_state=TRAINING_RANDOM_SEED)
+            if problem_type == "classification"
+            else SGDRegressor(random_state=TRAINING_RANDOM_SEED)
+        )
+        alg_key = "sgd_classifier" if problem_type == "classification" else "sgd_regressor"
+
+        # Pass 2: stream training batches via partial_fit without materializing full dataset.
+        train_rows = 0
+        for part_path in part_files:
+            pf = pq.ParquetFile(part_path)
+            for batch in pf.iter_batches(batch_size=batch_size):
+                bdf = batch.to_pandas().dropna(subset=[target_col])
+                if bdf.empty:
+                    continue
+                if group_column in bdf.columns:
+                    is_hold = bdf[group_column].astype(str).map(_is_holdout_locality)
+                    bdf = bdf.loc[~is_hold]
+                if bdf.empty:
+                    continue
+                X_b = preprocessor.transform(prepare_feature_frame(bdf, governed_schema, downcast=True))
+                y_b = bdf[target_col].astype(str) if problem_type == "classification" else bdf[target_col].astype(float)
+                if problem_type == "classification":
+                    estimator.partial_fit(X_b, y_b, classes=np.asarray(unique_classes, dtype=object))
+                else:
+                    estimator.partial_fit(X_b, y_b)
+                train_rows += len(bdf)
+
+        # Pass 3: stream holdout evaluation once.
+        y_hold_true: List[Any] = []
+        y_hold_pred: List[Any] = []
+        y_hold_prob: List[np.ndarray] = []
+        for part_path in part_files:
+            pf = pq.ParquetFile(part_path)
+            for batch in pf.iter_batches(batch_size=batch_size):
+                bdf = batch.to_pandas().dropna(subset=[target_col])
+                if bdf.empty or group_column not in bdf.columns:
+                    continue
+                is_hold = bdf[group_column].astype(str).map(_is_holdout_locality)
+                hdf = bdf.loc[is_hold]
+                if hdf.empty:
+                    continue
+                X_h = preprocessor.transform(prepare_feature_frame(hdf, governed_schema, downcast=True))
+                y_hold_true.extend(hdf[target_col].astype(str).tolist() if problem_type == "classification" else hdf[target_col].astype(float).tolist())
+                y_hold_pred.extend(estimator.predict(X_h).tolist())
+                if problem_type == "classification" and hasattr(estimator, "predict_proba"):
+                    y_hold_prob.append(estimator.predict_proba(X_h))
+
+        if problem_type == "classification":
+            probs = np.vstack(y_hold_prob) if y_hold_prob else None
+            holdout_metrics = evaluate_classification(pd.Series(y_hold_true), np.asarray(y_hold_pred, dtype=object), probs, labels=unique_classes)
+        else:
+            holdout_metrics = evaluate_regression(pd.Series(y_hold_true), np.asarray(y_hold_pred, dtype=float))
+
+        _, peak_bytes = tracemalloc.get_traced_memory()
+    finally:
+        if tracemalloc.is_tracing():
+            tracemalloc.stop()
+
+    model_id = str(uuid.uuid4())
+    created_at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    output_dir = Path(artifacts_dir) if artifacts_dir is not None else ARTIFACTS_DIR
+    output_dir.mkdir(parents=True, exist_ok=True)
+    artifact_path = output_dir / f"model_{alg_key}_{model_id[:8]}.joblib"
+    feature_names = get_transformed_feature_names(preprocessor, num_cols, cat_cols)
+    full_pipeline = Pipeline([("preprocessor", preprocessor), ("model", estimator)])
+
+    bundle = {
+        "artifact_version": f"{alg_key}-v2.0-{model_id[:8]}",
+        "artifact_schema_version": ARTIFACT_SCHEMA_VERSION,
+        "feature_schema_version": FEATURE_SCHEMA_VERSION,
+        "feature_policy_version": FEATURE_POLICY_VERSION,
+        "feature_contract_version": FEATURE_CONTRACT_VERSION,
+        "category_registry_version": EXPECTED_REGISTRY_VERSION,
+        "target_definition_version": GOVERNANCE_VERSION,
+        "created_at": created_at,
+        "model_id": model_id,
+        "algorithm_key": alg_key,
+        "name": f"Out-of-Core {alg_key}",
+        "problem_type": problem_type,
+        "target_col": target_col,
+        "feature_columns": governed_feature_cols,
+        "feature_names": feature_names,
+        "pipeline": full_pipeline,
+        "metrics": holdout_metrics,
+        "cv_metrics": {
+            "strategy": "out_of_core_locality_hashed_holdout",
+            "locality_aware": True,
+            "materialized_in_memory": False,
+        },
+        "dataset_fingerprint": dataset_fingerprint,
+        "target_eligibility": target_eligibility,
+        "label_approval_status": "APPROVED" if oi6["approved"] else "BLOCKED",
+        "training_mode": "experimental_sandbox",
+        "approved_for_production": False,
+        "training_execution_strategy": "out_of_core_parquet_streaming",
+        "training_provenance": {
+            "data_source": dataset_info.get("data_source", "synthetic"),
+            "training_execution_strategy": "out_of_core_parquet_streaming",
+            "materialized_in_memory": False,
+        },
+        "disclaimer": SCORING_CONFIG["limited_data_disclaimer"],
+    }
+    joblib.dump(bundle, artifact_path)
+    write_artifact_manifest(artifact_path, bundle)
+
+    return {
+        "best_model_id": model_id,
+        "algorithm_key": alg_key,
+        "artifact_path": str(artifact_path),
+        "artifact_manifest_path": str(Path(str(artifact_path) + ".manifest.json")),
+        "training_execution_strategy": "out_of_core_parquet_streaming",
+        "materialized_in_memory": False,
+        "training_mode": "experimental_sandbox",
+        "approved_for_production": False,
+        "label_approval_status": "APPROVED" if oi6["approved"] else "BLOCKED",
+        "train_rows": train_rows,
+        "holdout_rows": len(y_hold_true),
+        "dev_holdout_locality_overlap": len(dev_localities & holdout_localities),
+        "test_metrics": holdout_metrics,
+        "peak_traced_memory_mb": round(peak_bytes / (1024 * 1024), 3),
     }
