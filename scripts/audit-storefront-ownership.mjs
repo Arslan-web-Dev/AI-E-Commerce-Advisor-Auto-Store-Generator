@@ -16,7 +16,6 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import { createClient } from '@supabase/supabase-js';
 
 const args = process.argv.slice(2);
 
@@ -69,6 +68,9 @@ async function loadLocalDbRows() {
       `Refusing to query non-local Supabase host "${parsed.hostname}". Production database access is not authorized by this script.`
     );
   }
+  // Loaded lazily: offline --input mode must not require @supabase/supabase-js
+  // (CI runs this script from a repo checkout without root node_modules).
+  const { createClient } = await import('@supabase/supabase-js');
   const supabase = createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
   });

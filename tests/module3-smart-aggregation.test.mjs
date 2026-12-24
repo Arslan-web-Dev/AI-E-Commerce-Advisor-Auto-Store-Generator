@@ -409,6 +409,9 @@ try {
   else process.env.CRON_SECRET = savedCronSecret;
 }
 
+// Keep the external_api observation inside the 30-day rent cache TTL so this assertion cannot expire.
+const FRESH_RENT_OBSERVED_AT = new Date(Date.now() - 60_000).toISOString();
+
 const rentRows = [
   ...PUNJAB_RENT_ESTIMATE_SEEDS.map((seed) => ({
     ...seed,
@@ -428,7 +431,7 @@ const rentRows = [
     rent_avg_pkr: 500,
     provenance: 'external_api',
     source: 'verified_test_row',
-    scraped_at: '2026-11-24T01:00:00.000Z',
+    scraped_at: FRESH_RENT_OBSERVED_AT,
   },
 ];
 
