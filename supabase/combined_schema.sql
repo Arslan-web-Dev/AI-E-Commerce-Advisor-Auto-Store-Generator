@@ -354,7 +354,7 @@ create table if not exists public.projects (
   lat                  double precision,
   lng                  double precision,
   radius_km            numeric(4,1) not null default 10.0 check (radius_km between 1.0 and 50.0),
-  budget_amount        numeric(12,2) not null check (budget_amount > 0),
+  budget_amount        numeric(12,2) not null check (budget_amount >= 0),
   budget_currency      text not null default 'PKR' check (budget_currency in ('USD', 'PKR')),
   budget_pkr           bigint,
   exchange_rate        numeric(10,4) default 1.0000,
@@ -393,6 +393,12 @@ create index if not exists idx_projects_owner_updated
 
 create index if not exists idx_projects_status 
   on public.projects (status);
+
+-- Idempotent draft creation: one project per owner per client idempotency key.
+create unique index if not exists idx_projects_owner_draft_idempotency
+  on public.projects (owner_id, (metadata->>'draft_idempotency_key'))
+  where metadata ? 'draft_idempotency_key'
+    and nullif(metadata->>'draft_idempotency_key', '') is not null;
 
 -- Updated_at trigger
 drop trigger if exists trg_projects_updated on public.projects;

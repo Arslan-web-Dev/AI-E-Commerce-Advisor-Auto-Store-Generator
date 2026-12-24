@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { validateProjectFields } from '@/lib/validation/project';
+import { apiError, readJsonBody, supabaseErrorToHttp } from '@/lib/api/errors';
 import { BENCHMARK_EXCHANGE_RATE, convertUsdToPkr } from '@/lib/currency/exchange-rate';
 import {
   buildCoverageSnapshot,
@@ -36,7 +37,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
       .maybeSingle();
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return supabaseErrorToHttp(error, 'Failed to load project');
     }
 
     if (!project) {
@@ -58,8 +59,10 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
     return NextResponse.json({ project });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return supabaseErrorToHttp(
+      err instanceof Error ? { message: err.message } : {},
+      'Failed to load project'
+    );
   }
 }
 
@@ -84,7 +87,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       .maybeSingle();
 
     if (fetchError) {
-      return NextResponse.json({ error: fetchError.message }, { status: 500 });
+      return supabaseErrorToHttp(fetchError, 'Failed to load project');
     }
 
     if (!existingProject) {
@@ -115,7 +118,9 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       );
     }
 
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) return parsedBody.response;
+    const body = parsedBody.body;
 
     // Field-level validation: any supplied value is validated server-side. Drafts
     // may be partial, but no draft write may persist an invalid field value
@@ -133,7 +138,7 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const fieldValidation = validateProjectFields(body);
     if (!fieldValidation.valid) {
-      return NextResponse.json({ error: 'Validation failed', details: fieldValidation.errors }, { status: 400 });
+      return apiError('Validation failed', 400, { details: fieldValidation.errors });
     }
 
     const updates: Record<string, unknown> = {};
@@ -211,8 +216,25 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     if (body.product_file_url !== undefined) updates.product_file_url = body.product_file_url;
     if (body.product_file_name !== undefined) updates.product_file_name = body.product_file_name;
     if (body.product_file_size !== undefined) updates.product_file_size = body.product_file_size;
-    if (body.current_step !== undefined) updates.current_step = Number(body.current_step);
-    if (body.metadata !== undefined) updates.metadata = body.metadata;
+    if (body.current_step !== undefined) {
+      const parsedStep = Number(body.current_step);
+      updates.current_step = Number.isFinite(parsedStep) ? Math.min(3, Math.max(1, Math.round(parsedStep))) : 1;
+    }
+    if (body.metadata !== undefined) {
+      const nextMetadata =
+        body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)
+          ? { ...(body.metadata as Record<string, unknown>) }
+          : {};
+      // Preserve server-managed metadata (draft idempotency marker) across rewrites.
+      const existingMetadata =
+        existingProject.metadata && typeof existingProject.metadata === 'object'
+          ? (existingProject.metadata as Record<string, unknown>)
+          : {};
+      if (existingMetadata.draft_idempotency_key && !nextMetadata.draft_idempotency_key) {
+        nextMetadata.draft_idempotency_key = existingMetadata.draft_idempotency_key;
+      }
+      updates.metadata = nextMetadata;
+    }
 
     // Refresh the geographic coverage snapshot in `metadata` whenever any
     // geographic identity field changes. Identity stays national; coverage is a
@@ -248,6 +270,10 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       updates.preliminary_confirmed_category = null;
     }
 
+    if (Object.keys(updates).length === 0) {
+      return apiError('No valid fields provided to update.', 400);
+    }
+
     const { data: updatedProject, error: updateError } = await supabase
       .from('projects')
       .update(updates)
@@ -256,13 +282,15 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       .single();
 
     if (updateError) {
-      return NextResponse.json({ error: updateError.message }, { status: 500 });
+      return supabaseErrorToHttp(updateError, 'Failed to save project draft');
     }
 
     return NextResponse.json({ project: updatedProject });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return supabaseErrorToHttp(
+      err instanceof Error ? { message: err.message } : {},
+      'Failed to update project'
+    );
   }
 }
 
@@ -300,12 +328,14 @@ export async function DELETE(request: NextRequest, context: RouteContext) {
     const { error: deleteError } = await supabase.from('projects').delete().eq('id', id);
 
     if (deleteError) {
-      return NextResponse.json({ error: deleteError.message }, { status: 500 });
+      return supabaseErrorToHttp(deleteError, 'Failed to delete draft');
     }
 
     return NextResponse.json({ success: true, message: 'Draft deleted successfully' });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return supabaseErrorToHttp(
+      err instanceof Error ? { message: err.message } : {},
+      'Failed to delete draft'
+    );
   }
 }

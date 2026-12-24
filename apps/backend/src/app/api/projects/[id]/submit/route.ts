@@ -4,6 +4,8 @@ import { validateCompleteProject } from '@/lib/validation/project';
 import { convertUsdToPkr } from '@/lib/currency/exchange-rate';
 import { PAKISTAN_BOUNDS } from '@/lib/geo/pakistan-geography';
 import { buildPreliminaryAssessment } from '@/lib/feasibility/preliminary';
+import { createAdminClient } from '@/lib/supabase/admin';
+import { supabaseErrorToHttp } from '@/lib/api/errors';
 import {
   asAttemptSupabase,
   ensureAttemptForProject,
@@ -42,7 +44,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       .maybeSingle();
 
     if (fetchError) {
-      return NextResponse.json({ error: fetchError.message }, { status: 500 });
+      return supabaseErrorToHttp(fetchError, 'Failed to load project');
     }
 
     if (!project) {
@@ -166,10 +168,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
       if (budgetSyncError) {
         console.error('[Preliminary Assessment] Failed to normalize canonical PKR budget:', budgetSyncError.message);
-        return NextResponse.json(
-          { error: 'Failed to finalize project budget before assessment. Please retry.' },
-          { status: 500 }
-        );
+        return supabaseErrorToHttp(budgetSyncError, 'Failed to finalize project budget before assessment. Please retry.');
       }
       normalizedProject = { ...project, budget_pkr: budgetPkr };
     }
@@ -207,11 +206,25 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (insertError || !assessmentRow) {
       console.error('[Preliminary Assessment] Failed to persist assessment:', insertError?.message);
+      if (insertError) {
+        return supabaseErrorToHttp(insertError, 'Failed to persist preliminary assessment. Please retry.');
+      }
       return NextResponse.json(
         { error: 'Failed to persist preliminary assessment. Please retry.' },
         { status: 500 }
       );
     }
+
+    // Clean up an orphan assessment row only when another concurrent submit won
+    // the status transition race; never leave an unattached preliminary row.
+    const cleanupOrphanAssessment = async () => {
+      try {
+        const admin = createAdminClient();
+        await admin.from('preliminary_assessments').delete().eq('id', assessmentRow.id);
+      } catch (cleanupErr) {
+        console.warn('[Preliminary Assessment] Orphan cleanup skipped:', cleanupErr);
+      }
+    };
 
     // Move the project to the preliminary gate state. Guarded on status='draft'
     // so a concurrent confirmation/submission cannot be overwritten.
@@ -229,13 +242,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     if (updateError) {
       console.error('[Preliminary Assessment] Failed to update project status:', updateError.message);
-      return NextResponse.json(
-        { error: 'Failed to update project with preliminary assessment. Please retry.' },
-        { status: 500 }
-      );
+      await cleanupOrphanAssessment();
+      return supabaseErrorToHttp(updateError, 'Failed to update project with preliminary assessment. Please retry.');
     }
 
     if (!Array.isArray(updatedProject) || updatedProject.length === 0) {
+      await cleanupOrphanAssessment();
       return NextResponse.json(
         { error: 'Project state changed concurrently. Reload the project and try again.' },
         { status: 409 }
@@ -294,7 +306,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
       collection_started: false,
     });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return supabaseErrorToHttp(
+      err instanceof Error ? { message: err.message } : {},
+      'Failed to generate preliminary assessment'
+    );
   }
 }

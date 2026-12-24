@@ -49,6 +49,19 @@ export async function apiFetch(path: string, options: ApiRequestOptions = {}): P
       window.dispatchEvent(new CustomEvent('app:auth-expired', { detail: { status: 401 } }));
     }
     return res;
+  } catch (err) {
+    if (err instanceof ApiError) throw err;
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError('Request timed out. Please check your connection and try again.', 408, null);
+    }
+    const isAbort = err instanceof Error && /abort/i.test(`${err.name} ${err.message}`);
+    throw new ApiError(
+      isAbort
+        ? 'Request timed out. Please check your connection and try again.'
+        : 'Network request failed. Please check your connection and try again.',
+      isAbort ? 408 : 0,
+      null
+    );
   } finally { clearTimeout(timeout); }
 }
 export const api = {

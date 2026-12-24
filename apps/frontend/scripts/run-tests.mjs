@@ -20,6 +20,7 @@ const DEFAULT_FRONTEND_TESTS = [
   'tests/module8-seo.test.mjs',
   'tests/module8-storefront-deployment.test.mjs',
   'tests/phase4-security-hardening.test.mjs',
+  'tests/production-wizard-autosave.test.mjs',
   'tests/task3-wizard-feasibility.test.mjs',
   'tests/task8-oauth-project-authorization.test.mjs',
   'tests/task9-1-checkout-idempotency-fallback.test.mjs',

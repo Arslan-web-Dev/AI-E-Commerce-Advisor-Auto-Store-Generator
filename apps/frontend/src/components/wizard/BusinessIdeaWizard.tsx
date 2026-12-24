@@ -1,7 +1,7 @@
 'use client';
 import { apiFetch } from '@/lib/api/client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -30,6 +30,140 @@ import {
 import type { CommercialHubPreset } from '@/lib/geo/pakistan-geography';
 import { validateProjectStep, validateCompleteProject } from '@/lib/validation/project';
 import ThemeSelector from '@/components/ui-theme/ThemeSelector';
+import {
+  buildDraftPayload,
+  buildLocalDraftBackup,
+  classifySaveException,
+  classifySaveResponseError,
+  clearLocalDraftBackup,
+  computeDraftFingerprint,
+  createIdempotencyKey,
+  DraftSaveQueue,
+  getBrowserStorage,
+  hasMeaningfulDraftData,
+  nextRetryDelayMs,
+  readApiResponseJson,
+  readLocalDraftBackup,
+  writeLocalDraftBackup,
+} from '@/lib/wizard/autosave';
+import type { LocalDraftBackup, SaveOutcome } from '@/lib/wizard/autosave';
+
+interface DraftSnapshot {
+  formData: ProjectFormData;
+  step: number;
+}
+
+interface PersistSuccessResult {
+  projectId: string;
+  project: Project;
+  snapshotFingerprint: string;
+  savedAtIso: string;
+}
+
+function mapProjectToForm(p: Project): ProjectFormData {
+  const step = Math.min(3, Math.max(1, p.current_step || 1));
+  return {
+    title: p.title || '',
+    category: p.category || '',
+    custom_category: p.custom_category || '',
+    target_location: p.target_location || '',
+    city: p.city || '',
+    district: p.district || '',
+    region: p.region || DEFAULT_REGION_NAME,
+    country: p.country || 'Pakistan',
+    postal_code: p.postal_code || '',
+    lat: p.lat ?? undefined,
+    lng: p.lng ?? undefined,
+    radius_km: Math.min(15, Math.max(5, Math.round(p.radius_km || 10))),
+    budget_amount: Number(p.budget_amount) || 0,
+    budget_currency: p.budget_currency || 'PKR',
+    target_audience: p.target_audience || {},
+    business_scale: p.business_scale || 'small',
+    business_model: p.business_model || 'hybrid',
+    storefront_footprint: p.storefront_footprint || 'boutique',
+    product_description: p.product_description || '',
+    product_types: p.product_types || [],
+    product_file_url: p.product_file_url || undefined,
+    product_file_name: p.product_file_name || undefined,
+    product_file_size: p.product_file_size || undefined,
+    current_step: step,
+  };
+}
+
+function normalizeBackupForm(
+  raw: Record<string, unknown>,
+  fallback: ProjectFormData
+): ProjectFormData {
+  const str = (v: unknown, fb: string) => (typeof v === 'string' ? v : fb);
+  const num = (v: unknown, fb: number) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : fb;
+  };
+  const targetAudience =
+    raw.target_audience && typeof raw.target_audience === 'object' && !Array.isArray(raw.target_audience)
+      ? (raw.target_audience as ProjectFormData['target_audience'])
+      : fallback.target_audience;
+  const budgetCurrency =
+    raw.budget_currency === 'USD' || raw.budget_currency === 'PKR'
+      ? raw.budget_currency
+      : fallback.budget_currency;
+  const businessScale =
+    raw.business_scale === 'small' || raw.business_scale === 'medium' || raw.business_scale === 'large'
+      ? raw.business_scale
+      : fallback.business_scale;
+  const businessModel =
+    raw.business_model === 'd2c' || raw.business_model === 'hybrid' || raw.business_model === 'physical'
+      ? raw.business_model
+      : fallback.business_model;
+  const footprint =
+    raw.storefront_footprint === 'kiosk' ||
+    raw.storefront_footprint === 'boutique' ||
+    raw.storefront_footprint === 'commercial' ||
+    raw.storefront_footprint === 'flagship'
+      ? raw.storefront_footprint
+      : fallback.storefront_footprint;
+  return {
+    title: str(raw.title, fallback.title),
+    category: str(raw.category, fallback.category),
+    custom_category: str(raw.custom_category, fallback.custom_category),
+    target_location: str(raw.target_location, fallback.target_location),
+    city: str(raw.city, fallback.city),
+    district: str(raw.district, fallback.district),
+    region: str(raw.region, fallback.region),
+    country: str(raw.country, fallback.country),
+    postal_code: str(raw.postal_code, fallback.postal_code),
+    lat:
+      typeof raw.lat === 'number' && Number.isFinite(raw.lat)
+        ? raw.lat
+        : raw.lat === null
+          ? undefined
+          : fallback.lat,
+    lng:
+      typeof raw.lng === 'number' && Number.isFinite(raw.lng)
+        ? raw.lng
+        : raw.lng === null
+          ? undefined
+          : fallback.lng,
+    radius_km: Math.min(15, Math.max(5, Math.round(num(raw.radius_km, fallback.radius_km || 10)))),
+    budget_amount: num(raw.budget_amount, fallback.budget_amount),
+    budget_currency: budgetCurrency,
+    target_audience: targetAudience,
+    business_scale: businessScale,
+    business_model: businessModel,
+    storefront_footprint: footprint,
+    product_description: str(raw.product_description, fallback.product_description),
+    product_types: Array.isArray(raw.product_types)
+      ? raw.product_types.filter((x): x is string => typeof x === 'string')
+      : fallback.product_types,
+    product_file_url: typeof raw.product_file_url === 'string' ? raw.product_file_url : undefined,
+    product_file_name: typeof raw.product_file_name === 'string' ? raw.product_file_name : undefined,
+    product_file_size:
+      typeof raw.product_file_size === 'number' && Number.isFinite(raw.product_file_size)
+        ? raw.product_file_size
+        : undefined,
+    current_step: Math.min(3, Math.max(1, Math.round(num(raw.current_step, fallback.current_step)))),
+  };
+}
 
 interface BusinessIdeaWizardProps {
   initialProjectId?: string;
@@ -85,29 +219,155 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
   const autosaveTimerRef = useRef<NodeJS.Timeout | null>(null);
   const isInitialMount = useRef(true);
   const autosaveErrorShownRef = useRef(false);
+  const projectIdRef = useRef<string | null>(initialProjectId || null);
+  const idempotencyKeyRef = useRef<string>(createIdempotencyKey());
+  const lastSavedSnapshotRef = useRef<string | null>(null);
+  const formDataRef = useRef<ProjectFormData>(formData);
+  const currentStepRef = useRef<number>(currentStep);
+  const loadingRef = useRef<boolean>(loading);
+  const submittingRef = useRef<boolean>(false);
+  const mountedRef = useRef(true);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryAttemptRef = useRef(0);
+  const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveSeqRef = useRef(0);
+  const runSaveRef = useRef<
+    (step: number, options: { silent: boolean; isRetry?: boolean }) => Promise<boolean>
+  >(async () => false);
 
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+  const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4500);
-  };
+  }, []);
+
+  // Keep refs synced with the latest rendered state so timers/queues never read stale data.
+  useEffect(() => {
+    formDataRef.current = formData;
+  }, [formData]);
+  useEffect(() => {
+    currentStepRef.current = currentStep;
+  }, [currentStep]);
+  useEffect(() => {
+    loadingRef.current = loading;
+  }, [loading]);
+
+  // Clear timers on unmount so nothing fires against an unmounted component.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // 1. Draft Restoration: Restores actual saved values without fabricating defaults
+  //    and recovers any unsynced browser backup after a failed save/refresh.
   useEffect(() => {
-    if (!initialProjectId) return;
+    let cancelled = false;
+
+    const applyBackupOverlay = (
+      baseForm: ProjectFormData,
+      baseStep: number,
+      baseHash: string,
+      backup: LocalDraftBackup
+    ): boolean => {
+      const overlayForm = normalizeBackupForm(backup.formData, baseForm);
+      const overlayStep = backup.currentStep >= 1 && backup.currentStep <= 3 ? backup.currentStep : baseStep;
+      const overlayHash = computeDraftFingerprint(
+        overlayForm as unknown as Record<string, unknown>,
+        overlayStep
+      );
+      if (overlayHash === baseHash) return false;
+      if (!hasMeaningfulDraftData(overlayForm as unknown as Record<string, unknown>)) return false;
+      if (backup.idempotencyKey) idempotencyKeyRef.current = backup.idempotencyKey;
+      formDataRef.current = overlayForm;
+      currentStepRef.current = overlayStep;
+      // The server snapshot remains the last confirmed state; the overlay stays dirty
+      // so the debounced autosave pushes the recovered edits back to PostgreSQL.
+      lastSavedSnapshotRef.current = baseHash;
+      setFormData(overlayForm);
+      setCurrentStep(overlayStep);
+      if (overlayForm.product_file_name) setUploadedFileName(overlayForm.product_file_name);
+      return true;
+    };
+
+    if (!initialProjectId) {
+      // New draft: recover unsaved browser backup (e.g. after refresh/network failure).
+      const storage = getBrowserStorage();
+      const backup = readLocalDraftBackup(storage, null);
+      if (backup && hasMeaningfulDraftData(backup.formData)) {
+        const restoredForm = normalizeBackupForm(backup.formData, formDataRef.current);
+        formDataRef.current = restoredForm;
+        currentStepRef.current = backup.currentStep;
+        if (backup.idempotencyKey) idempotencyKeyRef.current = backup.idempotencyKey;
+        lastSavedSnapshotRef.current = null; // force a cloud save attempt for recovered edits
+        setFormData(restoredForm);
+        setCurrentStep(backup.currentStep);
+        if (restoredForm.product_file_name) setUploadedFileName(restoredForm.product_file_name);
+        showToast('Recovered unsaved draft from this browser. Saving to cloud...', 'success');
+      }
+      loadingRef.current = false;
+      setLoading(false);
+      return;
+    }
+
+    if (projectIdRef.current !== initialProjectId) {
+      projectIdRef.current = initialProjectId;
+      setProjectId(initialProjectId);
+    }
 
     async function fetchProject() {
+      if (!initialProjectId) return;
       try {
         setLoading(true);
+        loadingRef.current = true;
         const res = await apiFetch(`/api/projects/${initialProjectId}`);
+        const parsed = await readApiResponseJson(res);
+        if (cancelled) return;
+
         if (!res.ok) {
-          const errData = await res.json();
-          showToast(errData.error || 'Failed to load project draft', 'error');
-          router.push('/projects');
+          const failure = classifySaveResponseError(
+            res.status,
+            parsed.data,
+            res.headers.get('retry-after')
+          );
+          showToast(failure.message, 'error');
+          if (res.status === 404 || res.status === 403) {
+            router.push('/projects');
+            return;
+          }
+          // Backend temporarily unreachable: recover unsynced browser backup in place.
+          const storage = getBrowserStorage();
+          const backup = readLocalDraftBackup(storage, initialProjectId || null);
+          if (backup && hasMeaningfulDraftData(backup.formData)) {
+            const restoredForm = normalizeBackupForm(backup.formData, formDataRef.current);
+            formDataRef.current = restoredForm;
+            currentStepRef.current = backup.currentStep;
+            lastSavedSnapshotRef.current = null;
+            setFormData(restoredForm);
+            setCurrentStep(backup.currentStep);
+            setAutosaveError(failure.message);
+          }
           return;
         }
 
-        const data = await res.json();
-        const p: Project = data.project;
+        const data = parsed.data as { project?: Project } | null;
+        const p = data?.project;
+        if (!p || !p.id) {
+          showToast('Unexpected response while loading the project draft. Please retry.', 'error');
+          return;
+        }
 
         if (p.status !== 'draft' && p.status !== 'preliminary_ready') {
           showToast('This project was already submitted. Viewing submission details.', 'success');
@@ -116,79 +376,129 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
         }
 
         // Restore saved draft properties strictly from database record
-        setFormData({
-          title: p.title || '',
-          category: p.category || '',
-          custom_category: p.custom_category || '',
-          target_location: p.target_location || '',
-          city: p.city || '',
-          district: p.district || '',
-          region: p.region || DEFAULT_REGION_NAME,
-          country: p.country || 'Pakistan',
-          postal_code: p.postal_code || '',
-          lat: p.lat ?? undefined,
-          lng: p.lng ?? undefined,
-          radius_km: Math.min(15, Math.max(5, Math.round(p.radius_km || 10))),
-          budget_amount: Number(p.budget_amount) || 0,
-          budget_currency: p.budget_currency || 'PKR',
-          target_audience: p.target_audience || {},
-          business_scale: p.business_scale || 'small',
-          business_model: p.business_model || 'hybrid',
-          storefront_footprint: p.storefront_footprint || 'boutique',
-          product_description: p.product_description || '',
-          product_types: p.product_types || [],
-          product_file_url: p.product_file_url || undefined,
-          product_file_name: p.product_file_name || undefined,
-          product_file_size: p.product_file_size || undefined,
-          current_step: Math.min(3, Math.max(1, p.current_step || 1)),
-        });
+        const restoredForm = mapProjectToForm(p);
+        const restoredStep = restoredForm.current_step;
+        const serverHash = computeDraftFingerprint(
+          restoredForm as unknown as Record<string, unknown>,
+          restoredStep
+        );
+        formDataRef.current = restoredForm;
+        currentStepRef.current = restoredStep;
+        lastSavedSnapshotRef.current = serverHash;
+        setFormData(restoredForm);
+        setCurrentStep(restoredStep);
 
         if (p.product_file_name) {
           setUploadedFileName(p.product_file_name);
         }
-
-        if (p.current_step && p.current_step >= 1 && p.current_step <= 3) {
-          setCurrentStep(p.current_step);
-        }
         setAutosaveError(null);
         autosaveErrorShownRef.current = false;
-        setLastSavedTime(new Date(p.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
-      } catch {
-        showToast('Error connecting to project service', 'error');
+        setLastSavedTime(
+          new Date(p.updated_at).toLocaleTimeString([], {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          })
+        );
+
+        // Overlay any unsynced local backup newer than the stored server snapshot.
+        const storage = getBrowserStorage();
+        const backup = readLocalDraftBackup(storage, p.id);
+        if (backup && applyBackupOverlay(restoredForm, restoredStep, serverHash, backup)) {
+          showToast('Recovered unsaved changes from this browser. Syncing to cloud...', 'success');
+        }
+      } catch (err) {
+        if (cancelled) return;
+        const failure = classifySaveException(err);
+        showToast(failure.message || 'Error connecting to project service', 'error');
       } finally {
-        setLoading(false);
+        if (!cancelled) {
+          loadingRef.current = false;
+          setLoading(false);
+        }
       }
     }
 
     fetchProject();
-  }, [initialProjectId, router]);
+    return () => {
+      cancelled = true;
+    };
+  }, [initialProjectId, router, showToast]);
 
-  // 2. Save Draft Action (Local & Server-persisted)
-  // `silent` suppresses only the success toast: every failure is persisted in the
-  // status strip and notified once, including debounced autosave failures.
-  const saveDraft = useCallback(
-    async (stepToSave?: number, silent = false): Promise<boolean> => {
+  // 2. Draft Persistence Pipeline
+  //    Single-flight queue (no stale overwrites) + idempotent create + local
+  //    browser backup + bounded retry backoff. "Saved" is only shown after the
+  //    server confirms the persisted project row.
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  }, []);
+
+  const markLocalBackupPending = useCallback((snapshot: DraftSnapshot) => {
+    const storage = getBrowserStorage();
+    if (!storage) return;
+    const keyProjectId = projectIdRef.current;
+    const existing = readLocalDraftBackup(storage, keyProjectId);
+    writeLocalDraftBackup(
+      storage,
+      keyProjectId,
+      buildLocalDraftBackup({
+        projectId: keyProjectId,
+        formData: snapshot.formData as unknown as Record<string, unknown>,
+        currentStep: snapshot.step,
+        idempotencyKey: idempotencyKeyRef.current,
+        syncedAt: existing?.syncedAt ?? null,
+        syncedFingerprint: existing?.syncedFingerprint ?? lastSavedSnapshotRef.current,
+      })
+    );
+  }, []);
+
+  const markLocalBackupSynced = useCallback((savedProjectId: string, snapshotFingerprint: string) => {
+    const storage = getBrowserStorage();
+    if (!storage) return;
+    const savedAtIso = new Date().toISOString();
+    // Move a pre-create ("new") backup to the persisted project key without
+    // overwriting newer pending local edits.
+    const preCreate = readLocalDraftBackup(storage, null);
+    if (preCreate) {
+      writeLocalDraftBackup(storage, savedProjectId, {
+        ...preCreate,
+        projectId: savedProjectId,
+        syncedAt: savedAtIso,
+        syncedFingerprint: snapshotFingerprint,
+      });
+      clearLocalDraftBackup(storage, null);
+    }
+    const existing = readLocalDraftBackup(storage, savedProjectId);
+    if (existing) {
+      writeLocalDraftBackup(storage, savedProjectId, {
+        ...existing,
+        projectId: savedProjectId,
+        syncedAt: savedAtIso,
+        syncedFingerprint: snapshotFingerprint,
+      });
+    }
+  }, []);
+
+  const persistSnapshot = useCallback(
+    async (snapshot: DraftSnapshot): Promise<SaveOutcome<PersistSuccessResult>> => {
+      const payload = buildDraftPayload(
+        snapshot.formData as unknown as Record<string, unknown>,
+        snapshot.step
+      );
+      const snapshotFingerprint = computeDraftFingerprint(
+        snapshot.formData as unknown as Record<string, unknown>,
+        snapshot.step
+      );
+      // Read the project id at execution time: a queued snapshot enqueued before
+      // project creation must PATCH the created project, not POST a duplicate.
+      const targetId = projectIdRef.current;
       try {
-        setSavingDraft(true);
-
-        const targetStep = stepToSave || currentStep;
-        const payload = {
-          ...formData,
-          current_step: targetStep,
-          title:
-            formData.title ||
-            (formData.category
-              ? `${formData.category} - ${formData.city || formData.target_location.split(',')[0] || formData.region || 'Pakistan'} Venture`
-              : 'New Business Concept'),
-          // Explicit nulls allow PATCH to clear an attachment the user removed.
-          product_file_url: formData.product_file_url ?? null,
-          product_file_name: formData.product_file_name ?? null,
-          product_file_size: formData.product_file_size ?? null,
-        };
-
         let res: Response;
-        if (projectId) {
-          res = await apiFetch(`/api/projects/${projectId}`, {
+        if (targetId) {
+          res = await apiFetch(`/api/projects/${targetId}`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(payload),
@@ -196,47 +506,167 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
         } else {
           res = await apiFetch('/api/projects', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              'Idempotency-Key': idempotencyKeyRef.current,
+            },
             body: JSON.stringify(payload),
           });
         }
 
-        if (res.ok) {
-          const data = await res.json();
-          if (!projectId && data.project?.id) {
-            setProjectId(data.project.id);
-            window.history.replaceState(null, '', `/wizard/${data.project.id}`);
-          }
-          setAutosaveError(null);
-          autosaveErrorShownRef.current = false;
-          setLastSavedTime(
-            new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+        const parsed = await readApiResponseJson(res);
+        if (!res.ok) {
+          const failure = classifySaveResponseError(
+            res.status,
+            parsed.data,
+            res.headers.get('retry-after')
           );
-          if (!silent) showToast('Draft saved successfully', 'success');
-          return true;
+          return { ok: false, status: res.status, error: failure };
         }
 
-        const err = await res.json().catch(() => ({}));
-        const message = err.error || 'Failed to save draft';
-        setAutosaveError(message);
-        if (!autosaveErrorShownRef.current) {
-          showToast(message, 'error');
-          autosaveErrorShownRef.current = true;
+        const savedProject =
+          parsed.data && typeof parsed.data === 'object'
+            ? (parsed.data as { project?: Project }).project
+            : undefined;
+        if (!savedProject || !savedProject.id) {
+          return {
+            ok: false,
+            status: res.status,
+            error: {
+              kind: 'server',
+              status: res.status,
+              retryable: true,
+              message:
+                'The server did not confirm the saved draft. Your latest edits remain in this browser and will be retried.',
+            },
+          };
         }
-        return false;
-      } catch {
-        const message = 'Network error while saving draft';
-        setAutosaveError(message);
-        if (!autosaveErrorShownRef.current) {
-          showToast(message, 'error');
-          autosaveErrorShownRef.current = true;
+
+        const wasCreate = !targetId;
+        if (wasCreate) {
+          projectIdRef.current = savedProject.id;
+          setProjectId(savedProject.id);
+          if (typeof window !== 'undefined') {
+            window.history.replaceState(null, '', `/wizard/${savedProject.id}`);
+          }
         }
-        return false;
-      } finally {
-        setSavingDraft(false);
+
+        // Confirm server state only after the response proves persistence.
+        lastSavedSnapshotRef.current = snapshotFingerprint;
+        markLocalBackupSynced(savedProject.id, snapshotFingerprint);
+
+        return {
+          ok: true,
+          status: res.status,
+          result: {
+            projectId: savedProject.id,
+            project: savedProject,
+            snapshotFingerprint,
+            savedAtIso: savedProject.updated_at || new Date().toISOString(),
+          },
+        };
+      } catch (err) {
+        const failure = classifySaveException(err);
+        return { ok: false, status: failure.status, error: failure };
       }
     },
-    [currentStep, formData, projectId]
+    [markLocalBackupSynced]
+  );
+
+  const saveQueue = useMemo(
+    () => new DraftSaveQueue<DraftSnapshot, PersistSuccessResult>(persistSnapshot),
+    [persistSnapshot]
+  );
+
+  const scheduleRetry = useCallback((retryAfterMs?: number) => {
+    if (retryTimerRef.current) return;
+    const attempt = retryAttemptRef.current + 1;
+    const delay = nextRetryDelayMs(attempt, retryAfterMs);
+    if (delay === null) return; // bounded retry budget exhausted
+    retryAttemptRef.current = attempt;
+    retryTimerRef.current = setTimeout(() => {
+      retryTimerRef.current = null;
+      if (!mountedRef.current || submittingRef.current) return;
+      const latestForm = formDataRef.current;
+      const latestStep = currentStepRef.current;
+      if (!hasMeaningfulDraftData(latestForm as unknown as Record<string, unknown>)) return;
+      const latestFingerprint = computeDraftFingerprint(
+        latestForm as unknown as Record<string, unknown>,
+        latestStep
+      );
+      if (latestFingerprint === lastSavedSnapshotRef.current) return;
+      void runSaveRef.current(latestStep, { silent: true, isRetry: true });
+    }, delay);
+  }, []);
+
+  const runSave = useCallback(
+    async (step: number, options: { silent: boolean; isRetry?: boolean }): Promise<boolean> => {
+      const snapshot: DraftSnapshot = { formData: formDataRef.current, step };
+      // Write the browser backup before the network call so a failed save never loses edits.
+      markLocalBackupPending(snapshot);
+      const seq = ++saveSeqRef.current;
+      if (mountedRef.current) setSavingDraft(true);
+
+      const outcome = await saveQueue.enqueue(snapshot);
+      await saveQueue.whenIdle();
+
+      if (mountedRef.current) {
+        setSavingDraft(saveQueue.busy);
+      }
+
+      if (seq !== saveSeqRef.current) {
+        // A newer save request superseded this one; never regress status UI.
+        return outcome.ok;
+      }
+
+      if (outcome.ok) {
+        if (mountedRef.current) {
+          setAutosaveError(null);
+          autosaveErrorShownRef.current = false;
+          retryAttemptRef.current = 0;
+          clearRetryTimer();
+          setLastSavedTime(
+            new Date().toLocaleTimeString([], {
+              hour: '2-digit',
+              minute: '2-digit',
+              second: '2-digit',
+            })
+          );
+          if (!options.silent) showToast('Draft saved successfully', 'success');
+        }
+        return true;
+      }
+
+      const failure = outcome.error;
+      if (mountedRef.current) {
+        setAutosaveError(failure.message);
+        if (!autosaveErrorShownRef.current) {
+          showToast(failure.message, 'error');
+          autosaveErrorShownRef.current = true;
+        }
+      }
+      if (failure.retryable) {
+        scheduleRetry(failure.retryAfterMs);
+      }
+      return false;
+    },
+    [clearRetryTimer, markLocalBackupPending, saveQueue, scheduleRetry, showToast]
+  );
+
+  runSaveRef.current = runSave;
+
+  // 2b. Save Draft Action (debounced autosave, manual save, Save & Exit, Retry)
+  // `silent` suppresses only the success toast: every failure is persisted in the
+  // status strip and notified once, including debounced autosave failures.
+  const saveDraft = useCallback(
+    async (stepToSave?: number, silent = false): Promise<boolean> => {
+      const targetStep = typeof stepToSave === 'number' ? stepToSave : currentStepRef.current;
+      // Explicit/manual attempts get a fresh bounded retry budget.
+      clearRetryTimer();
+      retryAttemptRef.current = 0;
+      return runSave(targetStep, { silent });
+    },
+    [clearRetryTimer, runSave]
   );
 
   // 3. Real Debounced Autosave (1500ms delay after field edits)
@@ -249,25 +679,45 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
 
     if (autosaveTimerRef.current) {
       clearTimeout(autosaveTimerRef.current);
+      autosaveTimerRef.current = null;
     }
 
+    const fingerprint = computeDraftFingerprint(
+      formData as unknown as Record<string, unknown>,
+      currentStep
+    );
+    const isDirty = fingerprint !== lastSavedSnapshotRef.current;
+    if (!isDirty || !hasMeaningfulDraftData(formData as unknown as Record<string, unknown>)) {
+      return;
+    }
+
+    // Preserve latest edits in the browser immediately; a failed save must never lose them.
+    markLocalBackupPending({ formData, step: currentStep });
+
+    // New edits reset the retry budget; the next save attempt starts fresh.
+    clearRetryTimer();
+    retryAttemptRef.current = 0;
+
     autosaveTimerRef.current = setTimeout(() => {
-      if (
-        formData.category ||
-        formData.title ||
-        formData.target_location ||
-        (formData.budget_amount && formData.budget_amount > 0)
-      ) {
-        saveDraft(currentStep, true);
-      }
+      if (submittingRef.current || loadingRef.current) return;
+      const latestForm = formDataRef.current;
+      const latestStep = currentStepRef.current;
+      if (!hasMeaningfulDraftData(latestForm as unknown as Record<string, unknown>)) return;
+      const latestFingerprint = computeDraftFingerprint(
+        latestForm as unknown as Record<string, unknown>,
+        latestStep
+      );
+      if (latestFingerprint === lastSavedSnapshotRef.current) return;
+      void runSaveRef.current(latestStep, { silent: true });
     }, 1500);
 
     return () => {
       if (autosaveTimerRef.current) {
         clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
       }
     };
-  }, [formData, currentStep, loading, submitting, saveDraft]);
+  }, [formData, currentStep, loading, submitting, markLocalBackupPending, clearRetryTimer]);
 
   // 4. Step Navigation with Validation Gatekeeping
   const goToStep = async (step: number) => {
@@ -281,6 +731,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
     }
 
     setErrors({});
+    currentStepRef.current = step;
     setCurrentStep(step);
     await saveDraft(step, true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -302,6 +753,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
 
   // 5. Final Submission Trigger (Atomic & Idempotent via /api/projects/[id]/submit)
   const handleSubmit = async () => {
+    if (submittingRef.current) return; // prevent duplicate submissions
     const fullValidation = validateCompleteProject(formData);
     if (!fullValidation.valid) {
       setErrors(fullValidation.errors);
@@ -309,34 +761,81 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       return;
     }
 
+    submittingRef.current = true;
     try {
       setSubmitting(true);
+      setErrors({});
+
+      // Cancel pending debounce/retry timers and let in-flight autosave settle
+      // so the final draft write is guaranteed to be the latest snapshot.
+      if (autosaveTimerRef.current) {
+        clearTimeout(autosaveTimerRef.current);
+        autosaveTimerRef.current = null;
+      }
+      clearRetryTimer();
+      retryAttemptRef.current = 0;
+      await saveQueue.whenIdle();
 
       // Ensure draft exists and contains the latest form state before submitting.
       const draftPayload = {
         ...formData,
         current_step: 3,
+        lat: formData.lat ?? null,
+        lng: formData.lng ?? null,
         product_file_url: formData.product_file_url ?? null,
         product_file_name: formData.product_file_name ?? null,
         product_file_size: formData.product_file_size ?? null,
       };
+      const submitFingerprint = computeDraftFingerprint(
+        formData as unknown as Record<string, unknown>,
+        3
+      );
 
-      let currentProjId = projectId;
+      // Preserve latest edits in browser storage until submission is confirmed.
+      markLocalBackupPending({ formData, step: 3 });
+
+      let currentProjId = projectIdRef.current;
       if (!currentProjId) {
         const createRes = await apiFetch('/api/projects', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Idempotency-Key': idempotencyKeyRef.current,
+          },
           body: JSON.stringify(draftPayload),
         });
+        const createParsed = await readApiResponseJson(createRes);
         if (!createRes.ok) {
-          const err = await createRes.json().catch(() => ({}));
-          showToast(err.error || 'Failed to initialize project record', 'error');
+          const failure = classifySaveResponseError(
+            createRes.status,
+            createParsed.data,
+            createRes.headers.get('retry-after')
+          );
+          const message = failure.message || 'Failed to initialize project record';
+          showToast(message, 'error');
+          setAutosaveError(message);
+          submittingRef.current = false;
           setSubmitting(false);
           return;
         }
-        const createData = await createRes.json();
+        const createData = createParsed.data as { project?: Project } | null;
+        if (!createData?.project?.id) {
+          const message =
+            'Server did not confirm creation of the project record. Your draft is preserved; please retry.';
+          showToast(message, 'error');
+          setAutosaveError(message);
+          submittingRef.current = false;
+          setSubmitting(false);
+          return;
+        }
         currentProjId = createData.project.id;
+        projectIdRef.current = currentProjId;
         setProjectId(currentProjId);
+        if (typeof window !== 'undefined') {
+          window.history.replaceState(null, '', `/wizard/${currentProjId}`);
+        }
+        lastSavedSnapshotRef.current = submitFingerprint;
+        markLocalBackupSynced(currentProjId, submitFingerprint);
       } else {
         // Never submit stale database state: a failed final save blocks submission.
         const saveRes = await apiFetch(`/api/projects/${currentProjId}`, {
@@ -344,39 +843,126 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(draftPayload),
         });
+        const saveParsed = await readApiResponseJson(saveRes);
         if (!saveRes.ok) {
-          const err = await saveRes.json().catch(() => ({}));
+          const err = (saveParsed.data || {}) as { error?: string };
           const message = err.error || 'Failed to save the latest draft before submission';
           setAutosaveError(message);
           showToast(message, 'error');
+          submittingRef.current = false;
           setSubmitting(false);
           return;
         }
+        const savedProject = (saveParsed.data as { project?: Project } | null)?.project;
+        if (!savedProject || !savedProject.id) {
+          const message =
+            'Server did not confirm the latest draft save. Submission cancelled — your draft is preserved.';
+          setAutosaveError(message);
+          showToast(message, 'error');
+          submittingRef.current = false;
+          setSubmitting(false);
+          return;
+        }
+        lastSavedSnapshotRef.current = submitFingerprint;
+        markLocalBackupSynced(currentProjId, submitFingerprint);
       }
       setAutosaveError(null);
       autosaveErrorShownRef.current = false;
+      retryAttemptRef.current = 0;
 
-      // Execute atomic submission
-      const submitRes = await apiFetch(`/api/projects/${currentProjId}/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      const submitData = await submitRes.json();
-
-      if (!submitRes.ok) {
-        showToast(submitData.error || 'Submission failed. Please check inputs.', 'error');
-        if (submitData.details) setErrors(submitData.details);
+      if (typeof currentProjId !== 'string' || !currentProjId) {
+        showToast('Project record is unavailable. Your draft is preserved; please retry.', 'error');
+        submittingRef.current = false;
         setSubmitting(false);
         return;
       }
 
-      showToast('Preliminary assessment ready! Review and confirm to start detailed analysis.', 'success');
-      setTimeout(() => {
+      // Execute atomic preliminary submission (Stage A — no market data collection yet).
+      const submitRes = await apiFetch(`/api/projects/${currentProjId}/submit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const submitParsed = await readApiResponseJson(submitRes);
+      const submitData = (submitParsed.data || {}) as {
+        status?: string;
+        preliminary?: unknown;
+        preliminary_assessment_id?: string | null;
+        already_submitted?: boolean;
+        already_preliminary?: boolean;
+        error?: string;
+        details?: Record<string, string>;
+        message?: string;
+      };
+
+      if (!submitRes.ok) {
+        const failure = classifySaveResponseError(
+          submitRes.status,
+          submitParsed.data,
+          submitRes.headers.get('retry-after')
+        );
+        const message = submitData.error || failure.message || 'Submission failed. Please check inputs.';
+        showToast(message, 'error');
+        setAutosaveError(
+          `Submission failed (HTTP ${submitRes.status}). Your draft is safely preserved — retry when ready.`
+        );
+        if (submitData.details) setErrors(submitData.details);
+        submittingRef.current = false;
+        setSubmitting(false);
+        return;
+      }
+
+      if (submitData.already_submitted === true) {
+        clearLocalDraftBackup(getBrowserStorage(), currentProjId);
+        showToast(submitData.message || 'This project has already been submitted.', 'success');
+        if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = setTimeout(() => {
+          router.push(`/projects/${currentProjId}/feasibility`);
+          submittingRef.current = false;
+          setSubmitting(false);
+          redirectTimerRef.current = null;
+        }, 1200);
+        return;
+      }
+
+      // Show success only after the server confirms the preliminary stage was persisted.
+      const confirmedPreliminary =
+        submitData.status === 'preliminary_ready' &&
+        (submitData.preliminary != null ||
+          (submitData.already_preliminary === true && Boolean(submitData.preliminary_assessment_id)));
+      if (!confirmedPreliminary) {
+        const message =
+          'The server did not confirm the preliminary assessment. Your draft is preserved — please retry.';
+        showToast(message, 'error');
+        setAutosaveError(message);
+        submittingRef.current = false;
+        setSubmitting(false);
+        return;
+      }
+
+      // Confirmed success: project is preliminary_ready; clear browser backup.
+      clearLocalDraftBackup(getBrowserStorage(), currentProjId);
+      lastSavedSnapshotRef.current = submitFingerprint;
+      showToast(
+        'Preliminary assessment ready! Review and confirm to start detailed analysis.',
+        'success'
+      );
+      if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+      redirectTimerRef.current = setTimeout(() => {
         router.push(`/projects/${currentProjId}/feasibility`);
+        submittingRef.current = false;
+        setSubmitting(false);
+        redirectTimerRef.current = null;
       }, 1200);
-    } catch {
-      showToast('A network error occurred while submitting. Please try again.', 'error');
+    } catch (err) {
+      const failure = classifySaveException(err);
+      showToast(
+        failure.status === 408 || failure.status === 0
+          ? 'A network error occurred while submitting. Your draft is preserved — please try again.'
+          : `Submission could not be completed: ${failure.message}`,
+        'error'
+      );
+      setAutosaveError(`Submission failed: ${failure.message}`);
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -638,7 +1224,8 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     <button
                       type="button"
                       onClick={() => void saveDraft(currentStep, false)}
-                      className="underline hover:opacity-80 font-medium"
+                      disabled={savingDraft}
+                      className="underline hover:opacity-80 font-medium disabled:opacity-50 disabled:cursor-not-allowed"
                       title={autosaveError}
                     >
                       Retry
@@ -1816,7 +2403,13 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                   Step {currentStep} of 3 ({Math.round((currentStep / 3) * 100)}%)
                 </span>
                 <span className="text-[10px] text-muted-foreground hidden sm:inline">
-                  {savingDraft ? 'Saving to cloud...' : 'Auto-saved to cloud'}
+                  {savingDraft
+                    ? 'Saving to cloud...'
+                    : autosaveError
+                      ? 'Not saved — retry above'
+                      : lastSavedTime
+                        ? 'Auto-saved to cloud'
+                        : 'Cloud autosave active'}
                 </span>
               </div>
             </div>

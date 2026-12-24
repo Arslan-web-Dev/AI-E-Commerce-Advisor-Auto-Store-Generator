@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { validateProjectFields } from '@/lib/validation/project';
+import { apiError, readJsonBody, supabaseErrorToHttp } from '@/lib/api/errors';
 import { BENCHMARK_EXCHANGE_RATE, convertUsdToPkr } from '@/lib/currency/exchange-rate';
 import {
   buildCoverageSnapshot,
@@ -41,13 +42,15 @@ export async function GET() {
     const { data: projects, error } = await query.order('updated_at', { ascending: false });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      return supabaseErrorToHttp(error, 'Failed to load projects');
     }
 
     return NextResponse.json({ projects: projects || [] });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return supabaseErrorToHttp(
+      err instanceof Error ? { message: err.message } : {},
+      'Failed to load projects'
+    );
   }
 }
 
@@ -63,13 +66,40 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const body = await request.json();
+    const parsedBody = await readJsonBody(request);
+    if (!parsedBody.ok) return parsedBody.response;
+    const body = parsedBody.body;
+
+    // Idempotency: a retried create (same client request id / Idempotency-Key)
+    // must never produce duplicate draft projects for the same owner.
+    const headerIdempotencyKey = request.headers.get('idempotency-key');
+    const rawIdempotencyKey =
+      headerIdempotencyKey ??
+      (typeof body.client_request_id === 'string' ? body.client_request_id : undefined) ??
+      (typeof body.idempotency_key === 'string' ? body.idempotency_key : undefined);
+    const draftIdempotencyKey =
+      typeof rawIdempotencyKey === 'string' && rawIdempotencyKey.trim().length > 0
+        ? rawIdempotencyKey.trim().slice(0, 128)
+        : null;
+
+    if (draftIdempotencyKey) {
+      const { data: existingByKey, error: idemLookupError } = await supabase
+        .from('projects')
+        .select('*')
+        .eq('owner_id', user.id)
+        .eq('metadata->>draft_idempotency_key', draftIdempotencyKey)
+        .maybeSingle();
+
+      if (!idemLookupError && existingByKey) {
+        return NextResponse.json({ project: existingByKey, idempotent_replay: true }, { status: 200 });
+      }
+    }
 
     // Field-level validation: any supplied value is validated server-side even
     // though a draft may legitimately be partial (Task 3 §6, §8).
     const fieldValidation = validateProjectFields(body);
     if (!fieldValidation.valid) {
-      return NextResponse.json({ error: 'Validation failed', details: fieldValidation.errors }, { status: 400 });
+      return apiError('Validation failed', 400, { details: fieldValidation.errors });
     }
 
     const category = body.category ? String(body.category).trim() : '';
@@ -109,7 +139,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse simple city if available
-    let parsedCity = body.city || null;
+    let parsedCity: string | null = typeof body.city === 'string' && body.city ? body.city : null;
     if (!parsedCity && targetLocation.includes(',')) {
       const parts = targetLocation.split(',').map((s: string) => s.trim());
       if (parts.length >= 2) {
@@ -129,8 +159,11 @@ export async function POST(request: NextRequest) {
     // Persist a coverage snapshot inside the existing `projects.metadata` JSONB.
     // Geographic identity and data coverage stay separate; no new columns/tables.
     const metadata: Record<string, unknown> =
-      body.metadata && typeof body.metadata === 'object' ? { ...body.metadata } : {};
+      body.metadata && typeof body.metadata === 'object' ? { ...(body.metadata as Record<string, unknown>) } : {};
     metadata.geo = buildCoverageSnapshot({ region: regionName, district, city: parsedCity });
+    if (draftIdempotencyKey) {
+      metadata.draft_idempotency_key = draftIdempotencyKey;
+    }
 
     const newProject = {
       owner_id: user.id, // Strictly derived from server session
@@ -177,12 +210,27 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (insertError) {
-      return NextResponse.json({ error: insertError.message }, { status: 500 });
+      // A concurrent duplicate create with the same idempotency key: resolve to
+      // the already-persisted project rather than failing or duplicating it.
+      if (insertError.code === '23505' && draftIdempotencyKey) {
+        const { data: existingByKey } = await supabase
+          .from('projects')
+          .select('*')
+          .eq('owner_id', user.id)
+          .eq('metadata->>draft_idempotency_key', draftIdempotencyKey)
+          .maybeSingle();
+        if (existingByKey) {
+          return NextResponse.json({ project: existingByKey, idempotent_replay: true }, { status: 200 });
+        }
+      }
+      return supabaseErrorToHttp(insertError, 'Failed to save project draft');
     }
 
     return NextResponse.json({ project }, { status: 201 });
   } catch (err: unknown) {
-    const message = err instanceof Error ? err.message : 'Internal Server Error';
-    return NextResponse.json({ error: message }, { status: 500 });
+    return supabaseErrorToHttp(
+      err instanceof Error ? { message: err.message } : {},
+      'Failed to create project'
+    );
   }
 }
