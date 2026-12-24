@@ -5,6 +5,7 @@ import React, { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Reveal from '@/components/ui/Reveal';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 function UpdatePasswordContent() {
   const router = useRouter();
@@ -97,16 +98,19 @@ function UpdatePasswordContent() {
 
   return (
     <Reveal>
-    <div className="min-h-screen bg-[#0b1326] flex flex-col justify-center items-center p-4 selection:bg-[#10b981]/30 selection:text-[#4edea3]">
+    <div className="min-h-screen bg-background flex flex-col justify-center items-center p-4 selection:bg-primary/30 selection:text-primary">
+      <div className="fixed right-4 top-4 z-50">
+        <ThemeSelector />
+      </div>
       <div className="w-full max-w-md glass-strong ui-card-3d rounded-2xl p-6 sm:p-8 space-y-6">
         <div>
-          <div className="w-12 h-12 rounded-xl bg-[#10b981]/15 text-[#4edea3] flex items-center justify-center mb-4">
+          <div className="w-12 h-12 rounded-xl bg-primary/15 text-primary flex items-center justify-center mb-4">
             <span className="material-symbols-outlined text-[26px]">key</span>
           </div>
-          <h1 className="font-display text-[24px] font-bold text-[#dae2fd]">
+          <h1 className="font-display text-[24px] font-bold text-foreground">
             {isForced ? 'Security Requirement: Update Password' : 'Set New Account Password'}
           </h1>
-          <p className="text-[13px] text-[#bbcabf] mt-1.5 leading-relaxed">
+          <p className="text-[13px] text-muted-foreground mt-1.5 leading-relaxed">
             {isForced
               ? 'Your account was initialized with a temporary password. You must choose a secure permanent password before proceeding.'
               : 'Choose a strong, unique password to secure your Feasibility Advisor workspace.'}
@@ -114,14 +118,14 @@ function UpdatePasswordContent() {
         </div>
 
         {errorMessage && (
-          <div className="p-3.5 rounded-xl bg-[#93000a]/20 border border-[#ffb4ab]/40 text-[#ffb4ab] text-[13px] flex items-start gap-2">
+          <div className="p-3.5 rounded-xl bg-destructive/20 border border-destructive/40 text-destructive text-[13px] flex items-start gap-2">
             <span className="material-symbols-outlined text-[18px] flex-shrink-0 mt-0.5">error</span>
             <span>{errorMessage}</span>
           </div>
         )}
 
         {successMessage && (
-          <div className="p-3.5 rounded-xl bg-[#059669]/20 border border-[#4edea3]/40 text-[#4edea3] text-[13px] flex items-start gap-2">
+          <div className="p-3.5 rounded-xl bg-success/20 border border-primary/40 text-primary text-[13px] flex items-start gap-2">
             <span className="material-symbols-outlined text-[18px] flex-shrink-0 mt-0.5">check_circle</span>
             <span>{successMessage}</span>
           </div>
@@ -129,11 +133,11 @@ function UpdatePasswordContent() {
 
         <form onSubmit={handlePasswordUpdate} className="space-y-4">
           <div className="space-y-1">
-            <label className="block text-[13px] font-medium text-[#dae2fd]" htmlFor="newPassword">
+            <label className="block text-[13px] font-medium text-foreground" htmlFor="newPassword">
               New Password
             </label>
             <div className="relative">
-              <span className="material-symbols-outlined absolute left-3.5 top-3 text-[18px] text-[#86948a]">
+              <span className="material-symbols-outlined absolute left-3.5 top-3 text-[18px] text-muted-foreground">
                 lock
               </span>
               <input
@@ -143,12 +147,12 @@ function UpdatePasswordContent() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Min. 8 characters"
-                className="w-full bg-[#131b2e] text-[#dae2fd] placeholder:text-[#86948a] py-2.5 px-4 pl-10 pr-10 rounded-xl border border-[#2d3449] outline-none focus:border-[#4edea3] transition-colors text-[14px]"
+                className="w-full bg-surface-low text-foreground placeholder:text-muted-foreground py-2.5 px-4 pl-10 pr-10 rounded-xl border border-border outline-none focus:border-primary transition-colors text-[14px]"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3.5 top-3 text-[#86948a] hover:text-[#dae2fd]"
+                className="absolute right-3.5 top-3 text-muted-foreground hover:text-foreground"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 <span className="material-symbols-outlined text-[18px]">
@@ -159,11 +163,11 @@ function UpdatePasswordContent() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-[13px] font-medium text-[#dae2fd]" htmlFor="confirmPassword">
+            <label className="block text-[13px] font-medium text-foreground" htmlFor="confirmPassword">
               Confirm New Password
             </label>
             <div className="relative">
-              <span className="material-symbols-outlined absolute left-3.5 top-3 text-[18px] text-[#86948a]">
+              <span className="material-symbols-outlined absolute left-3.5 top-3 text-[18px] text-muted-foreground">
                 lock_clock
               </span>
               <input
@@ -173,7 +177,7 @@ function UpdatePasswordContent() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Repeat new password"
-                className="w-full bg-[#131b2e] text-[#dae2fd] placeholder:text-[#86948a] py-2.5 px-4 pl-10 rounded-xl border border-[#2d3449] outline-none focus:border-[#4edea3] transition-colors text-[14px]"
+                className="w-full bg-surface-low text-foreground placeholder:text-muted-foreground py-2.5 px-4 pl-10 rounded-xl border border-border outline-none focus:border-primary transition-colors text-[14px]"
               />
             </div>
           </div>
@@ -181,10 +185,10 @@ function UpdatePasswordContent() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-bold text-[14px] py-3 rounded-xl shadow-lg shadow-[#10b981]/25 transition-all duration-150 flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[14px] py-3 rounded-xl shadow-lg shadow-primary/25 transition-all duration-150 flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? (
-              <div className="w-5 h-5 border-2 border-[#003824] border-t-transparent rounded-full animate-spin"></div>
+              <div className="w-5 h-5 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
             ) : (
               <span>Save Password &amp; Continue</span>
             )}
@@ -200,8 +204,8 @@ export default function UpdatePasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#0b1326] flex items-center justify-center">
-          <div className="w-8 h-8 rounded-full border-2 border-[#4edea3] border-t-transparent animate-spin"></div>
+        <div className="min-h-screen bg-background flex items-center justify-center">
+          <div className="w-8 h-8 rounded-full border-2 border-primary border-t-transparent animate-spin"></div>
         </div>
       }
     >

@@ -45,7 +45,7 @@ export default function MouseGlow() {
       className="pointer-events-none fixed top-0 left-0 z-[1] w-[520px] h-[520px] rounded-full opacity-25 mix-blend-screen"
       style={{
         background:
-          'radial-gradient(circle, rgba(78,222,163,0.35) 0%, rgba(76,215,246,0.12) 40%, transparent 70%)',
+          'radial-gradient(circle, color-mix(in srgb, var(--primary) 35%, transparent) 0%, color-mix(in srgb, var(--secondary) 12%, transparent) 40%, transparent 70%)',
       }}
     />
   );

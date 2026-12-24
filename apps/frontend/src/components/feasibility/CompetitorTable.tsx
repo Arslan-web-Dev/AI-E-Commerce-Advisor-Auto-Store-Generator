@@ -23,17 +23,17 @@ interface Props {
 const PAGE_SIZE = 10;
 const INPUT_STYLE: React.CSSProperties = {
   padding: '0.4rem 0.6rem',
-  backgroundColor: '#0b1326',
-  border: '1px solid #2d3449',
+  backgroundColor: 'var(--background)',
+  border: '1px solid var(--border)',
   borderRadius: '0.375rem',
-  color: '#dae2fd',
+  color: 'var(--foreground)',
   fontSize: '0.78rem',
   minWidth: 0,
 };
 const BUTTON_STYLE: React.CSSProperties = {
-  backgroundColor: '#171f33',
-  border: '1px solid #2d3449',
-  color: '#dae2fd',
+  backgroundColor: 'var(--card)',
+  border: '1px solid var(--border)',
+  color: 'var(--foreground)',
   padding: '0.35rem 0.65rem',
   borderRadius: '0.375rem',
   cursor: 'pointer',
@@ -119,7 +119,7 @@ export default function CompetitorTable({ competitors, projectName = 'Project', 
   return (
     <section
       aria-label="Competitor details"
-      style={{ backgroundColor: '#171f33', border: '1px solid #2d3449', borderRadius: '0.75rem', padding: '1.25rem' }}
+      style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: '0.75rem', padding: '1.25rem' }}
     >
       <style>{`
         .competitor-filters { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
@@ -135,8 +135,8 @@ export default function CompetitorTable({ competitors, projectName = 'Project', 
 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
         <div>
-          <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#dae2fd', margin: 0 }}>Identified Competitors</h3>
-          <p style={{ fontSize: '0.75rem', color: '#dae2fd', opacity: 0.65, margin: '0.25rem 0 0' }}>
+          <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--foreground)', margin: 0 }}>Identified Competitors</h3>
+          <p style={{ fontSize: '0.75rem', color: 'var(--foreground)', opacity: 0.65, margin: '0.25rem 0 0' }}>
             {storedTotal} stored in scope · {pagination.total} match the current filters
           </p>
         </div>
@@ -144,7 +144,7 @@ export default function CompetitorTable({ competitors, projectName = 'Project', 
           type="button"
           onClick={exportCsv}
           disabled={filteredSorted.length === 0}
-          style={{ ...BUTTON_STYLE, backgroundColor: filteredSorted.length ? '#4edea3' : '#2d3449', color: filteredSorted.length ? '#0b1326' : '#94a3b8', fontWeight: 600, border: 'none' }}
+          style={{ ...BUTTON_STYLE, backgroundColor: filteredSorted.length ? 'var(--primary)' : 'var(--border)', color: filteredSorted.length ? 'var(--background)' : 'var(--muted-foreground)', fontWeight: 600, border: 'none' }}
         >
           Export CSV ({filteredSorted.length})
         </button>
@@ -227,9 +227,9 @@ export default function CompetitorTable({ competitors, projectName = 'Project', 
       </div>
 
       <div className="competitor-table-wrap">
-        <table className="competitor-table" style={{ color: '#dae2fd', textAlign: 'left' }}>
+        <table className="competitor-table" style={{ color: 'var(--foreground)', textAlign: 'left' }}>
           <thead>
-            <tr style={{ borderBottom: '1px solid #2d3449', color: '#4cd7f6' }}>
+            <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--secondary)' }}>
               <th scope="col" aria-sort={sortBy === 'name' ? (sortOrder === 'asc' ? 'ascending' : 'descending') : 'none'} style={{ padding: '0.6rem' }}>
                 <button type="button" onClick={() => changeSort('name')} aria-label={sortLabel('name', sortBy === 'name', sortOrder)} style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', font: 'inherit', padding: 0 }}>
                   Business Name {sortBy === 'name' ? (sortOrder === 'asc' ? '↑' : '↓') : ''}
@@ -258,14 +258,14 @@ export default function CompetitorTable({ competitors, projectName = 'Project', 
               </tr>
             ) : (
               pagination.items.map((row, index) => (
-                <tr key={row.id || `${row.name}-${index}`} style={{ borderBottom: '1px solid #1f283d' }}>
+                <tr key={row.id || `${row.name}-${index}`} style={{ borderBottom: '1px solid var(--border)' }}>
                   <td style={{ padding: '0.6rem', fontWeight: 600 }}>{row.name}</td>
                   <td style={{ padding: '0.6rem', opacity: 0.8 }}>{row.category || 'Retail'}</td>
-                  <td style={{ padding: '0.6rem', color: '#4cd7f6' }}>
+                  <td style={{ padding: '0.6rem', color: 'var(--secondary)' }}>
                     {row.distance_km == null || !Number.isFinite(Number(row.distance_km)) ? '—' : `${Number(row.distance_km).toFixed(1)} km`}
                   </td>
                   <td style={{ padding: '0.6rem' }}>
-                    {row.rating == null || !Number.isFinite(Number(row.rating)) ? '—' : <span style={{ color: '#f59e0b', fontWeight: 600 }}>★ {Number(row.rating).toFixed(1)}</span>}
+                    {row.rating == null || !Number.isFinite(Number(row.rating)) ? '—' : <span style={{ color: 'var(--warning)', fontWeight: 600 }}>★ {Number(row.rating).toFixed(1)}</span>}
                   </td>
                   <td style={{ padding: '0.6rem', opacity: 0.6, maxWidth: '240px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {row.address || 'Address unavailable'}

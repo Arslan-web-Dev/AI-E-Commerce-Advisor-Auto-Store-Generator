@@ -36,13 +36,13 @@ export default function PageTransition() {
           transform: sweeping ? 'translateY(0)' : 'translateY(-100%)',
           transitionDuration: '650ms',
           background:
-            'linear-gradient(180deg, rgba(78,222,163,0.10) 0%, rgba(11,19,38,0.55) 45%, transparent 100%)',
-          boxShadow: '0 2px 30px rgba(78,222,163,0.25)',
+            'linear-gradient(180deg, color-mix(in srgb, var(--primary) 10%, transparent) 0%, color-mix(in srgb, var(--background) 55%, transparent) 45%, transparent 100%)',
+          boxShadow: '0 2px 30px color-mix(in srgb, var(--primary) 25%, transparent)',
         }}
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 z-[70] h-[3px] rounded-full bg-gradient-to-r from-transparent via-[#4edea3] to-transparent transition-all duration-500"
+        className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 z-[70] h-[3px] rounded-full bg-gradient-to-r from-transparent via-primary to-transparent transition-all duration-500"
         style={{ width: sweeping ? '60%' : '0%', opacity: sweeping ? 1 : 0 }}
       />
     </>

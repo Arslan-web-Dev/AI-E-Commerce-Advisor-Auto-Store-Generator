@@ -69,14 +69,14 @@ export default function ReportExportButtons({
       className={
         compact
           ? 'flex flex-col gap-1.5'
-          : 'rounded-2xl border border-[#2d3449] bg-[#131b2e] p-4 flex flex-col gap-3'
+          : 'rounded-2xl border border-border bg-surface-low p-4 flex flex-col gap-3'
       }
       data-testid="report-export-buttons"
     >
       {!compact && (
         <div>
-          <h3 className="text-[14px] font-bold text-[#dae2fd]">Reports &amp; Exports</h3>
-          <p className="text-[11px] text-[#bbcabf] mt-0.5">
+          <h3 className="text-[14px] font-bold text-foreground">Reports &amp; Exports</h3>
+          <p className="text-[11px] text-muted-foreground mt-0.5">
             Download immutable report artifacts with their freshness and missing-data disclosures.
             PRELIMINARY reports are never market-validated scores.
           </p>
@@ -87,7 +87,7 @@ export default function ReportExportButtons({
         <div key={kind} className="flex flex-wrap items-center gap-1.5">
           <span
             className={`text-[10px] font-mono uppercase tracking-wider ${
-              kind === 'preliminary' ? 'text-[#4cd7f6]' : 'text-[#4edea3]'
+              kind === 'preliminary' ? 'text-secondary' : 'text-primary'
             } ${compact ? 'w-full' : 'min-w-[118px]'}`}
           >
             {label}
@@ -102,7 +102,7 @@ export default function ReportExportButtons({
                 onClick={() => handleExport(kind, format)}
                 disabled={pending !== null}
                 data-testid={`report-export-${kind}-${format}`}
-                className={`rounded-lg border border-[#2d3449] bg-[#171f33] hover:bg-[#222a3d] hover:border-[#4edea3]/40 text-[#dae2fd] font-semibold transition-colors disabled:opacity-50 ${
+                className={`rounded-lg border border-border bg-card hover:bg-muted hover:border-primary/40 text-foreground font-semibold transition-colors disabled:opacity-50 ${
                   compact ? 'px-2 py-0.5 text-[10px]' : 'px-2.5 py-1 text-[11px]'
                 }`}
               >
@@ -114,12 +114,12 @@ export default function ReportExportButtons({
       ))}
 
       {message && (
-        <p className="text-[11px] text-[#4edea3]" role="status">
+        <p className="text-[11px] text-primary" role="status">
           {message}
         </p>
       )}
       {error && (
-        <p className="text-[11px] text-[#ffb4ab]" role="alert">
+        <p className="text-[11px] text-destructive" role="alert">
           {error}
         </p>
       )}

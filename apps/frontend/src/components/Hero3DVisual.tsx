@@ -303,16 +303,16 @@ export default function Hero3DVisual() {
   // Graceful Static / CSS Fallback if WebGL unavailable or reduced motion enabled
   if (!webglAvailable || reducedMotion) {
     return (
-      <div className="relative w-full h-[340px] md:h-[400px] rounded-2xl bg-[#060e20]/80 border border-[#2d3449] flex items-center justify-center overflow-hidden p-6 shadow-inner">
+      <div className="relative w-full h-[340px] md:h-[400px] rounded-2xl bg-surface-lowest/80 border border-border flex items-center justify-center overflow-hidden p-6 shadow-inner">
         <div className="absolute inset-0 bg-[radial-gradient(#2d3449_1px,transparent_1px)] [background-size:20px_20px] opacity-40"></div>
         <div className="relative flex flex-col items-center text-center max-w-sm z-10">
-          <div className="w-20 h-20 rounded-full border-2 border-[#4edea3]/40 bg-[#10b981]/10 flex items-center justify-center mb-4">
-            <span className="material-symbols-outlined text-[#4edea3] text-[36px]">radar</span>
+          <div className="w-20 h-20 rounded-full border-2 border-primary/40 bg-primary/10 flex items-center justify-center mb-4">
+            <span className="material-symbols-outlined text-primary text-[36px]">radar</span>
           </div>
-          <span className="text-[12px] uppercase tracking-widest text-[#4edea3] font-semibold mb-1">
+          <span className="text-[12px] uppercase tracking-widest text-primary font-semibold mb-1">
             Spatial Radar Active
           </span>
-          <p className="text-[14px] text-[#bbcabf]">
+          <p className="text-[14px] text-muted-foreground">
             10–15 KM POI buffer scanning OpenStreetMap competitors & commercial rent indexes across Lahore, Karachi & Islamabad.
           </p>
         </div>
@@ -323,26 +323,26 @@ export default function Hero3DVisual() {
   return (
     <div
       ref={containerRef}
-      className="relative w-full h-[340px] md:h-[420px] rounded-2xl bg-gradient-to-b from-[#131b2e]/60 to-[#060e20]/90 border border-[#2d3449]/70 overflow-hidden shadow-2xl flex items-center justify-center cursor-grab active:cursor-grabbing"
+      className="relative w-full h-[340px] md:h-[420px] rounded-2xl bg-gradient-to-b from-surface-low/60 to-surface-lowest/90 border border-border/70 overflow-hidden shadow-2xl flex items-center justify-center cursor-grab active:cursor-grabbing"
       aria-label="Interactive 3D Holographic Spatial Feasibility Map"
     >
       {/* Top telemetry badge */}
-      <div className="absolute top-3 left-4 z-10 flex items-center gap-2 px-3 py-1 rounded-full bg-[#171f33]/80 backdrop-blur-md border border-[#3c4a42]/50 text-[11px] text-[#bbcabf] font-mono">
-        <span className="w-2 h-2 rounded-full bg-[#4edea3] animate-pulse"></span>
+      <div className="absolute top-3 left-4 z-10 flex items-center gap-2 px-3 py-1 rounded-full bg-card/80 backdrop-blur-md border border-border/50 text-[11px] text-muted-foreground font-mono">
+        <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
         <span>Holographic Spatial Telemetry</span>
       </div>
 
-      <div className="absolute top-3 right-4 z-10 hidden sm:flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-[#222a3d]/80 text-[#4cd7f6] text-[10px] font-mono">
+      <div className="absolute top-3 right-4 z-10 hidden sm:flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-muted/80 text-secondary text-[10px] font-mono">
         <span>PK-LHR-G3 12.5km</span>
       </div>
 
       {/* Subtle bottom legend */}
-      <div className="absolute bottom-3 left-4 right-4 z-10 flex items-center justify-between text-[11px] text-[#bbcabf] pointer-events-none">
+      <div className="absolute bottom-3 left-4 right-4 z-10 flex items-center justify-between text-[11px] text-muted-foreground pointer-events-none">
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#4edea3]"></span> Proposed Retail Anchor
+          <span className="w-2 h-2 rounded-full bg-primary"></span> Proposed Retail Anchor
         </span>
         <span className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[#ffb4ab]"></span> Detected Competitors
+          <span className="w-2 h-2 rounded-full bg-destructive"></span> Detected Competitors
         </span>
       </div>
     </div>

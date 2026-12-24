@@ -53,32 +53,32 @@ export function computeSeoScore(title?: string, description?: string): { score: 
 export default function SeoScoreBadge({ title, description }: Props) {
   const { score, tips } = computeSeoScore(title, description);
 
-  let color = '#ef4444';
+  let color = 'var(--destructive)';
   let label = 'Needs Work';
   if (score >= 80) {
-    color = '#4edea3';
+    color = 'var(--primary)';
     label = 'Excellent';
   } else if (score >= 60) {
-    color = '#4cd7f6';
+    color = 'var(--secondary)';
     label = 'Good';
   } else if (score >= 40) {
-    color = '#f59e0b';
+    color = 'var(--warning)';
     label = 'Fair';
   }
 
   return (
-    <div style={{ backgroundColor: '#131b2e', border: '1px solid #2d3449', borderRadius: '0.5rem', padding: '0.75rem 1rem' }}>
+    <div style={{ backgroundColor: 'var(--surface-low)', border: '1px solid var(--border)', borderRadius: '0.5rem', padding: '0.75rem 1rem' }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#dae2fd', opacity: 0.8 }}>SEO Optimization Score</span>
+        <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--foreground)', opacity: 0.8 }}>SEO Optimization Score</span>
         <span style={{ fontSize: '0.75rem', fontWeight: 700, color }}>
           {score}/100 ({label})
         </span>
       </div>
-      <div style={{ height: '6px', backgroundColor: '#2d3449', borderRadius: '100px', overflow: 'hidden' }}>
+      <div style={{ height: '6px', backgroundColor: 'var(--border)', borderRadius: '100px', overflow: 'hidden' }}>
         <div style={{ width: `${score}%`, height: '100%', backgroundColor: color, transition: 'width 0.4s' }} />
       </div>
       {tips.length > 0 && (
-        <p style={{ fontSize: '0.7rem', color: '#bbcabf', marginTop: '0.4rem', lineHeight: 1.3 }}>
+        <p style={{ fontSize: '0.7rem', color: 'var(--muted-foreground)', marginTop: '0.4rem', lineHeight: 1.3 }}>
           💡 {tips[0]}
         </p>
       )}

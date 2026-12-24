@@ -236,15 +236,15 @@ export function formatAttentionReason(reason: string): string {
 export function attemptStatusClasses(status: string): string {
   switch (status) {
     case 'completed':
-      return 'bg-[#10b981]/20 text-[#4edea3] border-[#4edea3]/30';
+      return 'bg-primary/20 text-primary border-primary/30';
     case 'failed':
-      return 'bg-[#93000a]/30 text-[#ffb4ab] border-[#ffb4ab]/30';
+      return 'bg-destructive/30 text-destructive border-destructive/30';
     case 'preliminary_ready':
-      return 'bg-[#03b5d3]/20 text-[#4cd7f6] border-[#4cd7f6]/30';
+      return 'bg-secondary/20 text-secondary border-secondary/30';
     case 'submitted':
     case 'analyzing':
-      return 'bg-[#d97706]/20 text-[#f59e0b] border-[#f59e0b]/30';
+      return 'bg-warning/20 text-warning border-warning/30';
     default:
-      return 'bg-[#222a3d] text-[#bbcabf] border-[#2d3449]';
+      return 'bg-muted text-muted-foreground border-border';
   }
 }

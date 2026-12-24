@@ -12,6 +12,7 @@ import {
   type AttemptDetailResponse,
   type AttemptRecord,
 } from '@/types/reports';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 function formatTimestamp(value: string | null | undefined): string {
   if (!value) return 'N/A';
@@ -53,11 +54,11 @@ function formatItem(item: unknown): string {
 
 function DataRow({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-0.5 border-b border-[#2d3449]/60 py-2 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-      <span className="text-[11px] font-mono uppercase tracking-wider text-[#bbcabf] shrink-0 sm:w-52">
+    <div className="flex flex-col gap-0.5 border-b border-border/60 py-2 last:border-b-0 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+      <span className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground shrink-0 sm:w-52">
         {label}
       </span>
-      <span className="text-[13px] text-[#dae2fd] break-words min-w-0">{value}</span>
+      <span className="text-[13px] text-foreground break-words min-w-0">{value}</span>
     </div>
   );
 }
@@ -268,20 +269,21 @@ export default function AttemptDetailPage() {
   const detailedAvailable = Boolean(resources?.feasibility_report || attempt?.detailed_result);
 
   return (
-    <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans">
+    <div className="min-h-screen bg-background text-foreground font-sans">
       <main className="pt-10 pb-20 max-w-[1440px] mx-auto px-4 md:px-8 flex flex-col gap-6">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <Link href={`/projects/${projectId}/attempts`} className="text-[#4edea3] hover:underline">
+          <Link href={`/projects/${projectId}/attempts`} className="text-primary hover:underline">
             ← Attempt History
           </Link>
-          <span className="text-[#2d3449]">/</span>
-          <Link href={`/projects/${projectId}`} className="text-[#bbcabf] hover:text-[#dae2fd]">
+          <span className="text-muted-foreground">/</span>
+          <Link href={`/projects/${projectId}`} className="text-muted-foreground hover:text-foreground">
             Project
           </Link>
-          <span className="text-[#2d3449]">/</span>
-          <Link href="/dashboard" className="text-[#bbcabf] hover:text-[#dae2fd]">
+          <span className="text-muted-foreground">/</span>
+          <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
             Dashboard
           </Link>
+          <ThemeSelector className="ml-auto" />
         </div>
 
         <PageHero
@@ -300,13 +302,13 @@ export default function AttemptDetailPage() {
                 type="button"
                 onClick={() => setReloadKey((key) => key + 1)}
                 disabled={loading}
-                className="rounded-xl border border-[#2d3449] bg-[#171f33] hover:bg-[#222a3d] px-3.5 py-2 text-[12px] font-semibold text-[#dae2fd] disabled:opacity-50"
+                className="rounded-xl border border-border bg-card hover:bg-muted px-3.5 py-2 text-[12px] font-semibold text-foreground disabled:opacity-50"
               >
                 Refresh
               </button>
               <Link
                 href={`/projects/${projectId}/feasibility`}
-                className="rounded-xl bg-[#4edea3] hover:bg-[#6ffbbe] px-3.5 py-2 text-[12px] font-bold text-[#003824]"
+                className="rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-[12px] font-bold text-primary-foreground"
               >
                 Feasibility &amp; Reports
               </Link>
@@ -319,7 +321,7 @@ export default function AttemptDetailPage() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-28 rounded-2xl border border-[#2d3449] bg-[#171f33] animate-pulse"
+                className="h-28 rounded-2xl border border-border bg-card animate-pulse"
               />
             ))}
           </div>
@@ -327,15 +329,15 @@ export default function AttemptDetailPage() {
 
         {error && (
           <div
-            className="rounded-2xl border border-[#ffb4ab]/40 bg-[#93000a]/20 p-4 flex items-center justify-between gap-3"
+            className="rounded-2xl border border-destructive/40 bg-destructive/20 p-4 flex items-center justify-between gap-3"
             role="alert"
             data-testid="attempt-detail-error"
           >
-            <span className="text-[13px] text-[#ffb4ab]">{error}</span>
+            <span className="text-[13px] text-destructive">{error}</span>
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
-              className="rounded-lg border border-[#ffb4ab]/40 px-3 py-1.5 text-[12px] font-semibold text-[#ffb4ab]"
+              className="rounded-lg border border-destructive/40 px-3 py-1.5 text-[12px] font-semibold text-destructive"
             >
               Retry
             </button>
@@ -344,7 +346,7 @@ export default function AttemptDetailPage() {
 
         {!loading && unavailable && (
           <div
-            className="rounded-2xl border border-[#f59e0b]/40 bg-[#d97706]/15 p-4 text-[12px] text-[#f59e0b]"
+            className="rounded-2xl border border-warning/40 bg-warning/15 p-4 text-[12px] text-warning"
             data-testid="attempt-detail-unavailable"
           >
             Feasibility attempt records are not available on this deployment yet. Existing project
@@ -360,14 +362,14 @@ export default function AttemptDetailPage() {
               actionError ||
               actionMessage) && (
               <div
-                className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-5 flex flex-col gap-3"
+                className="rounded-2xl border border-border bg-surface-low p-5 flex flex-col gap-3"
                 data-testid="attempt-actions"
               >
-                <h2 className="text-[15px] font-bold text-[#dae2fd]">Attempt workflow</h2>
+                <h2 className="text-[15px] font-bold text-foreground">Attempt workflow</h2>
 
                 {actionError && (
                   <div
-                    className="rounded-xl border border-[#ffb4ab]/40 bg-[#93000a]/20 px-4 py-3 text-[12px] text-[#ffb4ab]"
+                    className="rounded-xl border border-destructive/40 bg-destructive/20 px-4 py-3 text-[12px] text-destructive"
                     role="alert"
                     data-testid="attempt-action-error"
                   >
@@ -377,7 +379,7 @@ export default function AttemptDetailPage() {
 
                 {actionMessage && (
                   <div
-                    className="rounded-xl border border-[#4edea3]/40 bg-[#10b981]/10 px-4 py-3 text-[12px] text-[#4edea3]"
+                    className="rounded-xl border border-primary/40 bg-primary/10 px-4 py-3 text-[12px] text-primary"
                     role="status"
                     data-testid="attempt-action-message"
                   >
@@ -387,7 +389,7 @@ export default function AttemptDetailPage() {
 
                 {attempt.status === 'draft' && (
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <p className="text-[12px] text-[#bbcabf] max-w-2xl">
+                    <p className="text-[12px] text-muted-foreground max-w-2xl">
                       This attempt has immutable inputs. Generate its deterministic PRELIMINARY
                       assessment first; Smart Data Aggregation will not start until you explicitly
                       confirm the business category.
@@ -397,7 +399,7 @@ export default function AttemptDetailPage() {
                       onClick={handleGeneratePreliminary}
                       disabled={actionBusy !== null}
                       data-testid="generate-attempt-preliminary-button"
-                      className="rounded-xl bg-[#4edea3] hover:bg-[#6ffbbe] px-4 py-2 text-[12px] font-bold text-[#003824] disabled:opacity-50 whitespace-nowrap"
+                      className="rounded-xl bg-primary hover:bg-primary/90 px-4 py-2 text-[12px] font-bold text-primary-foreground disabled:opacity-50 whitespace-nowrap"
                     >
                       {actionBusy === 'preliminary'
                         ? 'Generating PRELIMINARY…'
@@ -408,18 +410,18 @@ export default function AttemptDetailPage() {
 
                 {attempt.status === 'preliminary_ready' && (
                   <div className="flex flex-col gap-3">
-                    <p className="text-[12px] text-[#bbcabf]">
+                    <p className="text-[12px] text-muted-foreground">
                       Review the PRELIMINARY assessment before continuing. Full aggregation starts
                       only after explicit confirmation of the business category.
                     </p>
-                    <label className="flex items-start gap-2 text-[12px] text-[#dae2fd] cursor-pointer">
+                    <label className="flex items-start gap-2 text-[12px] text-foreground cursor-pointer">
                       <input
                         type="checkbox"
                         checked={confirmChecked}
                         onChange={(e) => setConfirmChecked(e.target.checked)}
                         disabled={actionBusy !== null}
                         data-testid="attempt-confirm-checkbox"
-                        className="mt-0.5 h-4 w-4 accent-[#4edea3]"
+                        className="mt-0.5 h-4 w-4 accent-primary"
                       />
                       <span>
                         I confirm the business category is{' '}
@@ -433,7 +435,7 @@ export default function AttemptDetailPage() {
                         onClick={handleConfirmAttempt}
                         disabled={!confirmChecked || actionBusy !== null}
                         data-testid="confirm-attempt-button"
-                        className="rounded-xl bg-[#4edea3] hover:bg-[#6ffbbe] px-4 py-2 text-[12px] font-bold text-[#003824] disabled:opacity-40"
+                        className="rounded-xl bg-primary hover:bg-primary/90 px-4 py-2 text-[12px] font-bold text-primary-foreground disabled:opacity-40"
                       >
                         {actionBusy === 'confirm'
                           ? 'Confirming & starting analysis…'
@@ -445,7 +447,7 @@ export default function AttemptDetailPage() {
 
                 {attempt.status === 'failed' && (
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                    <p className="text-[12px] text-[#bbcabf] max-w-2xl">
+                    <p className="text-[12px] text-muted-foreground max-w-2xl">
                       Failed attempts are immutable and never overwritten. Retrying creates a brand
                       new attempt with a copy of these inputs; the failed attempt stays in history.
                     </p>
@@ -454,7 +456,7 @@ export default function AttemptDetailPage() {
                       onClick={handleRetryAttempt}
                       disabled={actionBusy !== null}
                       data-testid="retry-attempt-button"
-                      className="rounded-xl bg-[#4edea3] hover:bg-[#6ffbbe] px-4 py-2 text-[12px] font-bold text-[#003824] disabled:opacity-50 whitespace-nowrap"
+                      className="rounded-xl bg-primary hover:bg-primary/90 px-4 py-2 text-[12px] font-bold text-primary-foreground disabled:opacity-50 whitespace-nowrap"
                     >
                       {actionBusy === 'retry' ? 'Creating retry attempt…' : 'Retry as New Attempt'}
                     </button>
@@ -464,7 +466,7 @@ export default function AttemptDetailPage() {
             )}
 
             <div
-              className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-5 flex flex-col gap-4"
+              className="rounded-2xl border border-border bg-surface-low p-5 flex flex-col gap-4"
               data-testid="attempt-detail-summary"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -478,29 +480,29 @@ export default function AttemptDetailPage() {
                     {attempt.status.replace(/_/g, ' ')}
                   </span>
                   {attempt.analysis_version && (
-                    <span className="px-2 py-0.5 rounded bg-[#171f33] text-[#bbcabf] font-mono text-[10px]">
+                    <span className="px-2 py-0.5 rounded bg-card text-muted-foreground font-mono text-[10px]">
                       {attempt.analysis_version}
                     </span>
                   )}
                   {attempt.report_version !== null && attempt.report_version !== undefined && (
-                    <span className="px-2 py-0.5 rounded bg-[#171f33] text-[#4cd7f6] font-mono text-[10px]">
+                    <span className="px-2 py-0.5 rounded bg-card text-secondary font-mono text-[10px]">
                       report v{attempt.report_version}
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] text-[#bbcabf]">
+                <span className="text-[11px] text-muted-foreground">
                   Created {formatTimestamp(attempt.created_at)}
                 </span>
               </div>
 
               {attempt.failure_reason && (
-                <div className="rounded-xl border border-[#ffb4ab]/30 bg-[#93000a]/15 p-3 text-[12px] text-[#ffb4ab]">
+                <div className="rounded-xl border border-destructive/30 bg-destructive/15 p-3 text-[12px] text-destructive">
                   <strong>Failure reason:</strong> {attempt.failure_reason}
                 </div>
               )}
 
               <div>
-                <div className="text-[11px] font-mono uppercase tracking-wider text-[#bbcabf] mb-2">
+                <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground mb-2">
                   Lifecycle timeline
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
@@ -509,18 +511,18 @@ export default function AttemptDetailPage() {
                       key={step.label}
                       className={`rounded-xl border p-3 ${
                         step.done
-                          ? 'border-[#4edea3]/30 bg-[#10b981]/10'
-                          : 'border-[#2d3449] bg-[#171f33]'
+                          ? 'border-primary/30 bg-primary/10'
+                          : 'border-border bg-card'
                       }`}
                     >
                       <div
                         className={`text-[10px] font-mono uppercase tracking-wider ${
-                          step.done ? 'text-[#4edea3]' : 'text-[#bbcabf]'
+                          step.done ? 'text-primary' : 'text-muted-foreground'
                         }`}
                       >
                         {step.label}
                       </div>
-                      <div className="mt-1 text-[11px] text-[#dae2fd] break-words">
+                      <div className="mt-1 text-[11px] text-foreground break-words">
                         {formatTimestamp(step.value)}
                       </div>
                     </div>
@@ -529,9 +531,9 @@ export default function AttemptDetailPage() {
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-[12px]">
-                <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-                  <div className="text-[10px] uppercase font-mono text-[#bbcabf]">Preliminary</div>
-                  <div className="font-bold text-[#dae2fd]">
+                <div className="rounded-xl border border-border bg-card p-2.5">
+                  <div className="text-[10px] uppercase font-mono text-muted-foreground">Preliminary</div>
+                  <div className="font-bold text-foreground">
                     {attempt.preliminary_score !== null && attempt.preliminary_score !== undefined
                       ? `${attempt.preliminary_score}${attempt.preliminary_label ? ` · ${attempt.preliminary_label}` : ''}`
                       : formatValue(
@@ -540,9 +542,9 @@ export default function AttemptDetailPage() {
                         )}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-                  <div className="text-[10px] uppercase font-mono text-[#bbcabf]">Detailed score</div>
-                  <div className="font-bold text-[#dae2fd]">
+                <div className="rounded-xl border border-border bg-card p-2.5">
+                  <div className="text-[10px] uppercase font-mono text-muted-foreground">Detailed score</div>
+                  <div className="font-bold text-foreground">
                     {attempt.detailed_score !== null && attempt.detailed_score !== undefined
                       ? `${attempt.detailed_score}${attempt.classification ? ` · ${attempt.classification}` : ''}`
                       : formatValue(
@@ -551,9 +553,9 @@ export default function AttemptDetailPage() {
                         )}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-                  <div className="text-[10px] uppercase font-mono text-[#bbcabf]">Scoring mode</div>
-                  <div className="font-bold text-[#dae2fd]">
+                <div className="rounded-xl border border-border bg-card p-2.5">
+                  <div className="text-[10px] uppercase font-mono text-muted-foreground">Scoring mode</div>
+                  <div className="font-bold text-foreground">
                     {attempt.scoring_mode ||
                       formatValue(
                         (attempt.detailed_result as Record<string, unknown> | null | undefined)
@@ -561,9 +563,9 @@ export default function AttemptDetailPage() {
                       )}
                   </div>
                 </div>
-                <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-                  <div className="text-[10px] uppercase font-mono text-[#bbcabf]">Risk level</div>
-                  <div className="font-bold text-[#dae2fd]">
+                <div className="rounded-xl border border-border bg-card p-2.5">
+                  <div className="text-[10px] uppercase font-mono text-muted-foreground">Risk level</div>
+                  <div className="font-bold text-foreground">
                     {attempt.risk_level ||
                       formatValue(
                         (attempt.detailed_result as Record<string, unknown> | null | undefined)
@@ -576,17 +578,17 @@ export default function AttemptDetailPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div
-                className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-5"
+                className="rounded-2xl border border-border bg-surface-low p-5"
                 data-testid="attempt-detail-disclosures"
               >
-                <h2 className="text-[15px] font-bold text-[#dae2fd] mb-2">
+                <h2 className="text-[15px] font-bold text-foreground mb-2">
                   Freshness &amp; missing-data disclosures
                 </h2>
                 <DataRow
                   label="Stale data flag"
                   value={
                     disclosures.stale ? (
-                      <span className="text-[#f59e0b] font-semibold">Stale / incomplete snapshot</span>
+                      <span className="text-warning font-semibold">Stale / incomplete snapshot</span>
                     ) : (
                       'No stale-data flag recorded'
                     )
@@ -617,7 +619,7 @@ export default function AttemptDetailPage() {
                   }
                 />
                 {missingItems.length > 0 && (
-                  <ul className="mt-2 list-disc pl-5 text-[12px] text-[#ffb4ab] space-y-1">
+                  <ul className="mt-2 list-disc pl-5 text-[12px] text-destructive space-y-1">
                     {missingItems.map((item, index) => (
                       <li key={`${index}-${formatItem(item)}`}>{formatItem(item)}</li>
                     ))}
@@ -625,8 +627,8 @@ export default function AttemptDetailPage() {
                 )}
               </div>
 
-              <div className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-5">
-                <h2 className="text-[15px] font-bold text-[#dae2fd] mb-2">
+              <div className="rounded-2xl border border-border bg-surface-low p-5">
+                <h2 className="text-[15px] font-bold text-foreground mb-2">
                   Provenance &amp; report exports
                 </h2>
                 <DataRow
@@ -638,7 +640,7 @@ export default function AttemptDetailPage() {
                   }
                 />
                 <div className="mt-4 flex flex-col gap-2">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-[#bbcabf]">
+                  <div className="text-[11px] font-mono uppercase tracking-wider text-muted-foreground">
                     Export this attempt&apos;s reports
                   </div>
                   <ReportExportButtons
@@ -655,10 +657,10 @@ export default function AttemptDetailPage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div
-                className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-5"
+                className="rounded-2xl border border-border bg-surface-low p-5"
                 data-testid="attempt-detail-inputs"
               >
-                <h2 className="text-[15px] font-bold text-[#dae2fd] mb-2">
+                <h2 className="text-[15px] font-bold text-foreground mb-2">
                   Immutable attempt inputs
                 </h2>
                 <DataRow label="Category" value={formatValue(attempt.confirmed_category || attempt.category)} />
@@ -696,8 +698,8 @@ export default function AttemptDetailPage() {
                 <DataRow label="Additional inputs" value={formatValue(attempt.inputs)} />
               </div>
 
-              <div className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-5">
-                <h2 className="text-[15px] font-bold text-[#dae2fd] mb-2">
+              <div className="rounded-2xl border border-border bg-surface-low p-5">
+                <h2 className="text-[15px] font-bold text-foreground mb-2">
                   Linked attempt resources
                 </h2>
                 <DataRow
@@ -781,13 +783,13 @@ export default function AttemptDetailPage() {
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Link
                     href={`/projects/${projectId}/feasibility`}
-                    className="rounded-lg border border-[#2d3449] bg-[#171f33] hover:bg-[#222a3d] px-3 py-1.5 text-[12px] font-semibold text-[#dae2fd]"
+                    className="rounded-lg border border-border bg-card hover:bg-muted px-3 py-1.5 text-[12px] font-semibold text-foreground"
                   >
                     Open Feasibility &amp; Reports
                   </Link>
                   <Link
                     href={`/projects/${projectId}/attempts`}
-                    className="rounded-lg border border-[#2d3449] bg-[#171f33] hover:bg-[#222a3d] px-3 py-1.5 text-[12px] font-semibold text-[#bbcabf]"
+                    className="rounded-lg border border-border bg-card hover:bg-muted px-3 py-1.5 text-[12px] font-semibold text-muted-foreground"
                   >
                     Back to Attempt History
                   </Link>

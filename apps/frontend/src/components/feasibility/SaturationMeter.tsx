@@ -30,17 +30,17 @@ export default function SaturationMeter({
   });
   const index = calculation.normalizedIndex;
   const band = calculation.band;
-  const color = band?.color ?? '#94a3b8';
+  const color = band?.color ?? 'var(--muted-foreground)';
   const fill = index ?? 0;
 
   return (
     <section
       aria-label="Market saturation"
-      style={{ padding: '1.25rem', border: '1px solid #2d3449', borderRadius: '0.5rem', backgroundColor: '#171f33' }}
+      style={{ padding: '1.25rem', border: '1px solid var(--border)', borderRadius: '0.5rem', backgroundColor: 'var(--card)' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem', gap: '0.75rem', flexWrap: 'wrap' }}>
-        <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: '#dae2fd', margin: 0 }}>Market Saturation</h3>
-        <span style={{ padding: '0.2rem 0.6rem', borderRadius: '100px', fontSize: '0.7rem', fontWeight: 700, backgroundColor: band ? band.bg : '#94a3b822', color }}>
+        <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--foreground)', margin: 0 }}>Market Saturation</h3>
+        <span style={{ padding: '0.2rem 0.6rem', borderRadius: '100px', fontSize: '0.7rem', fontWeight: 700, backgroundColor: band ? band.bg : 'color-mix(in srgb, var(--muted-foreground) 14%, transparent)', color }}>
           {band?.label ?? 'N/A'}
         </span>
       </div>
@@ -51,7 +51,7 @@ export default function SaturationMeter({
         aria-valuemax={100}
         aria-valuenow={index == null ? undefined : Math.round(index)}
         aria-label="Normalized saturation index from 0 to 100"
-        style={{ position: 'relative', height: '14px', backgroundColor: '#2d3449', borderRadius: '100px', overflow: 'hidden' }}
+        style={{ position: 'relative', height: '14px', backgroundColor: 'var(--border)', borderRadius: '100px', overflow: 'hidden' }}
       >
         {SATURATION_BANDS.map((segment) => (
           <div
@@ -89,24 +89,24 @@ export default function SaturationMeter({
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem', fontSize: '0.8rem' }}>
-        <div style={{ textAlign: 'center', padding: '0.5rem', backgroundColor: '#0d1829', borderRadius: '0.375rem' }}>
+        <div style={{ textAlign: 'center', padding: '0.5rem', backgroundColor: 'var(--surface-lowest)', borderRadius: '0.375rem' }}>
           <p style={{ opacity: 0.6, marginBottom: '0.1rem', fontSize: '0.7rem' }}>Normalised index</p>
           <p style={{ fontWeight: 800, fontSize: '1.25rem', color }}>{index === null ? 'N/A' : index.toFixed(1)}</p>
         </div>
-        <div style={{ textAlign: 'center', padding: '0.5rem', backgroundColor: '#0d1829', borderRadius: '0.375rem' }}>
+        <div style={{ textAlign: 'center', padding: '0.5rem', backgroundColor: 'var(--surface-lowest)', borderRadius: '0.375rem' }}>
           <p style={{ opacity: 0.6, marginBottom: '0.1rem', fontSize: '0.7rem' }}>Competitors / 100k residents</p>
-          <p style={{ fontWeight: 800, fontSize: '1.25rem', color: '#dae2fd' }}>{formatMapNumber(calculation.competitorsPer100k, 2)}</p>
+          <p style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--foreground)' }}>{formatMapNumber(calculation.competitorsPer100k, 2)}</p>
         </div>
         {competitorDensityPerKm2 != null && Number.isFinite(Number(competitorDensityPerKm2)) && (
-          <div style={{ textAlign: 'center', padding: '0.5rem', backgroundColor: '#0d1829', borderRadius: '0.375rem' }}>
+          <div style={{ textAlign: 'center', padding: '0.5rem', backgroundColor: 'var(--surface-lowest)', borderRadius: '0.375rem' }}>
             <p style={{ opacity: 0.6, marginBottom: '0.1rem', fontSize: '0.7rem' }}>Competitors / km²</p>
-            <p style={{ fontWeight: 800, fontSize: '1.25rem', color: '#dae2fd' }}>{Number(competitorDensityPerKm2).toFixed(4)}</p>
+            <p style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--foreground)' }}>{Number(competitorDensityPerKm2).toFixed(4)}</p>
           </div>
         )}
         {competitorCount != null && Number.isFinite(Number(competitorCount)) && (
-          <div style={{ textAlign: 'center', padding: '0.5rem', backgroundColor: '#0d1829', borderRadius: '0.375rem' }}>
+          <div style={{ textAlign: 'center', padding: '0.5rem', backgroundColor: 'var(--surface-lowest)', borderRadius: '0.375rem' }}>
             <p style={{ opacity: 0.6, marginBottom: '0.1rem', fontSize: '0.7rem' }}>Observed competitors ({radiusKm ?? 'N/A'} km)</p>
-            <p style={{ fontWeight: 800, fontSize: '1.25rem', color: '#dae2fd' }}>{Number(competitorCount)}</p>
+            <p style={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--foreground)' }}>{Number(competitorCount)}</p>
           </div>
         )}
       </div>

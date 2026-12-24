@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { PAKISTAN_REGIONS } from '@/lib/geo/pakistan-geography';
 import PageHero from '@/components/ui/PageHero';
 import { APP_IMAGES } from '@/lib/visual-assets';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 interface DistrictBenchmark {
   district: string;
@@ -169,47 +170,50 @@ export default function MarketIntelligencePage() {
   };
 
   // Helper for color palettes in multi-line SVG chart
-  const lineColors = ['#4edea3', '#4cd7f6', '#f59e0b', '#ec4899', '#a855f7'];
+  const lineColors = ['var(--primary)', 'var(--secondary)', 'var(--warning)', 'var(--chart-4)', 'var(--accent)'];
 
   return (
-    <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans pb-16">
+    <div className="min-h-screen bg-background text-foreground font-sans pb-16">
 
       <div className="max-w-[1440px] mx-auto px-4 lg:px-8 pt-8 mb-6">
         <PageHero eyebrow="Market intelligence" title="Market Intelligence" description="Explore location-based market signals, trends, and demand context to support smarter business decisions." imageSrc={APP_IMAGES.finance.src} imageAlt={APP_IMAGES.finance.alt} />
       </div>
       {/* Top Header */}
-      <header className="border-b border-[#2d3449] bg-[#0b1326]/80 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="border-b border-border bg-background/80 backdrop-blur sticky top-0 z-30">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <Link
               href="/admin/ml"
-              className="w-9 h-9 rounded-xl bg-[#171f33] border border-[#2d3449] flex items-center justify-center text-[#bbcabf] hover:text-[#dae2fd] transition-colors"
+              aria-label="Back to ML Pipeline Studio"
+              className="w-9 h-9 shrink-0 rounded-xl bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
             </Link>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#4cd7f6]/10 text-[#4cd7f6] font-bold">
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-secondary/10 text-secondary font-bold">
                   MODULE B
                 </span>
-                <span className="text-[12px] font-mono text-[#bbcabf]">Market Intelligence</span>
+                <span className="truncate text-[12px] font-mono text-muted-foreground">Market Intelligence</span>
               </div>
-              <h1 className="text-[16px] font-bold text-[#dae2fd] leading-tight">
+              <h1 className="truncate text-[16px] font-bold text-foreground leading-tight">
                 Google Trends &amp; Pakistan Regional Market Analysis
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <ThemeSelector />
             <Link
               href="/admin/ml"
-              className="px-3 py-1.5 rounded-xl bg-[#171f33] hover:bg-[#222a3d] border border-[#2d3449] text-[12px] font-semibold text-[#4edea3] flex items-center gap-1.5 transition-all"
+              aria-label="ML Pipeline Studio"
+              className="px-3 py-1.5 rounded-xl bg-card hover:bg-muted border border-border text-[12px] font-semibold text-primary flex items-center gap-1.5 transition-all whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[16px]">model_training</span>
-              <span>ML Pipeline Studio</span>
+              <span className="hidden xl:inline">ML Pipeline Studio</span>
             </Link>
-            <div className="px-3 py-1 rounded-full bg-[#4cd7f6]/15 text-[#4cd7f6] text-[11px] font-semibold font-mono border border-[#4cd7f6]/30 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#4cd7f6] animate-pulse"></span>
+            <div className="hidden lg:flex px-3 py-1 rounded-full bg-secondary/15 text-secondary text-[11px] font-semibold font-mono border border-secondary/30 items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
               <span>PBS 2023 Census Synced</span>
             </div>
           </div>
@@ -219,14 +223,14 @@ export default function MarketIntelligencePage() {
       {/* Main Container */}
       <main className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6">
         {/* Navigation Tabs */}
-        <div className="flex border-b border-[#2d3449] mb-6 overflow-x-auto gap-2">
+        <div className="flex border-b border-border mb-6 overflow-x-auto gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('trends')}
             className={`px-4 py-2.5 text-[13px] font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
               activeTab === 'trends'
-                ? 'border-[#4cd7f6] text-[#4cd7f6]'
-                : 'border-transparent text-[#bbcabf] hover:text-[#dae2fd]'
+                ? 'border-secondary text-secondary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">insights</span>
@@ -238,13 +242,13 @@ export default function MarketIntelligencePage() {
             onClick={() => setActiveTab('regional')}
             className={`px-4 py-2.5 text-[13px] font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
               activeTab === 'regional'
-                ? 'border-[#4cd7f6] text-[#4cd7f6]'
-                : 'border-transparent text-[#bbcabf] hover:text-[#dae2fd]'
+                ? 'border-secondary text-secondary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">location_city</span>
             <span>District Demographics &amp; Rent</span>
-            <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-[#171f33] text-[#bbcabf]">
+            <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-card text-muted-foreground">
               {districts.length} Districts
             </span>
           </button>
@@ -254,8 +258,8 @@ export default function MarketIntelligencePage() {
             onClick={() => setActiveTab('calculator')}
             className={`px-4 py-2.5 text-[13px] font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
               activeTab === 'calculator'
-                ? 'border-[#4cd7f6] text-[#4cd7f6]'
-                : 'border-transparent text-[#bbcabf] hover:text-[#dae2fd]'
+                ? 'border-secondary text-secondary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">calculate</span>
@@ -267,10 +271,10 @@ export default function MarketIntelligencePage() {
         {activeTab === 'trends' && (
           <div className="space-y-6">
             {/* Search Controls */}
-            <div className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-5 space-y-4">
+            <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                 <div className="md:col-span-6">
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Search Keywords (up to 5, comma-separated)
                   </label>
                   <input
@@ -278,18 +282,18 @@ export default function MarketIntelligencePage() {
                     value={keywordsInput}
                     onChange={(e) => setKeywordsInput(e.target.value)}
                     placeholder="e.g. lawn suits, pret wear, mens fashion"
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3.5 py-2 text-[13px] text-[#dae2fd] focus:border-[#4cd7f6] outline-none"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3.5 py-2 text-[13px] text-foreground focus:border-secondary outline-none"
                   />
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Geography
                   </label>
                   <select
                     value={geo}
                     onChange={(e) => setGeo(e.target.value)}
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd] focus:border-[#4cd7f6] outline-none"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[13px] text-foreground focus:border-secondary outline-none"
                   >
                     <option value="PK">Pakistan (Entire)</option>
                     {PAKISTAN_REGIONS.map((region) => (
@@ -302,13 +306,13 @@ export default function MarketIntelligencePage() {
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Timeframe
                   </label>
                   <select
                     value={timeframe}
                     onChange={(e) => setTimeframe(e.target.value)}
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd] focus:border-[#4cd7f6] outline-none"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[13px] text-foreground focus:border-secondary outline-none"
                   >
                     <option value="today 12-m">Past 12 Months</option>
                     <option value="today 3-m">Past 3 Months</option>
@@ -321,10 +325,10 @@ export default function MarketIntelligencePage() {
                     type="button"
                     onClick={handleFetchTrends}
                     disabled={fetchingTrends}
-                    className="w-full py-2 rounded-xl bg-[#4cd7f6] hover:bg-[#38bdf8] text-[#002f3a] font-bold text-[13px] flex items-center justify-center gap-1.5 transition-all shadow-md"
+                    className="w-full py-2 rounded-xl bg-secondary hover:bg-info/90 text-secondary-foreground font-bold text-[13px] flex items-center justify-center gap-1.5 transition-all shadow-md"
                   >
                     {fetchingTrends ? (
-                      <div className="w-4 h-4 border-2 border-[#002f3a] border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-4 h-4 border-2 border-secondary-foreground border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       <span className="material-symbols-outlined text-[18px]">search</span>
                     )}
@@ -340,7 +344,7 @@ export default function MarketIntelligencePage() {
                 {Object.entries(trendsData.analytics).map(([kw, meta], idx) => (
                   <div
                     key={kw}
-                    className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-5 shadow-lg relative overflow-hidden"
+                    className="bg-card border border-border rounded-2xl p-5 shadow-lg relative overflow-hidden"
                   >
                     <div
                       className="absolute top-0 left-0 right-0 h-1"
@@ -348,30 +352,30 @@ export default function MarketIntelligencePage() {
                     ></div>
                     <div className="flex items-start justify-between">
                       <div>
-                        <span className="text-[11px] font-mono uppercase text-[#bbcabf]">Keyword Momentum</span>
-                        <h4 className="text-[17px] font-bold text-[#dae2fd] mt-0.5">{kw}</h4>
+                        <span className="text-[11px] font-mono uppercase text-muted-foreground">Keyword Momentum</span>
+                        <h4 className="text-[17px] font-bold text-foreground mt-0.5">{kw}</h4>
                       </div>
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase font-bold ${
                           meta.trend_direction.includes('rising')
-                            ? 'bg-[#10b981]/20 text-[#4edea3]'
+                            ? 'bg-primary/20 text-primary'
                             : meta.trend_direction.includes('falling')
-                            ? 'bg-[#ef4444]/20 text-[#f87171]'
-                            : 'bg-[#bbcabf]/20 text-[#bbcabf]'
+                            ? 'bg-destructive/20 text-destructive'
+                            : 'bg-muted-foreground/20 text-muted-foreground'
                         }`}
                       >
                         {meta.trend_direction.replace('_', ' ')}
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-[#2d3449] text-[12px] font-mono">
+                    <div className="grid grid-cols-2 gap-3 mt-4 pt-3 border-t border-border text-[12px] font-mono">
                       <div>
-                        <span className="text-[#bbcabf]">Avg Interest:</span>
-                        <div className="text-[16px] font-bold text-[#dae2fd]">{meta.average_interest}/100</div>
+                        <span className="text-muted-foreground">Avg Interest:</span>
+                        <div className="text-[16px] font-bold text-foreground">{meta.average_interest}/100</div>
                       </div>
                       <div>
-                        <span className="text-[#bbcabf]">Peak Month:</span>
-                        <div className="text-[16px] font-bold text-[#4cd7f6]">{meta.peak_month}</div>
+                        <span className="text-muted-foreground">Peak Month:</span>
+                        <div className="text-[16px] font-bold text-secondary">{meta.peak_month}</div>
                       </div>
                     </div>
                   </div>
@@ -381,11 +385,11 @@ export default function MarketIntelligencePage() {
 
             {/* Interest Over Time Interactive Curve (SVG) */}
             {trendsData && trendsData.interest_over_time.length > 0 && (
-              <div className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-4">
+              <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h3 className="text-[16px] font-bold text-[#dae2fd]">Search Interest Over Time</h3>
-                    <p className="text-[12px] text-[#bbcabf]">
+                    <h3 className="text-[16px] font-bold text-foreground">Search Interest Over Time</h3>
+                    <p className="text-[12px] text-muted-foreground">
                       Relative search volume scaled 0-100 across target Pakistan geography.
                     </p>
                   </div>
@@ -404,15 +408,15 @@ export default function MarketIntelligencePage() {
                 </div>
 
                 {/* SVG Visualizer */}
-                <div className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl p-4 overflow-x-auto">
+                <div className="w-full bg-surface-low border border-border rounded-xl p-4 overflow-x-auto">
                   <svg viewBox="0 0 800 240" className="w-full h-56">
                     {/* Grid lines */}
                     {[0, 25, 50, 75, 100].map((level) => {
                       const y = 200 - (level / 100) * 180;
                       return (
                         <g key={level}>
-                          <line x1="40" y1={y} x2="780" y2={y} stroke="#2d3449" strokeDasharray="3 3" />
-                          <text x="10" y={y + 4} fill="#bbcabf" fontSize="10" fontFamily="monospace">
+                          <line x1="40" y1={y} x2="780" y2={y} stroke="var(--border)" strokeDasharray="3 3" />
+                          <text x="10" y={y + 4} fill="var(--muted-foreground)" fontSize="10" fontFamily="monospace">
                             {level}
                           </text>
                         </g>
@@ -449,36 +453,36 @@ export default function MarketIntelligencePage() {
 
             {/* Related Queries Matrix */}
             {trendsData?.related_queries && (
-              <div className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-4">
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Consumer Search Queries &amp; Rising Breakouts</h3>
+              <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
+                <h3 className="text-[16px] font-bold text-foreground">Consumer Search Queries &amp; Rising Breakouts</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {Object.entries(trendsData.related_queries).map(([kw, val]) => (
-                    <div key={kw} className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-4 space-y-3">
-                      <h4 className="font-bold text-[14px] text-[#4cd7f6]">{kw}</h4>
+                    <div key={kw} className="bg-surface-low border border-border rounded-xl p-4 space-y-3">
+                      <h4 className="font-bold text-[14px] text-secondary">{kw}</h4>
                       <div>
-                        <span className="text-[11px] font-mono uppercase text-[#bbcabf] font-semibold">
+                        <span className="text-[11px] font-mono uppercase text-muted-foreground font-semibold">
                           Top Search Queries
                         </span>
                         <div className="mt-1 space-y-1">
                           {val.top?.slice(0, 3).map((q, i) => (
-                            <div key={i} className="flex justify-between text-[12px] font-mono text-[#dae2fd]">
+                            <div key={i} className="flex justify-between text-[12px] font-mono text-foreground">
                               <span className="truncate pr-2">{q.query}</span>
-                              <span className="text-[#4edea3]">{q.value}</span>
+                              <span className="text-primary">{q.value}</span>
                             </div>
                           ))}
                         </div>
                       </div>
 
                       {val.rising && val.rising.length > 0 && (
-                        <div className="pt-2 border-t border-[#2d3449]">
-                          <span className="text-[11px] font-mono uppercase text-[#bbcabf] font-semibold">
+                        <div className="pt-2 border-t border-border">
+                          <span className="text-[11px] font-mono uppercase text-muted-foreground font-semibold">
                             Rising Demand Breakouts
                           </span>
                           <div className="mt-1 space-y-1">
                             {val.rising?.slice(0, 2).map((q, i) => (
-                              <div key={i} className="flex justify-between text-[12px] font-mono text-[#dae2fd]">
+                              <div key={i} className="flex justify-between text-[12px] font-mono text-foreground">
                                 <span className="truncate pr-2">{q.query}</span>
-                                <span className="text-[#f59e0b]">+{q.value}%</span>
+                                <span className="text-warning">+{q.value}%</span>
                               </div>
                             ))}
                           </div>
@@ -497,7 +501,7 @@ export default function MarketIntelligencePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left Column: District List */}
             <div className="lg:col-span-4 space-y-3">
-              <h4 className="text-[12px] font-mono uppercase text-[#bbcabf] font-semibold">
+              <h4 className="text-[12px] font-mono uppercase text-muted-foreground font-semibold">
                 Major Commercial Districts (verified coverage)
               </h4>
               <div className="space-y-2">
@@ -507,18 +511,18 @@ export default function MarketIntelligencePage() {
                     onClick={() => setSelectedDistrict(d)}
                     className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                       selectedDistrict?.district === d.district
-                        ? 'bg-[#1e273d] border-[#4cd7f6] shadow-md'
-                        : 'bg-[#171f33] border-[#2d3449] hover:border-[#3c4a42]'
+                        ? 'bg-surface-low border-secondary shadow-md'
+                        : 'bg-card border-border hover:border-border'
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <h5 className="font-bold text-[14px] text-[#dae2fd]">{d.district}</h5>
-                        <p className="text-[11px] text-[#bbcabf] font-mono">
+                        <h5 className="font-bold text-[14px] text-foreground">{d.district}</h5>
+                        <p className="text-[11px] text-muted-foreground font-mono">
                           Division: {d.division} &bull; Pop: {(d.population_total / 1000000).toFixed(2)}M
                         </p>
                       </div>
-                      <span className="text-[11px] px-2 py-0.5 rounded bg-[#4cd7f6]/15 text-[#4cd7f6] font-mono font-semibold">
+                      <span className="text-[11px] px-2 py-0.5 rounded bg-secondary/15 text-secondary font-mono font-semibold">
                         Avg Rent: {d.commercial_rent_sqft_avg} PKR
                       </span>
                     </div>
@@ -530,16 +534,16 @@ export default function MarketIntelligencePage() {
             {/* Right Column: District Deep Dive */}
             <div className="lg:col-span-8">
               {selectedDistrict && (
-                <div className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-6">
-                  <div className="flex flex-wrap items-center justify-between pb-4 border-b border-[#2d3449] gap-4">
+                <div className="bg-card border border-border rounded-2xl p-6 space-y-6">
+                  <div className="flex flex-wrap items-center justify-between pb-4 border-b border-border gap-4">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#4cd7f6]/15 text-[#4cd7f6] font-bold">
+                        <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-secondary/15 text-secondary font-bold">
                           {selectedDistrict.division} Division
                         </span>
-                        <span className="text-[12px] font-mono text-[#bbcabf]">PBS 2023 Census</span>
+                        <span className="text-[12px] font-mono text-muted-foreground">PBS 2023 Census</span>
                       </div>
-                      <h3 className="font-bold text-[22px] text-[#dae2fd] mt-0.5">
+                      <h3 className="font-bold text-[22px] text-foreground mt-0.5">
                         {selectedDistrict.district} Commercial Profile
                       </h3>
                     </div>
@@ -550,7 +554,7 @@ export default function MarketIntelligencePage() {
                         setCalcDistrict(selectedDistrict.district);
                         setActiveTab('calculator');
                       }}
-                      className="px-4 py-2 rounded-xl bg-[#4cd7f6] hover:bg-[#38bdf8] text-[#002f3a] font-bold text-[13px] flex items-center gap-1.5 shadow-md"
+                      className="px-4 py-2 rounded-xl bg-secondary hover:bg-info/90 text-secondary-foreground font-bold text-[13px] flex items-center gap-1.5 shadow-md"
                     >
                       <span className="material-symbols-outlined text-[18px]">calculate</span>
                       <span>Calculate Demand for {selectedDistrict.district}</span>
@@ -559,46 +563,46 @@ export default function MarketIntelligencePage() {
 
                   {/* Key Indicator Metrics */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                    <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                      <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Total Population</span>
-                      <div className="text-[17px] font-bold text-[#dae2fd] mt-1">
+                    <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                      <span className="text-[11px] text-muted-foreground uppercase font-mono">Total Population</span>
+                      <div className="text-[17px] font-bold text-foreground mt-1">
                         {selectedDistrict.population_total.toLocaleString()}
                       </div>
                     </div>
 
-                    <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                      <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Urbanization Rate</span>
-                      <div className="text-[17px] font-bold text-[#4cd7f6] mt-1">
+                    <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                      <span className="text-[11px] text-muted-foreground uppercase font-mono">Urbanization Rate</span>
+                      <div className="text-[17px] font-bold text-secondary mt-1">
                         {selectedDistrict.urbanization_rate}%
                       </div>
                     </div>
 
-                    <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                      <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Purchasing Power (PPI)</span>
-                      <div className="text-[17px] font-bold text-[#4edea3] mt-1">
+                    <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                      <span className="text-[11px] text-muted-foreground uppercase font-mono">Purchasing Power (PPI)</span>
+                      <div className="text-[17px] font-bold text-primary mt-1">
                         {selectedDistrict.purchasing_power_index}/100
                       </div>
                     </div>
 
-                    <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                      <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Commercial Rent (Avg)</span>
-                      <div className="text-[17px] font-bold text-[#dae2fd] mt-1">
+                    <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                      <span className="text-[11px] text-muted-foreground uppercase font-mono">Commercial Rent (Avg)</span>
+                      <div className="text-[17px] font-bold text-foreground mt-1">
                         PKR {selectedDistrict.commercial_rent_sqft_avg}/sqft
                       </div>
                     </div>
                   </div>
 
                   {/* Commercial Rent Spectrum */}
-                  <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-4 space-y-2">
+                  <div className="bg-surface-low border border-border rounded-xl p-4 space-y-2">
                     <div className="flex justify-between text-[12px] font-mono">
-                      <span className="text-[#bbcabf]">Rent Spectrum (PKR/sqft/month):</span>
-                      <span className="text-[#dae2fd]">
+                      <span className="text-muted-foreground">Rent Spectrum (PKR/sqft/month):</span>
+                      <span className="text-foreground">
                         Min: PKR {selectedDistrict.commercial_rent_sqft_min} &bull; Max: PKR {selectedDistrict.commercial_rent_sqft_max}
                       </span>
                     </div>
-                    <div className="w-full bg-[#1e273d] h-2 rounded-full overflow-hidden relative">
+                    <div className="w-full bg-surface-low h-2 rounded-full overflow-hidden relative">
                       <div
-                        className="bg-[#4cd7f6] h-full"
+                        className="bg-secondary h-full"
                         style={{
                           width: `${(selectedDistrict.commercial_rent_sqft_avg / 500) * 100}%`
                         }}
@@ -609,12 +613,12 @@ export default function MarketIntelligencePage() {
                   {/* Commercial Hubs & Economic Drivers */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <h5 className="text-[13px] font-bold text-[#dae2fd]">Primary Retail &amp; Commercial Hubs</h5>
+                      <h5 className="text-[13px] font-bold text-foreground">Primary Retail &amp; Commercial Hubs</h5>
                       <div className="flex flex-wrap gap-1.5">
                         {selectedDistrict.primary_commercial_hubs.map((hub, i) => (
                           <span
                             key={i}
-                            className="px-2.5 py-1 rounded-lg bg-[#131b2e] border border-[#2d3449] text-[11px] text-[#dae2fd]"
+                            className="px-2.5 py-1 rounded-lg bg-surface-low border border-border text-[11px] text-foreground"
                           >
                             {hub}
                           </span>
@@ -623,12 +627,12 @@ export default function MarketIntelligencePage() {
                     </div>
 
                     <div className="space-y-2">
-                      <h5 className="text-[13px] font-bold text-[#dae2fd]">Major Economic Drivers</h5>
+                      <h5 className="text-[13px] font-bold text-foreground">Major Economic Drivers</h5>
                       <div className="flex flex-wrap gap-1.5">
                         {selectedDistrict.economic_drivers.map((drv, i) => (
                           <span
                             key={i}
-                            className="px-2.5 py-1 rounded-lg bg-[#131b2e] border border-[#4edea3]/20 text-[11px] text-[#4edea3]"
+                            className="px-2.5 py-1 rounded-lg bg-surface-low border border-primary/20 text-[11px] text-primary"
                           >
                             {drv}
                           </span>
@@ -645,17 +649,17 @@ export default function MarketIntelligencePage() {
         {/* ================= TAB 3: DEMAND CALCULATOR ================= */}
         {activeTab === 'calculator' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-4">
+            <div className="lg:col-span-5 bg-card border border-border rounded-2xl p-6 space-y-4">
               <div>
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Composite Demand Calculator</h3>
-                <p className="text-[12px] text-[#bbcabf]">
+                <h3 className="text-[16px] font-bold text-foreground">Composite Demand Calculator</h3>
+                <p className="text-[12px] text-muted-foreground">
                   Synthesizes Google Trends consumer intent, PBS purchasing power, and commercial rent overhead.
                 </p>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Primary Retail Keyword
                   </label>
                   <input
@@ -663,18 +667,18 @@ export default function MarketIntelligencePage() {
                     value={calcKeyword}
                     onChange={(e) => setCalcKeyword(e.target.value)}
                     placeholder="e.g. lawn suits"
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3.5 py-2 text-[13px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3.5 py-2 text-[13px] text-foreground"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Target District
                   </label>
                   <select
                     value={calcDistrict}
                     onChange={(e) => setCalcDistrict(e.target.value)}
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[13px] text-foreground"
                   >
                     {districts.map((d) => (
                       <option key={d.district} value={d.district}>
@@ -689,10 +693,10 @@ export default function MarketIntelligencePage() {
                     type="button"
                     onClick={handleCalculateDemand}
                     disabled={calculating}
-                    className="w-full py-2.5 rounded-xl bg-[#4cd7f6] hover:bg-[#38bdf8] text-[#002f3a] font-bold text-[13px] flex items-center justify-center gap-2 transition-all shadow-md"
+                    className="w-full py-2.5 rounded-xl bg-secondary hover:bg-info/90 text-secondary-foreground font-bold text-[13px] flex items-center justify-center gap-2 transition-all shadow-md"
                   >
                     {calculating ? (
-                      <div className="w-4 h-4 border-2 border-[#002f3a] border-t-transparent rounded-full animate-spin"></div>
+                      <div className="w-4 h-4 border-2 border-secondary-foreground border-t-transparent rounded-full animate-spin"></div>
                     ) : (
                       <span className="material-symbols-outlined text-[18px]">calculate</span>
                     )}
@@ -703,10 +707,10 @@ export default function MarketIntelligencePage() {
             </div>
 
             {/* Results Output */}
-            <div className="lg:col-span-7 bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-6">
+            <div className="lg:col-span-7 bg-card border border-border rounded-2xl p-6 space-y-6">
               <div>
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Market Feasibility Index</h3>
-                <p className="text-[12px] text-[#bbcabf]">
+                <h3 className="text-[16px] font-bold text-foreground">Market Feasibility Index</h3>
+                <p className="text-[12px] text-muted-foreground">
                   Evaluates whether consumer demand velocity balances against local retail occupancy costs.
                 </p>
               </div>
@@ -714,22 +718,22 @@ export default function MarketIntelligencePage() {
               {calcResult ? (
                 <div className="space-y-6">
                   {/* Score Hero */}
-                  <div className="p-5 rounded-xl bg-[#131b2e] border border-[#4cd7f6]/40 flex items-center justify-between">
+                  <div className="p-5 rounded-xl bg-surface-low border border-secondary/40 flex items-center justify-between">
                     <div>
-                      <span className="text-[11px] font-mono uppercase text-[#bbcabf]">Composite Demand Index</span>
-                      <div className="text-[32px] font-bold text-[#4cd7f6]">
+                      <span className="text-[11px] font-mono uppercase text-muted-foreground">Composite Demand Index</span>
+                      <div className="text-[32px] font-bold text-secondary">
                         {calcResult.composite_demand_index} / 100
                       </div>
-                      <p className="text-[12px] text-[#bbcabf] mt-0.5">{calcResult.recommendation}</p>
+                      <p className="text-[12px] text-muted-foreground mt-0.5">{calcResult.recommendation}</p>
                     </div>
 
                     <span
                       className={`px-3 py-1 rounded-full text-[12px] font-bold uppercase font-mono border ${
                         calcResult.status === 'favorable'
-                          ? 'bg-[#10b981]/15 text-[#4edea3] border-[#4edea3]/30'
+                          ? 'bg-primary/15 text-primary border-primary/30'
                           : calcResult.status === 'moderate'
-                          ? 'bg-[#f59e0b]/15 text-[#f59e0b] border-[#f59e0b]/30'
-                          : 'bg-[#ef4444]/15 text-[#f87171] border-[#f87171]/30'
+                          ? 'bg-warning/15 text-warning border-warning/30'
+                          : 'bg-destructive/15 text-destructive border-destructive/30'
                       }`}
                     >
                       {calcResult.status}
@@ -738,40 +742,40 @@ export default function MarketIntelligencePage() {
 
                   {/* Component Breakdown */}
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                      <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Search Intent</span>
-                      <div className="text-[18px] font-bold text-[#dae2fd] mt-1">
+                    <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                      <span className="text-[11px] text-muted-foreground uppercase font-mono">Search Intent</span>
+                      <div className="text-[18px] font-bold text-foreground mt-1">
                         {calcResult.score_breakdown.search_score} / 35
                       </div>
                     </div>
 
-                    <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                      <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Demographics &amp; PPI</span>
-                      <div className="text-[18px] font-bold text-[#dae2fd] mt-1">
+                    <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                      <span className="text-[11px] text-muted-foreground uppercase font-mono">Demographics &amp; PPI</span>
+                      <div className="text-[18px] font-bold text-foreground mt-1">
                         {calcResult.score_breakdown.demographic_score} / 35
                       </div>
                     </div>
 
-                    <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                      <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Market Room</span>
-                      <div className="text-[18px] font-bold text-[#dae2fd] mt-1">
+                    <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                      <span className="text-[11px] text-muted-foreground uppercase font-mono">Market Room</span>
+                      <div className="text-[18px] font-bold text-foreground mt-1">
                         {calcResult.score_breakdown.market_room_score} / 30
                       </div>
                     </div>
                   </div>
 
                   {calcCoverage?.source_note && (
-                    <p className="text-[11px] text-[#bbcabf] leading-relaxed">{calcCoverage.source_note}</p>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">{calcCoverage.source_note}</p>
                   )}
                 </div>
               ) : calcCoverage?.status === 'unavailable' ? (
-                <div className="bg-[#f59e0b15] border border-[#f59e0b]/40 rounded-xl p-6 text-[13px] text-[#f59e0b] leading-relaxed">
+                <div className="bg-[color-mix(in srgb, var(--warning) 8%, transparent)] border border-warning/40 rounded-xl p-6 text-[13px] text-warning leading-relaxed">
                   <strong>Coverage unavailable:</strong>{' '}
                   {calcCoverage.source_note ||
                     'Verified demand-analysis coverage is currently Punjab-only, and another district\u2019s benchmarks are not substituted.'}
                 </div>
               ) : (
-                <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-12 text-center text-[#bbcabf] text-[13px]">
+                <div className="bg-surface-low border border-border rounded-xl p-12 text-center text-muted-foreground text-[13px]">
                   Select a keyword and district on the left and click &quot;Calculate Demand Index&quot; to review the composite score.
                 </div>
               )}

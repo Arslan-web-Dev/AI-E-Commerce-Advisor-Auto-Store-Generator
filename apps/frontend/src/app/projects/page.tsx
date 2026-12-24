@@ -8,6 +8,7 @@ import Image from 'next/image';
 import { Project, PREDEFINED_CATEGORIES } from '@/types/project';
 import Reveal from '@/components/ui/Reveal';
 import { APP_IMAGES, getCategoryImage } from '@/lib/visual-assets';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 export default function ProjectsListPage() {
   const router = useRouter();
@@ -91,14 +92,14 @@ export default function ProjectsListPage() {
 
   return (
     <Reveal>
-    <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans flex flex-col justify-between selection:bg-[#10b981]/30 selection:text-[#4edea3]">
+    <div className="min-h-screen bg-background text-foreground font-sans flex flex-col justify-between selection:bg-primary/30 selection:text-primary">
       {/* Toast Notification */}
       {toast && (
         <div
           className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all duration-300 border ${
             toast.type === 'success'
-              ? 'bg-[#171f33] border-[#4edea3] text-[#4edea3]'
-              : 'bg-[#171f33] border-[#ffb4ab] text-[#ffb4ab]'
+              ? 'bg-card border-primary text-primary'
+              : 'bg-card border-destructive text-destructive'
           }`}
         >
           <span className="material-symbols-outlined text-[20px]">
@@ -109,38 +110,40 @@ export default function ProjectsListPage() {
       )}
 
       {/* Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-[#0b1326]/90 backdrop-blur-xl border-b border-[#2d3449]/50 shadow-[0_1px_8px_rgba(0,0,0,0.2)]">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-xl border-b border-border/50 shadow-[var(--shadow-sm)]">
         <div className="h-16 max-w-[1440px] mx-auto px-4 md:px-8 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-lg bg-[#10b981]/20 border border-[#10b981]/40 flex items-center justify-center text-[#4edea3] group-hover:scale-105 transition-transform">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 group" aria-label="Feasibility Advisor home">
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-primary/20 border border-primary/40 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
               <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
             </div>
-            <div className="flex flex-col">
-              <span className="font-semibold text-[17px] text-[#dae2fd] tracking-tight leading-none">
+            <div className="hidden flex-col sm:flex">
+              <span className="font-semibold text-[17px] text-foreground tracking-tight leading-none">
                 Feasibility Advisor
               </span>
-              <span className="text-[11px] text-[#bbcabf] font-mono">Business Projects</span>
+              <span className="text-[11px] text-muted-foreground font-mono">Business Projects</span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
+            <ThemeSelector />
             <Link
               href="/dashboard"
-              className="text-[13px] font-semibold text-[#bbcabf] hover:text-[#dae2fd] transition-colors"
+              className="text-[13px] font-semibold text-muted-foreground hover:text-foreground transition-colors"
             >
               Dashboard
             </Link>
             <Link
               href="/wizard"
-              className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold shadow-[0_0_20px_rgba(78,222,163,0.3)] transition-all flex items-center gap-1.5"
+              aria-label="New Business Idea"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground px-3 sm:px-4 py-2 rounded-xl text-[13px] font-bold shadow-[0_0_20px_color-mix(in_srgb,var(--primary)_30%,transparent)] transition-all flex items-center gap-1.5"
             >
               <span className="material-symbols-outlined text-[18px]">add</span>
-              <span>New Business Idea</span>
+              <span className="hidden sm:inline">New Business Idea</span>
             </Link>
 
             <Link
               href="/account/security"
-              className="w-8 h-8 rounded-full bg-[#4edea3] text-[#003824] flex items-center justify-center font-bold text-[14px] hover:ring-2 hover:ring-[#4edea3]/40 transition-all"
+              className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-[14px] hover:ring-2 hover:ring-primary/40 transition-all"
               title="Account Security"
             >
               <span className="material-symbols-outlined text-[18px]">person</span>
@@ -153,39 +156,39 @@ export default function ProjectsListPage() {
       <main className="w-full pt-24 pb-20 flex-1 flex flex-col">
         <div className="w-full max-w-[1440px] mx-auto px-4 md:px-8 flex flex-col gap-6">
                     {/* Welcome banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-[#2d3449] bg-[#131b2e] min-h-[170px]">
+          <div className="relative overflow-hidden rounded-2xl border border-border bg-surface-low min-h-[170px]">
             <Image src={APP_IMAGES.dashboardWelcome.src} alt={APP_IMAGES.dashboardWelcome.alt} fill sizes="100vw" className="object-cover opacity-35" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0b1326] via-[#0b1326]/85 to-[#0b1326]/30" />
+            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/30" />
             <div className="relative p-6 md:p-8 flex flex-col md:flex-row md:items-end justify-between gap-6">
               <div>
-                <p className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">Your workspace</p>
-                <h1 className="text-[28px] md:text-[36px] font-bold text-[#dae2fd] tracking-tight mt-2">My Business Projects</h1>
-                <p className="text-[14px] text-[#bbcabf] mt-2 max-w-2xl">Track feasibility progress, refine your plans, and move each idea toward a confident launch.</p>
+                <p className="text-[11px] uppercase tracking-widest text-primary font-semibold">Your workspace</p>
+                <h1 className="text-[28px] md:text-[36px] font-bold text-foreground tracking-tight mt-2">My Business Projects</h1>
+                <p className="text-[14px] text-muted-foreground mt-2 max-w-2xl">Track feasibility progress, refine your plans, and move each idea toward a confident launch.</p>
               </div>
               <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="rounded-xl bg-[#0b1326]/55 backdrop-blur-sm border border-white/10 px-4 py-3"><div className="text-[20px] font-bold text-[#4edea3]">{projects.length}</div><div className="text-[10px] text-[#bbcabf] uppercase tracking-wider">Total</div></div>
-                <div className="rounded-xl bg-[#0b1326]/55 backdrop-blur-sm border border-white/10 px-4 py-3"><div className="text-[20px] font-bold text-[#dae2fd]">{projects.filter(p=>p.status==='draft').length}</div><div className="text-[10px] text-[#bbcabf] uppercase tracking-wider">Drafts</div></div>
-                <div className="rounded-xl bg-[#0b1326]/55 backdrop-blur-sm border border-white/10 px-4 py-3"><div className="text-[20px] font-bold text-[#4cd7f6]">{projects.filter(p=>p.status!=='draft').length}</div><div className="text-[10px] text-[#bbcabf] uppercase tracking-wider">Submitted</div></div>
+                <div className="rounded-xl bg-background/55 backdrop-blur-sm border border-border px-4 py-3"><div className="text-[20px] font-bold text-primary">{projects.length}</div><div className="text-[10px] text-muted-foreground uppercase tracking-wider">Total</div></div>
+                <div className="rounded-xl bg-background/55 backdrop-blur-sm border border-border px-4 py-3"><div className="text-[20px] font-bold text-foreground">{projects.filter(p=>p.status==='draft').length}</div><div className="text-[10px] text-muted-foreground uppercase tracking-wider">Drafts</div></div>
+                <div className="rounded-xl bg-background/55 backdrop-blur-sm border border-border px-4 py-3"><div className="text-[20px] font-bold text-secondary">{projects.filter(p=>p.status!=='draft').length}</div><div className="text-[10px] text-muted-foreground uppercase tracking-wider">Submitted</div></div>
               </div>
             </div>
           </div>
 
           {/* Filters Bar */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-[#2d3449]/60">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-border/60">
             <div>
-              <h2 className="text-[18px] font-semibold text-[#dae2fd]">All ventures</h2>
-              <p className="text-[13px] text-[#bbcabf]">Manage submitted analyses and in-progress drafts.</p>
+              <h2 className="text-[18px] font-semibold text-foreground">All ventures</h2>
+              <p className="text-[13px] text-muted-foreground">Manage submitted analyses and in-progress drafts.</p>
             </div>
 
             {/* Filter Tabs */}
-            <div className="flex items-center gap-1 bg-[#131b2e] p-1.5 rounded-xl border border-[#2d3449] self-start md:self-auto">
+            <div className="flex items-center gap-1 bg-surface-low p-1.5 rounded-xl border border-border self-start md:self-auto">
               <button
                 type="button"
                 onClick={() => setFilter('all')}
                 className={`px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all ${
                   filter === 'all'
-                    ? 'bg-[#4edea3] text-[#003824] shadow-sm'
-                    : 'text-[#bbcabf] hover:text-[#dae2fd]'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 All ({projects.length})
@@ -195,8 +198,8 @@ export default function ProjectsListPage() {
                 onClick={() => setFilter('draft')}
                 className={`px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all ${
                   filter === 'draft'
-                    ? 'bg-[#4edea3] text-[#003824] shadow-sm'
-                    : 'text-[#bbcabf] hover:text-[#dae2fd]'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 Drafts ({projects.filter((p) => p.status === 'draft').length})
@@ -206,8 +209,8 @@ export default function ProjectsListPage() {
                 onClick={() => setFilter('submitted')}
                 className={`px-3.5 py-1.5 rounded-lg text-[12px] font-semibold transition-all ${
                   filter === 'submitted'
-                    ? 'bg-[#4edea3] text-[#003824] shadow-sm'
-                    : 'text-[#bbcabf] hover:text-[#dae2fd]'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
                 Submitted ({projects.filter((p) => p.status !== 'draft').length})
@@ -219,15 +222,15 @@ export default function ProjectsListPage() {
           {loading && (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {[1, 2, 3].map((n) => (
-                <div key={n} className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-6 h-60 animate-pulse flex flex-col justify-between">
+                <div key={n} className="bg-surface-low border border-border rounded-xl p-6 h-60 animate-pulse flex flex-col justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-[#222a3d]"></div>
+                    <div className="w-10 h-10 rounded-lg bg-muted"></div>
                     <div className="flex flex-col gap-2 w-3/4">
-                      <div className="w-24 h-4 rounded bg-[#222a3d]"></div>
-                      <div className="w-36 h-3 rounded bg-[#222a3d]"></div>
+                      <div className="w-24 h-4 rounded bg-muted"></div>
+                      <div className="w-36 h-3 rounded bg-muted"></div>
                     </div>
                   </div>
-                  <div className="w-full h-8 rounded bg-[#222a3d]"></div>
+                  <div className="w-full h-8 rounded bg-muted"></div>
                 </div>
               ))}
             </div>
@@ -235,21 +238,21 @@ export default function ProjectsListPage() {
 
           {/* Empty State */}
           {!loading && filteredProjects.length === 0 && (
-            <div className="bg-[#131b2e] border border-[#2d3449] rounded-2xl p-10 md:p-16 text-center flex flex-col items-center justify-center gap-4 my-8">
-              <div className="w-16 h-16 rounded-2xl bg-[#4edea3]/10 border border-[#4edea3]/20 flex items-center justify-center text-[#4edea3]">
+            <div className="bg-surface-low border border-border rounded-2xl p-10 md:p-16 text-center flex flex-col items-center justify-center gap-4 my-8">
+              <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
                 <span className="material-symbols-outlined text-[36px]">lightbulb</span>
               </div>
               <div className="flex flex-col gap-1 max-w-md">
-                <h2 className="text-[20px] font-bold text-[#dae2fd]">
+                <h2 className="text-[20px] font-bold text-foreground">
                   {filter === 'all' ? 'No business ideas created yet' : `No ${filter} projects found`}
                 </h2>
-                <p className="text-[13px] text-[#bbcabf] leading-relaxed">
+                <p className="text-[13px] text-muted-foreground leading-relaxed">
                   Start your first venture feasibility audit in 3 minutes. Define your target vertical, location catchment, and budget runway.
                 </p>
               </div>
               <Link
                 href="/wizard"
-                className="mt-2 bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-6 py-2.5 rounded-xl text-[14px] font-bold shadow-[0_0_20px_rgba(78,222,163,0.3)] transition-all flex items-center gap-2"
+                className="mt-2 bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-2.5 rounded-xl text-[14px] font-bold shadow-[0_0_20px_color-mix(in_srgb,var(--primary)_30%,transparent)] transition-all flex items-center gap-2"
               >
                 <span>Launch Guided Wizard</span>
                 <span className="material-symbols-outlined text-[18px]">arrow_forward</span>
@@ -269,60 +272,60 @@ export default function ProjectsListPage() {
                 return (
                   <div
                     key={project.id}
-                    className="bg-[#131b2e] border border-[#2d3449]/70 hover:border-[#4edea3]/50 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group"
+                    className="bg-surface-low border border-border/70 hover:border-primary/50 rounded-xl overflow-hidden shadow-sm hover:shadow-xl transition-all flex flex-col justify-between group"
                   >
-                    <div className="relative h-32 w-full overflow-hidden border-b border-[#2d3449]">
+                    <div className="relative h-32 w-full overflow-hidden border-b border-border">
                       <Image src={catImage.src} alt={catImage.alt} fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition-transform duration-500 group-hover:scale-105" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#131b2e] via-[#131b2e]/20 to-transparent" />
-                      <div className="absolute top-3 left-3 w-9 h-9 rounded-lg bg-[#0b1326]/70 backdrop-blur-sm border border-white/10 flex items-center justify-center text-[#4edea3]">
+                      <div className="absolute inset-0 bg-gradient-to-t from-surface-low via-surface-low/20 to-transparent" />
+                      <div className="absolute top-3 left-3 w-9 h-9 rounded-lg bg-background/70 backdrop-blur-sm border border-border flex items-center justify-center text-primary">
                         <span className="material-symbols-outlined text-[20px]">{getCategoryIcon(project.category)}</span>
                       </div>
                       <div className="absolute top-3 right-3">
                         {isDraft ? (
-                          <span className="bg-[#0b1326]/75 backdrop-blur-sm border border-[#d97706]/30 text-[#f59e0b] text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap">Draft (Step {project.current_step}/3)</span>
+                          <span className="bg-background/75 backdrop-blur-sm border border-warning/30 text-warning text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap">Draft (Step {project.current_step}/3)</span>
                         ) : isPreliminaryReady ? (
-                          <span className="bg-[#0b1326]/75 backdrop-blur-sm border border-[#4cd7f6]/30 text-[#4cd7f6] text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#4cd7f6] animate-pulse"></span>Preliminary Ready</span>
+                          <span className="bg-background/75 backdrop-blur-sm border border-secondary/30 text-secondary text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-secondary animate-pulse"></span>Preliminary Ready</span>
                         ) : (
-                          <span className="bg-[#0b1326]/75 backdrop-blur-sm border border-[#4edea3]/30 text-[#4edea3] text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#4edea3] animate-pulse"></span>Submitted</span>
+                          <span className="bg-background/75 backdrop-blur-sm border border-primary/30 text-primary text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>Submitted</span>
                         )}
                       </div>
                     </div>
                     {/* Body */}
                     <div className="flex flex-col gap-3 p-5">
                       <div>
-                        <span className="text-[11px] font-semibold text-[#bbcabf] uppercase tracking-wider block">{project.category}</span>
-                        <h2 className="text-[16px] font-bold text-[#dae2fd] group-hover:text-[#4edea3] transition-colors leading-tight">{project.title || `${project.category} Project`}</h2>
+                        <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider block">{project.category}</span>
+                        <h2 className="text-[16px] font-bold text-foreground group-hover:text-primary transition-colors leading-tight">{project.title || `${project.category} Project`}</h2>
                       </div>
 
                       {/* Location & Radius */}
-                      <div className="flex items-center gap-2 text-[12px] text-[#bbcabf]">
-                        <span className="material-symbols-outlined text-[#4cd7f6] text-[16px] shrink-0">
+                      <div className="flex items-center gap-2 text-[12px] text-muted-foreground">
+                        <span className="material-symbols-outlined text-secondary text-[16px] shrink-0">
                           pin_drop
                         </span>
                         <span className="truncate">{project.target_location}</span>
-                        <span className="text-[#86948a] font-mono shrink-0">({project.radius_km} km)</span>
+                        <span className="text-muted-foreground font-mono shrink-0">({project.radius_km} km)</span>
                       </div>
 
                       {/* Budget */}
-                      <div className="bg-[#171f33] p-3 rounded-lg border border-[#2d3449] flex items-center justify-between text-[12px]">
-                        <span className="text-[#bbcabf]">Capital Runway:</span>
-                        <span className="font-bold text-[#4edea3] text-[14px]">
+                      <div className="bg-card p-3 rounded-lg border border-border flex items-center justify-between text-[12px]">
+                        <span className="text-muted-foreground">Capital Runway:</span>
+                        <span className="font-bold text-primary text-[14px]">
                           {currencyPrefix}{Number(project.budget_amount).toLocaleString()}{' '}
-                          <span className="text-[11px] font-mono text-[#bbcabf]">({project.budget_currency})</span>
+                          <span className="text-[11px] font-mono text-muted-foreground">({project.budget_currency})</span>
                         </span>
                       </div>
 
                       {/* Product narrative snippet */}
                       {project.product_description && (
-                        <p className="text-[12px] text-[#bbcabf] italic line-clamp-2 leading-relaxed">
+                        <p className="text-[12px] text-muted-foreground italic line-clamp-2 leading-relaxed">
                           &quot;{project.product_description}&quot;
                         </p>
                       )}
                     </div>
 
                     {/* Footer: Date & Actions */}
-                    <div className="px-5 pb-5 pt-3 border-t border-[#2d3449]/60 flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-[#86948a] font-mono">
+                    <div className="px-5 pb-5 pt-3 border-t border-border/60 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-muted-foreground font-mono">
                         {new Date(project.updated_at).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })}
                       </span>
 
@@ -333,7 +336,7 @@ export default function ProjectsListPage() {
                               type="button"
                               onClick={(e) => handleDeleteDraft(project.id, e)}
                               disabled={deletingId === project.id}
-                              className="text-[#86948a] hover:text-[#ffb4ab] p-1.5 rounded-lg hover:bg-[#222a3d] transition-colors"
+                              className="text-muted-foreground hover:text-destructive p-1.5 rounded-lg hover:bg-muted transition-colors"
                               title="Delete Draft"
                             >
                               <span className="material-symbols-outlined text-[18px]">delete</span>
@@ -341,7 +344,7 @@ export default function ProjectsListPage() {
 
                             <Link
                               href={`/wizard/${project.id}`}
-                              className="bg-[#222a3d] hover:bg-[#4edea3] hover:text-[#003824] text-[#dae2fd] text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 border border-[#2d3449]"
+                              className="bg-muted hover:bg-primary/90 hover:text-primary-foreground text-foreground text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-all flex items-center gap-1 border border-border"
                             >
                               <span>Continue Draft</span>
                               <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
@@ -351,13 +354,13 @@ export default function ProjectsListPage() {
                           <>
                             <Link
                               href={`/projects/${project.id}/attempts`}
-                              className="bg-[#171f33] hover:bg-[#222a3d] text-[#bbcabf] text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-all border border-[#2d3449]"
+                              className="bg-card hover:bg-muted text-muted-foreground text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-all border border-border"
                             >
                               Attempts
                             </Link>
                             <Link
                               href={isPreliminaryReady ? `/projects/${project.id}/feasibility` : `/projects/${project.id}`}
-                              className="bg-[#171f33] hover:bg-[#222a3d] text-[#4edea3] text-[12px] font-semibold px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1 border border-[#4edea3]/30"
+                              className="bg-card hover:bg-muted text-primary text-[12px] font-semibold px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1 border border-primary/30"
                             >
                               <span>{isPreliminaryReady ? 'Review Preliminary' : 'View Details'}</span>
                               <span className="material-symbols-outlined text-[14px]">visibility</span>

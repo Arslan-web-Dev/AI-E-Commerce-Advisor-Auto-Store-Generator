@@ -56,7 +56,7 @@ export default function TrendChart({
   const points = analysis.validPoints;
   const direction = analysis.direction ? DIRECTION_LABEL[analysis.direction] : null;
   const directionColor =
-    analysis.direction === 'growing' ? '#4edea3' : analysis.direction === 'declining' ? '#ef4444' : '#4cd7f6';
+    analysis.direction === 'growing' ? 'var(--primary)' : analysis.direction === 'declining' ? 'var(--destructive)' : 'var(--secondary)';
 
   const height = 150;
   const width = 520;
@@ -82,11 +82,11 @@ export default function TrendChart({
   return (
     <section
       aria-label="Demand trend chart"
-      style={{ padding: '1.25rem', border: '1px solid #2d3449', borderRadius: '0.5rem', backgroundColor: '#171f33' }}
+      style={{ padding: '1.25rem', border: '1px solid var(--border)', borderRadius: '0.5rem', backgroundColor: 'var(--card)' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem', gap: '0.75rem', flexWrap: 'wrap' }}>
         <div>
-          <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: '#dae2fd', marginBottom: '0.25rem' }}>
+          <h3 style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--foreground)', marginBottom: '0.25rem' }}>
             {category ? `${category} — ` : ''}Search Trend ({points.length} observation{points.length === 1 ? '' : 's'})
           </h3>
           <p style={{ fontSize: '0.7rem', opacity: 0.65, margin: 0, lineHeight: 1.5 }}>
@@ -104,7 +104,7 @@ export default function TrendChart({
       {points.length === 0 ? (
         <div
           role="status"
-          style={{ padding: '2rem', textAlign: 'center', opacity: 0.75, border: '1px solid #2d3449', borderRadius: '0.5rem', fontSize: '0.8rem', lineHeight: 1.6 }}
+          style={{ padding: '2rem', textAlign: 'center', opacity: 0.75, border: '1px solid var(--border)', borderRadius: '0.5rem', fontSize: '0.8rem', lineHeight: 1.6 }}
         >
           {isStale
             ? 'The stored trend is stale; no chart is shown.'
@@ -117,8 +117,8 @@ export default function TrendChart({
               const y = yScale(value);
               return (
                 <g key={index}>
-                  <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="#2d3449" strokeWidth="1" />
-                  <text x={pad.left - 4} y={y + 3} textAnchor="end" fontSize="8" fill="#dae2fd" opacity={0.5}>
+                  <line x1={pad.left} y1={y} x2={width - pad.right} y2={y} stroke="var(--border)" strokeWidth="1" />
+                  <text x={pad.left - 4} y={y + 3} textAnchor="end" fontSize="8" fill="var(--foreground)" opacity={0.5}>
                     {value.toFixed(0)}
                   </text>
                 </g>
@@ -130,9 +130,9 @@ export default function TrendChart({
 
             {chartPoints.map((point, index) => (
               <g key={point.month}>
-                <circle cx={point.x} cy={point.y} r="3" fill={directionColor} stroke="#171f33" strokeWidth="1.5" />
+                <circle cx={point.x} cy={point.y} r="3" fill={directionColor} stroke="var(--card)" strokeWidth="1.5" />
                 {(index === 0 || index === chartPoints.length - 1 || index % 3 === 0) && (
-                  <text x={point.x} y={height - 5} textAnchor="middle" fontSize="7" fill="#dae2fd" opacity={0.55}>
+                  <text x={point.x} y={height - 5} textAnchor="middle" fontSize="7" fill="var(--foreground)" opacity={0.55}>
                     {point.month.slice(2)}
                   </text>
                 )}
@@ -147,13 +147,13 @@ export default function TrendChart({
         {buildTrendSummary(analysis)} Average: {analysis.average ?? 'N/A'} · Peak: {analysis.peak ?? 'N/A'} · Minimum: {analysis.minimum ?? 'N/A'}.
       </p>
       {(analysis.invalidCount > 0 || analysis.duplicateMonths.length > 0 || analysis.missingMonths.length > 0 || !analysis.chronological) && (
-        <p style={{ fontSize: '0.7rem', color: '#fca5a5', margin: '0.4rem 0 0', lineHeight: 1.5 }}>
+        <p style={{ fontSize: '0.7rem', color: 'var(--destructive)', margin: '0.4rem 0 0', lineHeight: 1.5 }}>
           Data quality: {analysis.invalidCount} invalid observation(s), {analysis.duplicateMonths.length} duplicate month(s), {analysis.missingMonths.length} missing month(s).
           {!analysis.chronological && ' Source order was not chronological; points are displayed chronologically.'}
         </p>
       )}
       {!analysis.completeTwelveMonths && points.length > 0 && (
-        <p style={{ fontSize: '0.7rem', color: '#f59e0b', margin: '0.4rem 0 0' }}>
+        <p style={{ fontSize: '0.7rem', color: 'var(--warning)', margin: '0.4rem 0 0' }}>
           Incomplete series: twelve monthly observations are expected; missing months are not invented.
         </p>
       )}

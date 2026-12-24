@@ -1,66 +1,160 @@
 @import "tailwindcss";
+@import "./themes.generated.css";
 
+/* ============================================================
+   MASTER DESIGN SYSTEM — semantic token bridge for Tailwind v4
+   Every utility below resolves to a CSS custom property that is
+   populated by the active theme ([data-theme="..."] or inline
+   variables for custom themes). Components use semantic utilities
+   only — never hardcoded palette hex values.
+   ============================================================ */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-surface: var(--surface);
+  --color-surface-lowest: var(--surface-lowest);
+  --color-surface-low: var(--surface-low);
+  --color-surface-high: var(--surface-high);
+  --color-surface-highest: var(--surface-highest);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-on-surface: var(--foreground);
+  --color-on-surface-variant: var(--muted-foreground);
+  --color-outline: var(--muted-foreground);
+  --color-outline-variant: var(--border);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-plus-jakarta), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+/* ---------- Legacy Material-style aliases (derived from semantic tokens) ---------- */
 :root {
-  --background: #0b1326;
-  --surface: #0b1326;
-  --surface-dim: #0b1326;
-  --surface-bright: #31394d;
-  --surface-container-lowest: #060e20;
-  --surface-container-low: #131b2e;
-  --surface-container: #171f33;
-  --surface-container-high: #222a3d;
-  --surface-container-highest: #2d3449;
-  --surface-variant: #2d3449;
+  --surface-dim: var(--surface);
+  --surface-bright: var(--surface-high);
+  --surface-container-lowest: var(--surface-lowest);
+  --surface-container-low: var(--surface-low);
+  --surface-container: var(--card);
+  --surface-container-high: var(--surface-high);
+  --surface-container-highest: var(--surface-highest);
+  --surface-variant: var(--surface-high);
+  --on-surface: var(--foreground);
+  --on-surface-variant: var(--muted-foreground);
+  --on-background: var(--foreground);
+  --primary-container: var(--primary);
+  --on-primary: var(--primary-foreground);
+  --on-primary-container: var(--primary-foreground);
+  --primary-fixed: var(--primary);
+  --primary-fixed-dim: var(--primary);
+  --secondary-container: var(--secondary);
+  --on-secondary: var(--secondary-foreground);
+  --on-secondary-container: var(--secondary-foreground);
+  --tertiary: var(--accent);
+  --tertiary-container: var(--accent);
+  --on-tertiary: var(--accent-foreground);
+  --on-tertiary-container: var(--accent-foreground);
+  --outline: var(--muted-foreground);
+  --outline-variant: var(--border);
+  --error: var(--destructive);
+  --error-container: color-mix(in srgb, var(--destructive) 18%, var(--card));
+  --on-error: var(--destructive-foreground);
+  --on-error-container: var(--destructive-foreground);
+  --status-positive: var(--success);
+  --status-positive-bg: color-mix(in srgb, var(--success) 15%, transparent);
+  --status-warning: var(--warning);
+  --status-warning-bg: color-mix(in srgb, var(--warning) 15%, transparent);
+  --status-critical: var(--destructive);
+  --status-critical-bg: color-mix(in srgb, var(--destructive) 15%, transparent);
 
-  --on-surface: #dae2fd;
-  --on-surface-variant: #bbcabf;
-  --on-background: #dae2fd;
+  /* Elevation + motion tokens */
+  --shadow-xs: 0 1px 2px color-mix(in srgb, var(--foreground) 8%, transparent);
+  --shadow-sm: 0 2px 8px color-mix(in srgb, var(--foreground) 9%, transparent);
+  --shadow-md: 0 8px 24px color-mix(in srgb, var(--foreground) 12%, transparent);
+  --shadow-lg: 0 16px 40px color-mix(in srgb, var(--foreground) 16%, transparent);
+  --shadow-xl: 0 24px 60px color-mix(in srgb, var(--foreground) 22%, transparent);
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+}
 
-  --primary: #4edea3;
-  --primary-container: #10b981;
-  --on-primary: #003824;
-  --on-primary-container: #00422b;
-  --primary-fixed: #6ffbbe;
-  --primary-fixed-dim: #4edea3;
+html {
+  background-color: var(--background);
+  color-scheme: light;
+}
 
-  --secondary: #4cd7f6;
-  --secondary-container: #03b5d3;
-  --on-secondary: #003640;
-  --on-secondary-container: #00424e;
-
-  --tertiary: #45dfa4;
-  --tertiary-container: #00b982;
-  --on-tertiary: #003825;
-  --on-tertiary-container: #00422c;
-
-  --outline: #86948a;
-  --outline-variant: #3c4a42;
-
-  --error: #ffb4ab;
-  --error-container: #93000a;
-  --on-error: #690005;
-  --on-error-container: #ffdad6;
-
-  --status-positive: #059669;
-  --status-positive-bg: rgba(5, 150, 105, 0.15);
-  --status-warning: #d97706;
-  --status-warning-bg: rgba(217, 119, 6, 0.15);
-  --status-critical: #e11d48;
-  --status-critical-bg: rgba(225, 29, 72, 0.15);
-
-  --font-plus-jakarta: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-inter: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+html[data-theme-mode="dark"] {
+  color-scheme: dark;
 }
 
 body {
-  background-color: var(--surface);
-  color: var(--on-surface);
-  font-family: var(--font-inter);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color var(--transition-base), color var(--transition-base);
 }
 
 h1, h2, h3, h4, h5, h6, .font-display {
-  font-family: var(--font-plus-jakarta);
+  font-family: var(--font-display);
+}
+
+/* Accessibility helpers */
+.sr-only-focusable:not(:focus):not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+.skip-link {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 100;
+  transform: translateY(-200%);
+  border-radius: 0.75rem;
+  background-color: var(--primary);
+  color: var(--primary-foreground);
+  padding: 0.5rem 1rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: transform var(--transition-fast);
+}
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 /* Material Symbols alignment helper */
@@ -86,24 +180,36 @@ h1, h2, h3, h4, h5, h6, .font-display {
 
 /* Custom scrollbars */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 9px;
+  height: 9px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--surface-container-lowest);
+  background: var(--surface-lowest);
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--surface-container-high);
+  background: color-mix(in srgb, var(--muted-foreground) 45%, transparent);
   border-radius: 9999px;
+  border: 2px solid var(--surface-lowest);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--outline-variant);
+  background: var(--primary);
 }
 
+/* Selection & focus */
+::selection {
+  background: color-mix(in srgb, var(--primary) 32%, transparent);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
 
 /* ============================================================
-   UI ENHANCEMENT LAYER — 3D motion system, aurora ambience,
-   glass surfaces, micro-interactions
+   UI ENHANCEMENT LAYER — theme-aware ambience, glass surfaces,
+   micro-interactions. All colour stops derive from tokens.
    ============================================================ */
 
 /* ---------- Ambient background layers ---------- */
@@ -113,10 +219,10 @@ h1, h2, h3, h4, h5, h6, .font-display {
   z-index: -12;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 60% 45% at 15% 8%, rgba(16, 185, 129, 0.14) 0%, transparent 60%),
-    radial-gradient(ellipse 55% 45% at 85% 20%, rgba(76, 215, 246, 0.10) 0%, transparent 60%),
-    radial-gradient(ellipse 50% 40% at 55% 95%, rgba(111, 251, 190, 0.08) 0%, transparent 65%),
-    linear-gradient(180deg, #0b1326 0%, #060e20 100%);
+    radial-gradient(ellipse 60% 45% at 15% 8%, color-mix(in srgb, var(--primary) 16%, transparent) 0%, transparent 60%),
+    radial-gradient(ellipse 55% 45% at 85% 20%, color-mix(in srgb, var(--secondary) 13%, transparent) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 40% at 55% 95%, color-mix(in srgb, var(--accent) 10%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, var(--background) 0%, var(--surface-lowest) 100%);
   animation: ui-aurora-drift 26s ease-in-out infinite alternate;
 }
 
@@ -132,8 +238,8 @@ h1, h2, h3, h4, h5, h6, .font-display {
   z-index: -11;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(78, 222, 163, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(78, 222, 163, 0.035) 1px, transparent 1px);
+    linear-gradient(color-mix(in srgb, var(--primary) 6%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--primary) 6%, transparent) 1px, transparent 1px);
   background-size: 44px 44px;
   mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 30%, transparent 100%);
   -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 40%, black 30%, transparent 100%);
@@ -145,21 +251,72 @@ h1, h2, h3, h4, h5, h6, .font-display {
   to   { background-position: 44px 44px, 44px 44px; }
 }
 
-/* ---------- Glass surfaces ---------- */
+/* ---------- Glass & surface primitives ---------- */
 .glass {
-  background: rgba(23, 31, 51, 0.55);
+  background: color-mix(in srgb, var(--card) 72%, transparent);
   backdrop-filter: blur(18px) saturate(140%);
   -webkit-backdrop-filter: blur(18px) saturate(140%);
-  border: 1px solid rgba(78, 222, 163, 0.14);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  box-shadow: var(--shadow-md), inset 0 1px 0 color-mix(in srgb, var(--foreground) 6%, transparent);
 }
 
 .glass-strong {
-  background: rgba(19, 27, 46, 0.72);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
   backdrop-filter: blur(24px) saturate(150%);
   -webkit-backdrop-filter: blur(24px) saturate(150%);
-  border: 1px solid rgba(78, 222, 163, 0.2);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border: 1px solid color-mix(in srgb, var(--border) 90%, transparent);
+  box-shadow: var(--shadow-lg), inset 0 1px 0 color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+.ui-card {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-base), box-shadow var(--transition-base), transform var(--transition-base);
+}
+
+.ui-card-hover:hover {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  box-shadow: var(--shadow-md);
+}
+
+.ui-panel {
+  background-color: var(--surface-low);
+  border: 1px solid var(--border);
+  border-radius: 0.875rem;
+}
+
+.ui-field {
+  width: 100%;
+  background-color: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--input);
+  border-radius: 0.75rem;
+  padding: 0.625rem 0.875rem;
+  font-size: 0.875rem;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.ui-field::placeholder {
+  color: var(--muted-foreground);
+}
+.ui-field:focus {
+  outline: none;
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 22%, transparent);
+}
+.ui-field:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ui-eyebrow {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--primary);
 }
 
 /* ---------- Motion keyframes ---------- */
@@ -176,8 +333,8 @@ h1, h2, h3, h4, h5, h6, .font-display {
 .animate-float-slow { animation: ui-float-slow 9s ease-in-out infinite; }
 
 @keyframes ui-pulse-glow {
-  0%, 100% { box-shadow: 0 0 18px rgba(16, 185, 129, 0.25); }
-  50%      { box-shadow: 0 0 42px rgba(78, 222, 163, 0.55); }
+  0%, 100% { box-shadow: 0 0 18px color-mix(in srgb, var(--primary) 25%, transparent); }
+  50%      { box-shadow: 0 0 42px color-mix(in srgb, var(--primary) 55%, transparent); }
 }
 .animate-pulse-glow { animation: ui-pulse-glow 3.2s ease-in-out infinite; }
 
@@ -186,7 +343,7 @@ h1, h2, h3, h4, h5, h6, .font-display {
   100% { background-position: 200% 0; }
 }
 .ui-shimmer {
-  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.08) 50%, transparent 70%);
+  background: linear-gradient(110deg, transparent 30%, color-mix(in srgb, var(--foreground) 8%, transparent) 50%, transparent 70%);
   background-size: 200% 100%;
   animation: ui-shimmer 3.5s linear infinite;
 }
@@ -207,7 +364,7 @@ h1, h2, h3, h4, h5, h6, .font-display {
   50%      { background-position: 100% 50%; }
 }
 .ui-gradient-text {
-  background: linear-gradient(90deg, #4edea3, #4cd7f6, #6ffbbe, #4edea3);
+  background: linear-gradient(90deg, var(--primary), var(--secondary), var(--accent), var(--primary));
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -221,9 +378,9 @@ h1, h2, h3, h4, h5, h6, .font-display {
 }
 .ui-card-3d:hover {
   box-shadow:
-    0 20px 50px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(78, 222, 163, 0.25),
-    0 0 32px rgba(16, 185, 129, 0.12);
+    var(--shadow-lg),
+    0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent),
+    0 0 32px color-mix(in srgb, var(--primary) 14%, transparent);
 }
 
 /* ---------- Reveal helper (used with IntersectionObserver) ---------- */
@@ -237,38 +394,26 @@ h1, h2, h3, h4, h5, h6, .font-display {
   transform: translateY(0);
 }
 
-/* ---------- Enhanced scrollbar ---------- */
-::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
-}
-::-webkit-scrollbar-track {
-  background: var(--surface-container-lowest);
-}
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, var(--surface-container-highest), #3c4a42);
-  border-radius: 9999px;
-  border: 2px solid var(--surface-container-lowest);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #4edea3, #10b981);
-}
-
-/* ---------- Selection & focus ---------- */
-::selection {
-  background: rgba(16, 185, 129, 0.35);
-  color: #eafff5;
-}
-
-:focus-visible {
-  outline: 2px solid rgba(78, 222, 163, 0.6);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
 /* ---------- Section divider glow line ---------- */
 .ui-glow-divider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(78, 222, 163, 0.5), transparent);
-  box-shadow: 0 0 12px rgba(78, 222, 163, 0.35);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--primary) 55%, transparent), transparent);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--primary) 35%, transparent);
+}
+
+/* ---------- Theme selector / popover surfaces ---------- */
+.ui-popover {
+  background-color: var(--popover);
+  color: var(--popover-foreground);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-xl);
+}
+
+/* ---------- Storefront isolation ----------
+   Customer storefronts render their own tenant theme via inline
+   `--store-*` variables and are intentionally independent from the
+   platform theme preference. */
+[data-store-id] {
+  font-family: var(--store-font, var(--font-sans));
 }

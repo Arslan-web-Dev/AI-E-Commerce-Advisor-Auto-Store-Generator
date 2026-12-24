@@ -33,7 +33,7 @@ export default function TiltCard({ children, className = '', maxTilt = 10, glare
     const g = glareRef.current;
     if (g) {
       g.style.opacity = '1';
-      g.style.background = `radial-gradient(circle at ${px * 100}% ${py * 100}%, rgba(255,255,255,0.14) 0%, transparent 55%)`;
+      g.style.background = `radial-gradient(circle at ${px * 100}% ${py * 100}%, color-mix(in srgb, var(--foreground) 14%, transparent) 0%, transparent 55%)`;
     }
   };
 

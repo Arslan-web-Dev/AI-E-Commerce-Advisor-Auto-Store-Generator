@@ -64,8 +64,8 @@ interface PreliminaryAssessmentPanelProps {
 }
 
 const SECTION_STYLE: React.CSSProperties = {
-  backgroundColor: '#171f33',
-  border: '1px solid #2d3449',
+  backgroundColor: 'var(--card)',
+  border: '1px solid var(--border)',
   borderRadius: '1rem',
   padding: '1.25rem',
 };
@@ -148,8 +148,8 @@ export default function PreliminaryAssessmentPanel({
     <section
       data-testid="preliminary-assessment-panel"
       style={{
-        backgroundColor: '#131b2e',
-        border: '1px solid #4cd7f660',
+        backgroundColor: 'var(--surface-low)',
+        border: '1px solid color-mix(in srgb, var(--info) 38%, transparent)',
         borderRadius: '1rem',
         padding: '1.5rem',
         display: 'flex',
@@ -163,9 +163,9 @@ export default function PreliminaryAssessmentPanel({
             data-testid="preliminary-label"
             style={{
               display: 'inline-block',
-              backgroundColor: '#4cd7f620',
-              color: '#4cd7f6',
-              border: '1px solid #4cd7f660',
+              backgroundColor: 'color-mix(in srgb, var(--info) 13%, transparent)',
+              color: 'var(--secondary)',
+              border: '1px solid color-mix(in srgb, var(--info) 38%, transparent)',
               borderRadius: '999px',
               padding: '0.2rem 0.7rem',
               fontSize: '0.7rem',
@@ -183,11 +183,11 @@ export default function PreliminaryAssessmentPanel({
             rent, demand-trend, or cost-benchmark evidence has been collected yet, and no ML prediction is used.
           </p>
         </div>
-        <div style={{ textAlign: 'center', backgroundColor: '#0d1829', border: '1px solid #2d3449', borderRadius: '0.75rem', padding: '0.9rem 1.25rem' }}>
+        <div style={{ textAlign: 'center', backgroundColor: 'var(--surface-lowest)', border: '1px solid var(--border)', borderRadius: '0.75rem', padding: '0.9rem 1.25rem' }}>
           <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', letterSpacing: '0.06em', opacity: 0.65 }}>
             Preliminary Input Readiness
           </div>
-          <div data-testid="preliminary-score" style={{ fontSize: '2rem', fontWeight: 900, color: '#4cd7f6', lineHeight: 1.2 }}>
+          <div data-testid="preliminary-score" style={{ fontSize: '2rem', fontWeight: 900, color: 'var(--secondary)', lineHeight: 1.2 }}>
             {displayScore !== null ? `${Math.round(displayScore)}/100` : 'N/A'}
           </div>
           <div style={{ fontSize: '0.7rem', opacity: 0.7 }}>
@@ -201,11 +201,11 @@ export default function PreliminaryAssessmentPanel({
       <div
         style={{
           padding: '0.75rem 1rem',
-          backgroundColor: '#f59e0b15',
-          border: '1px solid #f59e0b44',
+          backgroundColor: 'color-mix(in srgb, var(--warning) 8%, transparent)',
+          border: '1px solid color-mix(in srgb, var(--warning) 27%, transparent)',
           borderRadius: '0.5rem',
           fontSize: '0.78rem',
-          color: '#f59e0b',
+          color: 'var(--warning)',
           lineHeight: 1.5,
         }}
       >
@@ -218,46 +218,46 @@ export default function PreliminaryAssessmentPanel({
         <ListSection
           title="Verified available information (user-declared, validated)"
           items={preliminary.verified_information}
-          color="#4edea3"
+          color="var(--primary)"
           testId="preliminary-verified"
         />
         <ListSection
           title="Missing information"
           items={preliminary.missing_information}
-          color="#ffb4ab"
+          color="var(--destructive)"
           testId="preliminary-missing"
         />
         <ListSection
           title="User-provided assumptions"
           items={preliminary.user_assumptions}
-          color="#c8d3ea"
+          color="var(--foreground)"
           testId="preliminary-assumptions"
         />
         <ListSection
           title="Limitations"
           items={preliminary.limitations}
-          color="#f59e0b"
+          color="var(--warning)"
           testId="preliminary-limitations"
         />
         <ListSection
           title="Recommendations"
           items={preliminary.recommendations}
-          color="#4cd7f6"
+          color="var(--secondary)"
           testId="preliminary-recommendations"
         />
       </div>
 
       {/* Deterministic financial estimates */}
       <div style={SECTION_STYLE} data-testid="preliminary-deterministic-estimates">
-        <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#dae2fd', margin: '0 0 0.5rem' }}>
+        <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--foreground)', margin: '0 0 0.5rem' }}>
           Deterministic financial estimates ({preliminary.deterministic_estimates?.currency ?? 'PKR'} ·{' '}
           {preliminary.engine_version})
         </h3>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.6rem' }}>
           {Object.entries(metrics).map(([key, metric]) => (
-            <div key={key} style={{ backgroundColor: '#0d1829', border: '1px solid #2d3449', borderRadius: '0.5rem', padding: '0.6rem 0.75rem' }}>
+            <div key={key} style={{ backgroundColor: 'var(--surface-lowest)', border: '1px solid var(--border)', borderRadius: '0.5rem', padding: '0.6rem 0.75rem' }}>
               <div style={{ fontSize: '0.68rem', opacity: 0.65 }}>{metric.label || key}</div>
-              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: metric.value === null ? '#94a3b8' : '#dae2fd' }}>
+              <div style={{ fontSize: '0.95rem', fontWeight: 700, color: metric.value === null ? 'var(--muted-foreground)' : 'var(--foreground)' }}>
                 {metric.value === null || metric.value === undefined
                   ? 'N/A'
                   : `${Number(metric.value).toLocaleString('en-PK')}${metric.unit === 'percent' ? '%' : metric.unit === 'PKR' ? ' PKR' : ''}`}
@@ -274,7 +274,7 @@ export default function PreliminaryAssessmentPanel({
 
       {/* Preliminary risks */}
       <div style={SECTION_STYLE} data-testid="preliminary-risks">
-        <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: '#ffb4ab', margin: '0 0 0.5rem' }}>
+        <h3 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--destructive)', margin: '0 0 0.5rem' }}>
           Preliminary risks (rule-based, provisional)
         </h3>
         <ul style={{ margin: 0, paddingLeft: '1.1rem', fontSize: '0.8rem', lineHeight: 1.55 }}>
@@ -291,8 +291,8 @@ export default function PreliminaryAssessmentPanel({
         <div
           data-testid="preliminary-confirmation"
           style={{
-            backgroundColor: '#0d1829',
-            border: '1px solid #4edea360',
+            backgroundColor: 'var(--surface-lowest)',
+            border: '1px solid color-mix(in srgb, var(--success) 38%, transparent)',
             borderRadius: '0.75rem',
             padding: '1rem 1.25rem',
             display: 'flex',
@@ -300,7 +300,7 @@ export default function PreliminaryAssessmentPanel({
             gap: '0.75rem',
           }}
         >
-          <h3 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#4edea3', margin: 0 }}>
+          <h3 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primary)', margin: 0 }}>
             Confirm to start detailed analysis
           </h3>
           <label style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', fontSize: '0.8rem', cursor: 'pointer' }}>
@@ -313,17 +313,17 @@ export default function PreliminaryAssessmentPanel({
             />
             <span>
               I confirm the business category is{' '}
-              <strong style={{ color: '#4edea3' }}>{project.category}</strong> and I have reviewed this
+              <strong style={{ color: 'var(--primary)' }}>{project.category}</strong> and I have reviewed this
               PRELIMINARY assessment. I understand Smart Data Aggregation will start after confirmation.
             </span>
           </label>
           {confirmError && (
-            <div data-testid="preliminary-confirm-error" style={{ color: '#fca5a5', fontSize: '0.8rem' }}>
+            <div data-testid="preliminary-confirm-error" style={{ color: 'var(--destructive)', fontSize: '0.8rem' }}>
               {confirmError}
             </div>
           )}
           {confirmSuccess && (
-            <div data-testid="preliminary-confirm-success" style={{ color: '#4edea3', fontSize: '0.8rem' }}>
+            <div data-testid="preliminary-confirm-success" style={{ color: 'var(--primary)', fontSize: '0.8rem' }}>
               {confirmSuccess}
             </div>
           )}
@@ -334,8 +334,8 @@ export default function PreliminaryAssessmentPanel({
               onClick={handleConfirm}
               disabled={!confirmedCategory || confirming}
               style={{
-                backgroundColor: !confirmedCategory || confirming ? '#2d3449' : '#4edea3',
-                color: !confirmedCategory || confirming ? '#94a3b8' : '#0b1326',
+                backgroundColor: !confirmedCategory || confirming ? 'var(--border)' : 'var(--primary)',
+                color: !confirmedCategory || confirming ? 'var(--muted-foreground)' : 'var(--background)',
                 border: 'none',
                 borderRadius: '0.5rem',
                 padding: '0.6rem 1.1rem',
@@ -355,11 +355,11 @@ export default function PreliminaryAssessmentPanel({
           data-testid="preliminary-confirmed-badge"
           style={{
             padding: '0.75rem 1rem',
-            backgroundColor: '#4edea315',
-            border: '1px solid #4edea344',
+            backgroundColor: 'color-mix(in srgb, var(--success) 8%, transparent)',
+            border: '1px solid color-mix(in srgb, var(--success) 27%, transparent)',
             borderRadius: '0.5rem',
             fontSize: '0.8rem',
-            color: '#4edea3',
+            color: 'var(--primary)',
           }}
         >
           Preliminary assessment confirmed

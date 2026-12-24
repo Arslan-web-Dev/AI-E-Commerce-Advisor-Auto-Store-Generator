@@ -14,6 +14,7 @@ import {
   type DashboardProjectSummary,
 } from '@/types/reports';
 import ReportExportButtons from '@/components/reports/ReportExportButtons';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 function formatTimestamp(value: string | null | undefined): string {
   if (!value) return 'N/A';
@@ -35,17 +36,17 @@ function MetricCard({
 }) {
   const toneClass =
     tone === 'good'
-      ? 'text-[#4edea3]'
+      ? 'text-primary'
       : tone === 'warn'
-        ? 'text-[#f59e0b]'
+        ? 'text-warning'
         : tone === 'bad'
-          ? 'text-[#ffb4ab]'
-          : 'text-[#dae2fd]';
+          ? 'text-destructive'
+          : 'text-foreground';
   return (
-    <div className="rounded-2xl border border-[#2d3449] bg-[#171f33] p-4">
-      <div className="text-[10px] font-mono uppercase tracking-wider text-[#bbcabf]">{label}</div>
+    <div className="rounded-2xl border border-border bg-card p-4">
+      <div className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className={`mt-1 text-[24px] font-bold leading-none ${toneClass}`}>{value}</div>
-      {hint && <div className="mt-1.5 text-[11px] text-[#bbcabf]">{hint}</div>}
+      {hint && <div className="mt-1.5 text-[11px] text-muted-foreground">{hint}</div>}
     </div>
   );
 }
@@ -54,21 +55,21 @@ function ProjectCard({ project }: { project: DashboardProjectSummary }) {
   const latest = project.latest_attempt;
   return (
     <div
-      className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-5 flex flex-col gap-3"
+      className="rounded-2xl border border-border bg-surface-low p-5 flex flex-col gap-3"
       data-testid={`dashboard-project-${project.id}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-[11px] uppercase tracking-wider text-[#bbcabf] font-semibold truncate">
+          <div className="text-[11px] uppercase tracking-wider text-muted-foreground font-semibold truncate">
             {project.category || 'Uncategorized'}
           </div>
           <Link
             href={`/projects/${project.id}`}
-            className="text-[16px] font-bold text-[#dae2fd] hover:text-[#4edea3] transition-colors block truncate"
+            className="text-[16px] font-bold text-foreground hover:text-primary transition-colors block truncate"
           >
             {project.title || 'Untitled project'}
           </Link>
-          <div className="text-[12px] text-[#bbcabf] mt-0.5 truncate">
+          <div className="text-[12px] text-muted-foreground mt-0.5 truncate">
             {[project.target_location, project.city, project.region].filter(Boolean).join(', ') ||
               'Location not specified'}
           </div>
@@ -83,34 +84,34 @@ function ProjectCard({ project }: { project: DashboardProjectSummary }) {
       </div>
 
       <div className="grid grid-cols-2 gap-2 text-[12px]">
-        <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-          <div className="text-[10px] uppercase font-mono text-[#bbcabf]">Attempts</div>
-          <div className="font-bold text-[#dae2fd]">{project.attempt_count}</div>
+        <div className="rounded-xl border border-border bg-card p-2.5">
+          <div className="text-[10px] uppercase font-mono text-muted-foreground">Attempts</div>
+          <div className="font-bold text-foreground">{project.attempt_count}</div>
         </div>
-        <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-          <div className="text-[10px] uppercase font-mono text-[#bbcabf]">Latest status</div>
-          <div className="font-bold text-[#dae2fd]">{latest ? latest.status : 'None'}</div>
+        <div className="rounded-xl border border-border bg-card p-2.5">
+          <div className="text-[10px] uppercase font-mono text-muted-foreground">Latest status</div>
+          <div className="font-bold text-foreground">{latest ? latest.status : 'None'}</div>
         </div>
       </div>
 
       {latest && (
-        <div className="rounded-xl border border-[#2d3449] bg-[#0f172a] p-3 text-[12px] flex flex-col gap-1.5">
+        <div className="rounded-xl border border-border bg-surface-low p-3 text-[12px] flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[11px] text-[#4cd7f6]">
+            <span className="font-mono text-[11px] text-secondary">
               Attempt #{latest.attempt_number ?? '?'}
             </span>
-            <span className="text-[11px] text-[#bbcabf]">{formatTimestamp(latest.created_at)}</span>
+            <span className="text-[11px] text-muted-foreground">{formatTimestamp(latest.created_at)}</span>
           </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#bbcabf]">
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
             {latest.preliminary_score !== null && (
               <span>
-                <span className="text-[#4cd7f6] font-semibold">PRELIMINARY</span>{' '}
+                <span className="text-secondary font-semibold">PRELIMINARY</span>{' '}
                 {latest.preliminary_score}
               </span>
             )}
             {latest.detailed_score !== null && (
               <span>
-                Detailed score: <strong className="text-[#dae2fd]">{latest.detailed_score}</strong>
+                Detailed score: <strong className="text-foreground">{latest.detailed_score}</strong>
                 {latest.classification ? ` (${latest.classification})` : ''}
               </span>
             )}
@@ -120,26 +121,26 @@ function ProjectCard({ project }: { project: DashboardProjectSummary }) {
             {latest.scoring_mode && <span>Mode: {latest.scoring_mode}</span>}
           </div>
           {latest.failure_reason && (
-            <p className="text-[11px] text-[#ffb4ab]">Failure: {latest.failure_reason}</p>
+            <p className="text-[11px] text-destructive">Failure: {latest.failure_reason}</p>
           )}
         </div>
       )}
 
       <div className="flex flex-wrap gap-1.5">
         {project.has_stale_data && (
-          <span className="px-2 py-0.5 rounded-full border border-[#f59e0b]/30 bg-[#f59e0b]/10 text-[#f59e0b] text-[10px] font-semibold">
+          <span className="px-2 py-0.5 rounded-full border border-warning/30 bg-warning/10 text-warning text-[10px] font-semibold">
             Stale / incomplete snapshot
           </span>
         )}
         {project.missing_data_count > 0 && (
-          <span className="px-2 py-0.5 rounded-full border border-[#ffb4ab]/30 bg-[#93000a]/20 text-[#ffb4ab] text-[10px] font-semibold">
+          <span className="px-2 py-0.5 rounded-full border border-destructive/30 bg-destructive/20 text-destructive text-[10px] font-semibold">
             {project.missing_data_count} missing data item(s)
           </span>
         )}
         {project.attention_reasons.map((reason) => (
           <span
             key={reason}
-            className="px-2 py-0.5 rounded-full border border-[#2d3449] bg-[#171f33] text-[#bbcabf] text-[10px] font-semibold"
+            className="px-2 py-0.5 rounded-full border border-border bg-card text-muted-foreground text-[10px] font-semibold"
           >
             {formatAttentionReason(reason)}
           </span>
@@ -149,20 +150,20 @@ function ProjectCard({ project }: { project: DashboardProjectSummary }) {
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <Link
           href={`/projects/${project.id}/attempts`}
-          className="rounded-lg border border-[#4edea3]/30 bg-[#171f33] hover:bg-[#222a3d] px-3 py-1.5 text-[12px] font-semibold text-[#4edea3]"
+          className="rounded-lg border border-primary/30 bg-card hover:bg-muted px-3 py-1.5 text-[12px] font-semibold text-primary"
         >
           Attempt History
         </Link>
         <Link
           href={`/projects/${project.id}/feasibility`}
-          className="rounded-lg border border-[#2d3449] bg-[#171f33] hover:bg-[#222a3d] px-3 py-1.5 text-[12px] font-semibold text-[#dae2fd]"
+          className="rounded-lg border border-border bg-card hover:bg-muted px-3 py-1.5 text-[12px] font-semibold text-foreground"
         >
           Reports
         </Link>
         {latest && (
           <Link
             href={`/projects/${project.id}/attempts/${latest.id}`}
-            className="rounded-lg border border-[#2d3449] bg-[#171f33] hover:bg-[#222a3d] px-3 py-1.5 text-[12px] font-semibold text-[#bbcabf]"
+            className="rounded-lg border border-border bg-card hover:bg-muted px-3 py-1.5 text-[12px] font-semibold text-muted-foreground"
           >
             Latest Attempt
           </Link>
@@ -222,24 +223,26 @@ export default function EntrepreneurDashboardPage() {
 
   return (
     <Reveal>
-      <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans">
-        <header className="fixed top-0 left-0 right-0 z-50 h-16 bg-[#0b1326]/90 backdrop-blur-xl border-b border-[#2d3449]/50">
+      <div className="min-h-screen bg-background text-foreground font-sans">
+        <header className="fixed top-0 left-0 right-0 z-50 h-16 bg-background/90 backdrop-blur-xl border-b border-border/50">
           <div className="h-full max-w-[1440px] mx-auto px-4 md:px-8 flex items-center justify-between gap-4">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-lg bg-[#10b981]/20 border border-[#10b981]/40 flex items-center justify-center text-[#4edea3]">
+            <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label="Feasibility Advisor home">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-primary/20 border border-primary/40 flex items-center justify-center text-primary">
                 <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
               </div>
-              <span className="font-semibold text-[17px] text-[#dae2fd]">Feasibility Advisor</span>
+              <span className="hidden font-semibold text-[17px] text-foreground sm:inline">Feasibility Advisor</span>
             </Link>
-            <div className="flex items-center gap-3 text-[13px]">
-              <Link href="/projects" className="text-[#bbcabf] hover:text-[#dae2fd] transition-colors">
+            <div className="flex shrink-0 items-center gap-3 text-[13px]">
+              <ThemeSelector />
+              <Link href="/projects" className="text-muted-foreground hover:text-foreground transition-colors">
                 Projects
               </Link>
               <Link
                 href="/wizard"
-                className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-3.5 py-1.5 rounded-xl font-bold text-[12px]"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground px-3.5 py-1.5 rounded-xl font-bold text-[12px] whitespace-nowrap"
               >
-                New Business Idea
+                <span className="sm:hidden">New Idea</span>
+                <span className="hidden sm:inline">New Business Idea</span>
               </Link>
             </div>
           </div>
@@ -258,14 +261,14 @@ export default function EntrepreneurDashboardPage() {
                   type="button"
                   onClick={() => setReloadKey((key) => key + 1)}
                   disabled={loading}
-                  className="rounded-xl border border-[#2d3449] bg-[#171f33] hover:bg-[#222a3d] px-3.5 py-2 text-[12px] font-semibold text-[#dae2fd] disabled:opacity-50"
+                  className="rounded-xl border border-border bg-card hover:bg-muted px-3.5 py-2 text-[12px] font-semibold text-foreground disabled:opacity-50"
                 >
                   Refresh
                 </button>
                 {data?.scope === 'admin' && (
                   <Link
                     href="/admin/feasibility"
-                    className="rounded-xl border border-[#4cd7f6]/30 bg-[#171f33] hover:bg-[#222a3d] px-3.5 py-2 text-[12px] font-semibold text-[#4cd7f6]"
+                    className="rounded-xl border border-secondary/30 bg-card hover:bg-muted px-3.5 py-2 text-[12px] font-semibold text-secondary"
                   >
                     Admin Inspection
                   </Link>
@@ -279,7 +282,7 @@ export default function EntrepreneurDashboardPage() {
               {[1, 2, 3, 4].map((n) => (
                 <div
                   key={n}
-                  className="h-28 rounded-2xl border border-[#2d3449] bg-[#171f33] animate-pulse"
+                  className="h-28 rounded-2xl border border-border bg-card animate-pulse"
                 />
               ))}
             </div>
@@ -287,15 +290,15 @@ export default function EntrepreneurDashboardPage() {
 
           {error && (
             <div
-              className="rounded-2xl border border-[#ffb4ab]/40 bg-[#93000a]/20 p-4 flex items-center justify-between gap-3"
+              className="rounded-2xl border border-destructive/40 bg-destructive/20 p-4 flex items-center justify-between gap-3"
               role="alert"
               data-testid="dashboard-error"
             >
-              <span className="text-[13px] text-[#ffb4ab]">{error}</span>
+              <span className="text-[13px] text-destructive">{error}</span>
               <button
                 type="button"
                 onClick={() => setReloadKey((key) => key + 1)}
-                className="rounded-lg border border-[#ffb4ab]/40 px-3 py-1.5 text-[12px] font-semibold text-[#ffb4ab]"
+                className="rounded-lg border border-destructive/40 px-3 py-1.5 text-[12px] font-semibold text-destructive"
               >
                 Retry
               </button>
@@ -304,24 +307,24 @@ export default function EntrepreneurDashboardPage() {
 
           {data && (
             <>
-              <div className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-4 text-[12px] text-[#bbcabf] flex flex-col gap-1.5">
+              <div className="rounded-2xl border border-border bg-surface-low p-4 text-[12px] text-muted-foreground flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="px-2 py-0.5 rounded bg-[#171f33] text-[#4edea3] font-mono text-[10px] uppercase">
+                  <span className="px-2 py-0.5 rounded bg-card text-primary font-mono text-[10px] uppercase">
                     {data.scope} scope
                   </span>
                   <span>Generated {formatTimestamp(data.generated_at)}</span>
                 </div>
                 <p>{data.disclosures.scope_note}</p>
                 <p>
-                  <strong className="text-[#dae2fd]">Freshness:</strong>{' '}
+                  <strong className="text-foreground">Freshness:</strong>{' '}
                   {data.disclosures.freshness_note}
                 </p>
                 <p>
-                  <strong className="text-[#dae2fd]">Missing data:</strong>{' '}
+                  <strong className="text-foreground">Missing data:</strong>{' '}
                   {data.disclosures.missing_data_note}
                 </p>
                 {data.disclosures.attempts_unavailable_note && (
-                  <p className="text-[#f59e0b]">{data.disclosures.attempts_unavailable_note}</p>
+                  <p className="text-warning">{data.disclosures.attempts_unavailable_note}</p>
                 )}
               </div>
 
@@ -377,20 +380,20 @@ export default function EntrepreneurDashboardPage() {
 
               {data.projects.length === 0 ? (
                 <div
-                  className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-10 text-center flex flex-col items-center gap-3"
+                  className="rounded-2xl border border-border bg-surface-low p-10 text-center flex flex-col items-center gap-3"
                   data-testid="dashboard-empty"
                 >
-                  <span className="material-symbols-outlined text-[42px] text-[#4edea3]">
+                  <span className="material-symbols-outlined text-[42px] text-primary">
                     lightbulb
                   </span>
-                  <h2 className="text-[18px] font-bold text-[#dae2fd]">No projects yet</h2>
-                  <p className="text-[13px] text-[#bbcabf] max-w-md">
+                  <h2 className="text-[18px] font-bold text-foreground">No projects yet</h2>
+                  <p className="text-[13px] text-muted-foreground max-w-md">
                     Create your first business idea to generate a PRELIMINARY assessment and start
                     tracking immutable feasibility attempts.
                   </p>
                   <Link
                     href="/wizard"
-                    className="mt-2 rounded-xl bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-5 py-2 text-[13px] font-bold"
+                    className="mt-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2 text-[13px] font-bold"
                   >
                     Start Guided Wizard
                   </Link>

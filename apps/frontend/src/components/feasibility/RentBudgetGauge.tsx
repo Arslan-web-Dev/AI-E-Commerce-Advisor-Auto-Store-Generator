@@ -48,17 +48,17 @@ export default function RentBudgetGauge({
   });
   const range = deriveMonthlyRentRange(monthlyRent, rentMin, rentMax, rentAvg);
   const band = calc.band;
-  const color = band?.color ?? '#94a3b8';
+  const color = band?.color ?? 'var(--muted-foreground)';
   const percentage = calc.ratioPercent == null ? 'N/A' : `${calc.ratioPercent.toFixed(0)}%`;
 
   return (
     <section
       aria-label="Rent versus monthly-equivalent budget"
-      style={{ padding: '1.25rem', border: '1px solid #2d3449', borderRadius: '0.5rem', backgroundColor: '#171f33' }}
+      style={{ padding: '1.25rem', border: '1px solid var(--border)', borderRadius: '0.5rem', backgroundColor: 'var(--card)' }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.75rem', gap: '0.75rem', flexWrap: 'wrap' }}>
         <div>
-          <h3 style={{ fontSize: '0.875rem', fontWeight: 700, marginBottom: '0.25rem', color: '#dae2fd' }}>Rent vs Monthly Budget Share</h3>
+          <h3 style={{ fontSize: '0.875rem', fontWeight: 700, marginBottom: '0.25rem', color: 'var(--foreground)' }}>Rent vs Monthly Budget Share</h3>
           {area && <p style={{ fontSize: '0.75rem', opacity: 0.6, margin: 0 }}>{area}</p>}
         </div>
         <span
@@ -67,7 +67,7 @@ export default function RentBudgetGauge({
             borderRadius: '100px',
             fontSize: '0.7rem',
             fontWeight: 700,
-            backgroundColor: band ? band.bg : '#94a3b822',
+            backgroundColor: band ? band.bg : 'color-mix(in srgb, var(--muted-foreground) 14%, transparent)',
             color,
           }}
         >
@@ -81,7 +81,7 @@ export default function RentBudgetGauge({
         aria-valuemax={100}
         aria-valuenow={calc.ratioPercent == null ? undefined : Math.round(calc.fillPercent)}
         aria-label="Monthly rent as a percentage of the monthly-equivalent budget"
-        style={{ position: 'relative', height: '12px', backgroundColor: '#2d3449', borderRadius: '100px', overflow: 'hidden', marginBottom: '0.5rem' }}
+        style={{ position: 'relative', height: '12px', backgroundColor: 'var(--border)', borderRadius: '100px', overflow: 'hidden', marginBottom: '0.5rem' }}
       >
         {RENT_BANDS.map((segment) => (
           <div
@@ -121,11 +121,11 @@ export default function RentBudgetGauge({
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: '0.5rem', fontSize: '0.8rem' }}>
         <div style={{ textAlign: 'center' }}>
           <p style={{ opacity: 0.6, marginBottom: '0.1rem' }}>Monthly rent</p>
-          <p style={{ fontWeight: 700, color: '#dae2fd' }}>{formatCurrency(calc.monthlyRent, currency)}</p>
+          <p style={{ fontWeight: 700, color: 'var(--foreground)' }}>{formatCurrency(calc.monthlyRent, currency)}</p>
         </div>
         <div style={{ textAlign: 'center' }}>
           <p style={{ opacity: 0.6, marginBottom: '0.1rem' }}>Monthly budget share</p>
-          <p style={{ fontWeight: 700, color: '#4edea3' }}>{formatCurrency(calc.monthlyBudget, currency)}</p>
+          <p style={{ fontWeight: 700, color: 'var(--primary)' }}>{formatCurrency(calc.monthlyBudget, currency)}</p>
         </div>
         <div style={{ textAlign: 'center' }}>
           <p style={{ opacity: 0.6, marginBottom: '0.1rem' }}>Rent share</p>
@@ -133,7 +133,7 @@ export default function RentBudgetGauge({
         </div>
         <div style={{ textAlign: 'center' }}>
           <p style={{ opacity: 0.6, marginBottom: '0.1rem' }}>Total budget</p>
-          <p style={{ fontWeight: 700, color: '#dae2fd' }}>{formatCurrency(calc.totalBudget, currency)}</p>
+          <p style={{ fontWeight: 700, color: 'var(--foreground)' }}>{formatCurrency(calc.totalBudget, currency)}</p>
         </div>
       </div>
 
@@ -153,7 +153,7 @@ export default function RentBudgetGauge({
         {calc.reason ? ` ${calc.reason}` : ''}
       </p>
       {!calc.valid && (
-        <p role="status" style={{ fontSize: '0.74rem', color: '#fca5a5', margin: '0.5rem 0 0' }}>
+        <p role="status" style={{ fontSize: '0.74rem', color: 'var(--destructive)', margin: '0.5rem 0 0' }}>
           Rent share: N/A. No percentage is shown without valid sourced rent and budget values.
         </p>
       )}

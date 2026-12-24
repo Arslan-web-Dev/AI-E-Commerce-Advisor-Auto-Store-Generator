@@ -29,6 +29,7 @@ import {
 } from '@/lib/geo/pakistan-geography';
 import type { CommercialHubPreset } from '@/lib/geo/pakistan-geography';
 import { validateProjectStep, validateCompleteProject } from '@/lib/validation/project';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 interface BusinessIdeaWizardProps {
   initialProjectId?: string;
@@ -515,24 +516,24 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0b1326] flex items-center justify-center text-[#dae2fd]">
+      <div className="min-h-screen bg-background flex items-center justify-center text-foreground">
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-2 border-[#4edea3] border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-[13px] font-mono text-[#bbcabf]">Restoring Project Draft...</span>
+          <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-[13px] font-mono text-muted-foreground">Restoring Project Draft...</span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans flex flex-col justify-between selection:bg-[#10b981]/30 selection:text-[#4edea3]">
+    <div className="min-h-screen bg-background text-foreground font-sans flex flex-col justify-between selection:bg-primary/30 selection:text-primary">
       {/* Toast Notification */}
       {toast && (
         <div
           className={`fixed bottom-24 right-6 z-50 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all duration-300 border ${
             toast.type === 'success'
-              ? 'bg-[#171f33] border-[#4edea3] text-[#4edea3]'
-              : 'bg-[#171f33] border-[#ffb4ab] text-[#ffb4ab]'
+              ? 'bg-card border-primary text-primary'
+              : 'bg-card border-destructive text-destructive'
           }`}
         >
           <span className="material-symbols-outlined text-[20px]">
@@ -543,24 +544,25 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       )}
 
       {/* Top Header */}
-      <header className="fixed top-0 left-0 right-0 z-50 bg-[#0b1326]/90 backdrop-blur-xl border-b border-[#2d3449]/50 shadow-[0_1px_8px_rgba(0,0,0,0.2)]">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-background/90 backdrop-blur-xl border-b border-border/50 shadow-[var(--shadow-sm)]">
         <div className="h-16 max-w-[1440px] mx-auto px-4 md:px-8 flex items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-lg bg-[#10b981]/20 border border-[#10b981]/40 flex items-center justify-center text-[#4edea3] group-hover:scale-105 transition-transform">
+          <Link href="/" className="flex min-w-0 items-center gap-2.5 group" aria-label="Feasibility Advisor home">
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-primary/20 border border-primary/40 flex items-center justify-center text-primary group-hover:scale-105 transition-transform">
               <span className="material-symbols-outlined text-[20px]">auto_awesome</span>
             </div>
-            <div className="flex flex-col">
-              <span className="font-semibold text-[17px] text-[#dae2fd] tracking-tight leading-none">
+            <div className="hidden flex-col sm:flex">
+              <span className="font-semibold text-[17px] text-foreground tracking-tight leading-none">
                 Feasibility Advisor
               </span>
-              <span className="text-[11px] text-[#bbcabf] font-mono">Module 2 • 3-Step Wizard</span>
+              <span className="text-[11px] text-muted-foreground font-mono">Module 2 • 3-Step Wizard</span>
             </div>
           </Link>
 
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#171f33] border border-[#2d3449]">
-              <span className="w-2 h-2 rounded-full bg-[#4edea3] animate-pulse"></span>
-              <span className="text-[11px] font-semibold text-[#bbcabf] uppercase tracking-wider">
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+            <ThemeSelector />
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 rounded-full bg-card border border-border whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+              <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                 Pakistan Market Engine Active
               </span>
             </div>
@@ -572,7 +574,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                 const saved = await saveDraft(currentStep, false);
                 if (saved) router.push('/projects');
               }}
-              className="text-[#bbcabf] hover:text-[#dae2fd] text-[13px] font-medium px-3 py-1.5 rounded-lg hover:bg-[#171f33] transition-all flex items-center gap-1.5 border border-transparent hover:border-[#2d3449]"
+              className="text-muted-foreground hover:text-foreground text-[13px] font-medium px-3 py-1.5 rounded-lg hover:bg-card transition-all flex items-center gap-1.5 border border-transparent hover:border-border whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[18px]">exit_to_app</span>
               <span>Save &amp; Exit</span>
@@ -580,7 +582,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
 
             <Link
               href="/account/security"
-              className="w-8 h-8 rounded-full bg-[#4edea3] text-[#003824] flex items-center justify-center font-bold text-[14px] hover:ring-2 hover:ring-[#4edea3]/40 transition-all"
+              className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center font-bold text-[14px] hover:ring-2 hover:ring-primary/40 transition-all"
               title="Account Security"
             >
               <span className="material-symbols-outlined text-[18px]">person</span>
@@ -593,34 +595,34 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       <main className="w-full pt-20 pb-32 flex-1 flex flex-col">
         <section className="w-full max-w-[1440px] mx-auto px-4 md:px-8 py-4 flex flex-col gap-6">
           {/* Sub-Header Status Tracker & Stepper Pill Navigation */}
-          <div className="w-full bg-[#131b2e] rounded-xl p-4 md:p-6 shadow-xl relative overflow-hidden flex flex-col gap-4 border border-[#2d3449]/40">
-            <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#4edea3]/5 blur-3xl pointer-events-none"></div>
+          <div className="w-full bg-surface-low rounded-xl p-4 md:p-6 shadow-xl relative overflow-hidden flex flex-col gap-4 border border-border/40">
+            <div className="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-primary/5 blur-3xl pointer-events-none"></div>
 
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
-                <div className="w-8 h-8 rounded-lg bg-[#060e20] p-1.5 flex items-center justify-center text-[#4edea3] border border-[#2d3449]">
+                <div className="w-8 h-8 rounded-lg bg-surface-lowest p-1.5 flex items-center justify-center text-primary border border-border">
                   <span className="material-symbols-outlined text-[20px]">rocket_launch</span>
                 </div>
                 <div>
-                  <h1 className="text-[17px] font-semibold text-[#dae2fd] tracking-tight">Business Intake &amp; Location Wizard</h1>
-                  <p className="text-[12px] text-[#bbcabf]">3-Step Intelligent Business Creation</p>
+                  <h1 className="text-[17px] font-semibold text-foreground tracking-tight">Business Intake &amp; Location Wizard</h1>
+                  <p className="text-[12px] text-muted-foreground">3-Step Intelligent Business Creation</p>
                 </div>
-                <span className="hidden sm:inline bg-[#4edea3]/10 border border-[#4edea3]/30 text-[#4edea3] text-[11px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="hidden sm:inline bg-primary/10 border border-primary/30 text-primary text-[11px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                   Pakistan SME Launchpad
                 </span>
               </div>
 
               <div className="flex items-center gap-3">
                 <div
-                  className={`flex items-center gap-2 bg-[#171f33] px-3 py-1.5 rounded-full text-[12px] border ${
-                    autosaveError ? 'border-[#ffb4ab] text-[#ffb4ab]' : 'border-[#2d3449] text-[#bbcabf]'
+                  className={`flex items-center gap-2 bg-card px-3 py-1.5 rounded-full text-[12px] border ${
+                    autosaveError ? 'border-destructive text-destructive' : 'border-border text-muted-foreground'
                   }`}
                   role="status"
                   aria-live="polite"
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
-                      autosaveError ? 'bg-[#ffb4ab]' : 'bg-[#4cd7f6] animate-pulse'
+                      autosaveError ? 'bg-destructive' : 'bg-secondary animate-pulse'
                     }`}
                   ></span>
                   <span>
@@ -636,7 +638,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     <button
                       type="button"
                       onClick={() => void saveDraft(currentStep, false)}
-                      className="underline hover:text-[#ffcfc9] font-medium"
+                      className="underline hover:opacity-80 font-medium"
                       title={autosaveError}
                     >
                       Retry
@@ -663,19 +665,19 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     onClick={() => goToStep(s.step)}
                     className={`text-left p-3.5 rounded-xl transition-all duration-200 flex items-center gap-3 border ${
                       isActive
-                        ? 'bg-[#222a3d] text-[#dae2fd] border-[#4edea3]/60 shadow-[0_0_15px_rgba(78,222,163,0.15)] ring-1 ring-[#4edea3]/40'
+                        ? 'bg-muted text-foreground border-primary/60 shadow-[0_0_15px_color-mix(in_srgb,var(--primary)_15%,transparent)] ring-1 ring-primary/40'
                         : isCompleted
-                          ? 'bg-[#171f33] text-[#dae2fd] border-[#2d3449] hover:bg-[#222a3d]/80'
-                          : 'bg-[#171f33]/60 text-[#bbcabf] border-[#2d3449]/40 opacity-70 hover:opacity-100'
+                          ? 'bg-card text-foreground border-border hover:bg-muted/80'
+                          : 'bg-card/60 text-muted-foreground border-border/40 opacity-70 hover:opacity-100'
                     }`}
                   >
                     <div
                       className={`w-7 h-7 rounded-full text-[12px] font-semibold flex items-center justify-center shrink-0 ${
                         isActive
-                          ? 'bg-[#4edea3] text-[#003824]'
+                          ? 'bg-primary text-primary-foreground'
                           : isCompleted
-                            ? 'bg-[#4edea3]/20 text-[#4edea3]'
-                            : 'bg-[#2d3449] text-[#bbcabf]'
+                            ? 'bg-primary/20 text-primary'
+                            : 'bg-muted text-muted-foreground'
                       }`}
                     >
                       {isCompleted ? (
@@ -687,12 +689,12 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     <div className="min-w-0 flex flex-col">
                       <span
                         className={`text-[10px] uppercase font-semibold tracking-wider ${
-                          isActive ? 'text-[#4edea3]' : 'text-[#bbcabf]'
+                          isActive ? 'text-primary' : 'text-muted-foreground'
                         }`}
                       >
                         {s.subtitle}
                       </span>
-                      <span className="text-[13px] font-medium truncate text-[#dae2fd]">
+                      <span className="text-[13px] font-medium truncate text-foreground">
                         {s.title}
                       </span>
                     </div>
@@ -707,23 +709,23 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
           {/* ============================================================== */}
 
           {/* Visual banner */}
-          <div className="relative overflow-hidden rounded-2xl border border-[#2d3449] bg-[#131b2e] min-h-[140px] mb-2">
+          <div className="relative overflow-hidden rounded-2xl border border-border bg-surface-low min-h-[140px] mb-2">
             <Image src={APP_IMAGES.wizard.src} alt={APP_IMAGES.wizard.alt} fill sizes="100vw" className="object-cover opacity-25" />
-            <div className="absolute inset-0 bg-gradient-to-r from-[#0b1326] via-[#0b1326]/85 to-[#0b1326]/35" />
+            <div className="absolute inset-0 bg-gradient-to-r from-background via-background/85 to-background/35" />
             <div className="relative p-5 md:p-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] uppercase tracking-widest text-[#4edea3] font-semibold">Guided setup</p>
-                <h1 className="text-[24px] md:text-[30px] font-bold text-[#dae2fd] mt-1">Business Idea &amp; Feasibility Wizard</h1>
-                <p className="text-[13px] text-[#bbcabf] mt-1 max-w-2xl">Define your concept, location, and budget using real project inputs.</p>
+                <p className="text-[11px] uppercase tracking-widest text-primary font-semibold">Guided setup</p>
+                <h1 className="text-[24px] md:text-[30px] font-bold text-foreground mt-1">Business Idea &amp; Feasibility Wizard</h1>
+                <p className="text-[13px] text-muted-foreground mt-1 max-w-2xl">Define your concept, location, and budget using real project inputs.</p>
               </div>
               {formData.category && (
-                <div className="flex items-center gap-3 rounded-xl bg-[#0b1326]/55 backdrop-blur-sm border border-white/10 p-2 pr-4">
-                  <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-[#2d3449] flex-shrink-0">
+                <div className="flex items-center gap-3 rounded-xl bg-background/55 backdrop-blur-sm border border-border p-2 pr-4">
+                  <div className="relative w-14 h-14 rounded-lg overflow-hidden border border-border flex-shrink-0">
                     <Image src={getCategoryImage(formData.category).src} alt={getCategoryImage(formData.category).alt} fill sizes="56px" className="object-cover" />
                   </div>
                   <div>
-                    <div className="text-[10px] text-[#bbcabf] uppercase tracking-wider">Selected category</div>
-                    <div className="text-[13px] font-semibold text-[#dae2fd]">{formData.category}</div>
+                    <div className="text-[10px] text-muted-foreground uppercase tracking-wider">Selected category</div>
+                    <div className="text-[13px] font-semibold text-foreground">{formData.category}</div>
                   </div>
                 </div>
               )}
@@ -732,23 +734,23 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
           {currentStep === 1 && (
             <div className="flex flex-col gap-6 w-full animate-fadeIn">
               <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2 text-[#4edea3] text-[13px] font-medium">
+                <div className="flex items-center gap-2 text-primary text-[13px] font-medium">
                   <span className="material-symbols-outlined text-[18px]">lightbulb</span>
                   <span>Step 1 — Business Profile &amp; Location (Task 3 §4)</span>
                 </div>
-                <h2 className="text-[28px] md:text-[34px] font-bold text-[#dae2fd] tracking-tight">
+                <h2 className="text-[28px] md:text-[34px] font-bold text-foreground tracking-tight">
                   What business are you planning to establish in Pakistan?
                 </h2>
-                <p className="text-[15px] text-[#bbcabf] max-w-3xl leading-relaxed">
+                <p className="text-[15px] text-muted-foreground max-w-3xl leading-relaxed">
                   Provide your business name and description, select one of the five approved categories, and choose a province / region, district, city and commercial location.
                 </p>
               </div>
 
               {/* Business Title & Category Selection */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-                <div className="lg:col-span-12 bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-6 shadow-sm flex flex-col gap-4">
+                <div className="lg:col-span-12 bg-surface-low border border-border/60 rounded-xl p-6 shadow-sm flex flex-col gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[13px] font-medium text-[#bbcabf]">
+                    <label className="text-[13px] font-medium text-muted-foreground">
                       Business Venture Name / Working Title
                     </label>
                     <input
@@ -756,14 +758,14 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                       value={formData.title}
                       onChange={(e) => setFormData((p) => ({ ...p, title: e.target.value }))}
                       placeholder="e.g. Al-Madina Artisan Textiles, Gourmet Spice Hub..."
-                      className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[14px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3] transition-colors"
+                      className="w-full bg-card border border-border rounded-xl px-4 py-2.5 text-[14px] text-foreground focus:outline-none focus:border-primary transition-colors"
                     />
                   </div>
 
                   <div className="flex flex-col gap-2">
-                    <label className="text-[13px] font-medium text-[#bbcabf] flex items-center justify-between">
+                    <label className="text-[13px] font-medium text-muted-foreground flex items-center justify-between">
                       <span>Primary Commercial Category *</span>
-                      {errors.category && <span className="text-[#ffb4ab] text-[12px]">{errors.category}</span>}
+                      {errors.category && <span className="text-destructive text-[12px]">{errors.category}</span>}
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
                       {PREDEFINED_CATEGORIES.map((cat) => {
@@ -781,19 +783,19 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                             }}
                             className={`cursor-pointer p-3.5 rounded-xl transition-all border flex flex-col justify-between ${
                               isSelected
-                                ? 'bg-[#222a3d] border-[#4edea3] ring-1 ring-[#4edea3]/40'
-                                : 'bg-[#171f33] border-[#2d3449] hover:bg-[#222a3d]/60'
+                                ? 'bg-muted border-primary ring-1 ring-primary/40'
+                                : 'bg-card border-border hover:bg-muted/60'
                             }`}
                           >
                             <div className="flex items-center justify-between mb-1">
-                              <span className="text-[13px] font-semibold text-[#dae2fd]">{cat.name}</span>
+                              <span className="text-[13px] font-semibold text-foreground">{cat.name}</span>
                               {isSelected && (
-                                <span className="material-symbols-outlined text-[#4edea3] text-[18px]">
+                                <span className="material-symbols-outlined text-primary text-[18px]">
                                   check_circle
                                 </span>
                               )}
                             </div>
-                            <span className="text-[11px] text-[#bbcabf] leading-snug line-clamp-2">
+                            <span className="text-[11px] text-muted-foreground leading-snug line-clamp-2">
                               {cat.description}
                             </span>
                           </div>
@@ -806,13 +808,13 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               </div>
 
               {/* Product Concept & Tag Builder */}
-              <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-6 shadow-sm flex flex-col gap-5">
+              <div className="bg-surface-low border border-border/60 rounded-xl p-6 shadow-sm flex flex-col gap-5">
                 <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-[14px] font-semibold text-[#dae2fd]">
+                    <label className="text-[14px] font-semibold text-foreground">
                       Product &amp; Proposition Details
                     </label>
-                    <span className="text-[12px] text-[#bbcabf] font-mono">
+                    <span className="text-[12px] text-muted-foreground font-mono">
                       {(formData.product_description || '').length} / 2000 chars
                     </span>
                   </div>
@@ -821,16 +823,16 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     value={formData.product_description || ''}
                     onChange={(e) => setFormData((p) => ({ ...p, product_description: e.target.value }))}
                     placeholder="Describe your commercial products, sourcing, quality differentiation, customer value proposition, and intended offerings..."
-                    className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl p-4 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3] resize-none transition-colors"
+                    className="w-full bg-card border border-border rounded-xl p-4 text-[13px] text-foreground focus:outline-none focus:border-primary resize-none transition-colors"
                   />
                   {errors.product_description && (
-                    <span className="text-[#ffb4ab] text-[12px]">{errors.product_description}</span>
+                    <span className="text-destructive text-[12px]">{errors.product_description}</span>
                   )}
                 </div>
 
                 {/* Keyword Chips for Quick Inspiration */}
                 <div className="flex flex-col gap-2">
-                  <span className="text-[12px] text-[#bbcabf] font-medium">Quick Context Tags (click to append):</span>
+                  <span className="text-[12px] text-muted-foreground font-medium">Quick Context Tags (click to append):</span>
                   <div className="flex flex-wrap gap-1.5">
                     {[
                       'Direct Local Sourcing',
@@ -844,7 +846,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         key={kw}
                         type="button"
                         onClick={() => appendKeyword(kw)}
-                        className="bg-[#171f33] hover:bg-[#222a3d] text-[#dae2fd] px-2.5 py-1 rounded-full text-[11px] transition-colors border border-[#2d3449]"
+                        className="bg-card hover:bg-muted text-foreground px-2.5 py-1 rounded-full text-[11px] transition-colors border border-border"
                       >
                         + {kw}
                       </button>
@@ -853,8 +855,8 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                 </div>
 
                 {/* Product Tags Adder */}
-                <div className="flex flex-col gap-2 pt-2 border-t border-[#2d3449]/40">
-                  <label className="text-[13px] font-medium text-[#bbcabf]">
+                <div className="flex flex-col gap-2 pt-2 border-t border-border/40">
+                  <label className="text-[13px] font-medium text-muted-foreground">
                     Individual Product Types &amp; Catalog Tags
                   </label>
                   <div className="flex gap-2">
@@ -869,12 +871,12 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         }
                       }}
                       placeholder="Add an item type (e.g. Lawn Stitched, Embroidered Kurtis, Unstitched) and press Enter"
-                      className="flex-1 bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                      className="flex-1 bg-card border border-border rounded-xl px-4 py-2 text-[13px] text-foreground focus:outline-none focus:border-primary"
                     />
                     <button
                       type="button"
                       onClick={addProductType}
-                      className="bg-[#2d3449] hover:bg-[#3d4660] text-[#dae2fd] px-4 py-2 rounded-xl text-[13px] font-semibold transition-colors"
+                      className="bg-muted hover:bg-surface-high text-foreground px-4 py-2 rounded-xl text-[13px] font-semibold transition-colors"
                     >
                       Add Tag
                     </button>
@@ -884,13 +886,13 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                       {formData.product_types.map((tag, idx) => (
                         <span
                           key={idx}
-                          className="bg-[#222a3d] border border-[#4edea3]/40 text-[#4edea3] px-3 py-1 rounded-full text-[12px] flex items-center gap-1.5"
+                          className="bg-muted border border-primary/40 text-primary px-3 py-1 rounded-full text-[12px] flex items-center gap-1.5"
                         >
                           {tag}
                           <button
                             type="button"
                             onClick={() => removeProductType(idx)}
-                            className="hover:text-[#ffb4ab]"
+                            className="hover:text-destructive"
                           >
                             ×
                           </button>
@@ -902,13 +904,13 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               </div>
 
               {/* National Business Location: Region / District / City (Task 3 §4; Pakistan-wide) */}
-              <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-6 shadow-sm flex flex-col gap-5">
+              <div className="bg-surface-low border border-border/60 rounded-xl p-6 shadow-sm flex flex-col gap-5">
                 <div className="flex flex-col gap-1">
-                  <label className="text-[15px] font-semibold text-[#dae2fd] flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#4edea3] text-[20px]">pin_drop</span>
+                  <label className="text-[15px] font-semibold text-foreground flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary text-[20px]">pin_drop</span>
                     Business Location (Pakistan) *
                   </label>
-                  <p className="text-[12px] text-[#bbcabf]">
+                  <p className="text-[12px] text-muted-foreground">
                     Country is fixed to Pakistan. Select a province or administrative region, then a district and city. Verified feasibility data currently covers Punjab; every other recognised region stays selectable and is analysed on a best-effort, clearly-labelled basis.
                   </p>
                 </div>
@@ -916,7 +918,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                 {/* Region / District / City */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="wizard-region" className="text-[12px] text-[#bbcabf] font-medium">Province / Region *</label>
+                    <label htmlFor="wizard-region" className="text-[12px] text-muted-foreground font-medium">Province / Region *</label>
                     <select
                       id="wizard-region"
                       value={formData.region || ''}
@@ -932,7 +934,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                           return c;
                         });
                       }}
-                      className="bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                      className="bg-card border border-border rounded-xl px-4 py-2.5 text-[13px] text-foreground focus:outline-none focus:border-primary"
                     >
                       <option value="">Select province / region...</option>
                       {PAKISTAN_REGIONS.map((r) => (
@@ -941,11 +943,11 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         </option>
                       ))}
                     </select>
-                    {errors.region && <span className="text-[#ffb4ab] text-[12px]">{errors.region}</span>}
+                    {errors.region && <span className="text-destructive text-[12px]">{errors.region}</span>}
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="wizard-district" className="text-[12px] text-[#bbcabf] font-medium">District *</label>
+                    <label htmlFor="wizard-district" className="text-[12px] text-muted-foreground font-medium">District *</label>
                     {selectedRegion?.district_registry_complete ? (
                       <select
                         id="wizard-district"
@@ -961,7 +963,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                             return c;
                           });
                         }}
-                        className="bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                        className="bg-card border border-border rounded-xl px-4 py-2.5 text-[13px] text-foreground focus:outline-none focus:border-primary"
                       >
                         <option value="">Select district...</option>
                         {regionDistricts.map((d) => (
@@ -989,7 +991,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                             return c;
                           });
                         }}
-                        className="bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3] disabled:opacity-50"
+                        className="bg-card border border-border rounded-xl px-4 py-2.5 text-[13px] text-foreground focus:outline-none focus:border-primary disabled:opacity-50"
                       />
                     )}
                     <datalist id="wizard-district-options">
@@ -997,11 +999,11 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         <option key={d.name} value={d.name} />
                       ))}
                     </datalist>
-                    {errors.district && <span className="text-[#ffb4ab] text-[12px]">{errors.district}</span>}
+                    {errors.district && <span className="text-destructive text-[12px]">{errors.district}</span>}
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor="wizard-city" className="text-[12px] text-[#bbcabf] font-medium">City / Tehsil *</label>
+                    <label htmlFor="wizard-city" className="text-[12px] text-muted-foreground font-medium">City / Tehsil *</label>
                     {cityOptions.length > 0 ? (
                       <select
                         id="wizard-city"
@@ -1015,7 +1017,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                             return c;
                           });
                         }}
-                        className="bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3] disabled:opacity-50"
+                        className="bg-card border border-border rounded-xl px-4 py-2.5 text-[13px] text-foreground focus:outline-none focus:border-primary disabled:opacity-50"
                       >
                         <option value="">{districtCurated ? 'Select city...' : 'Select district first'}</option>
                         {cityOptions.map((c) => (
@@ -1040,7 +1042,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                             return c;
                           });
                         }}
-                        className="bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3] disabled:opacity-50"
+                        className="bg-card border border-border rounded-xl px-4 py-2.5 text-[13px] text-foreground focus:outline-none focus:border-primary disabled:opacity-50"
                       />
                     )}
                     <datalist id="wizard-city-options">
@@ -1048,7 +1050,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         <option key={c} value={c} />
                       ))}
                     </datalist>
-                    {errors.city && <span className="text-[#ffb4ab] text-[12px]">{errors.city}</span>}
+                    {errors.city && <span className="text-destructive text-[12px]">{errors.city}</span>}
                   </div>
                 </div>
 
@@ -1057,8 +1059,8 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                   <div
                     className={`p-3 rounded-xl text-[12px] flex items-start gap-2 border ${
                       regionHasCoverage
-                        ? 'bg-[#10b981]/15 border-[#10b981]/40 text-[#4edea3]'
-                        : 'bg-[#d97706]/15 border-[#d97706]/40 text-[#f59e0b]'
+                        ? 'bg-primary/15 border-primary/40 text-primary'
+                        : 'bg-warning/15 border-warning/40 text-warning'
                     }`}
                   >
                     <span className="material-symbols-outlined text-[18px]">
@@ -1087,8 +1089,8 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                           onClick={() => handleSelectHub(hub)}
                           className={`px-3 py-1.5 rounded-xl text-[12px] font-medium transition-all border flex items-center gap-1.5 ${
                             isSelected
-                              ? 'bg-[#222a3d] border-[#4edea3] text-[#4edea3] ring-1 ring-[#4edea3]/30'
-                              : 'bg-[#171f33] border-[#2d3449] text-[#bbcabf] hover:text-[#dae2fd] hover:bg-[#222a3d]/50'
+                              ? 'bg-muted border-primary text-primary ring-1 ring-primary/30'
+                              : 'bg-card border-border text-muted-foreground hover:text-foreground hover:bg-muted/50'
                           }`}
                         >
                           <span className="material-symbols-outlined text-[14px]">location_on</span>
@@ -1105,7 +1107,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                 {selectedRegion && regionHubs.length === 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="wizard-lat" className="text-[12px] text-[#bbcabf] font-medium">Latitude *</label>
+                      <label htmlFor="wizard-lat" className="text-[12px] text-muted-foreground font-medium">Latitude *</label>
                       <input
                         id="wizard-lat"
                         type="number"
@@ -1115,11 +1117,11 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                           setFormData((p) => ({ ...p, lat: e.target.value === '' ? undefined : Number(e.target.value) }))
                         }
                         placeholder="e.g. 24.8607"
-                        className="bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                        className="bg-card border border-border rounded-xl px-4 py-2.5 text-[13px] text-foreground focus:outline-none focus:border-primary"
                       />
                     </div>
                     <div className="flex flex-col gap-1.5">
-                      <label htmlFor="wizard-lng" className="text-[12px] text-[#bbcabf] font-medium">Longitude *</label>
+                      <label htmlFor="wizard-lng" className="text-[12px] text-muted-foreground font-medium">Longitude *</label>
                       <input
                         id="wizard-lng"
                         type="number"
@@ -1129,7 +1131,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                           setFormData((p) => ({ ...p, lng: e.target.value === '' ? undefined : Number(e.target.value) }))
                         }
                         placeholder="e.g. 67.0011"
-                        className="bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                        className="bg-card border border-border rounded-xl px-4 py-2.5 text-[13px] text-foreground focus:outline-none focus:border-primary"
                       />
                     </div>
                   </div>
@@ -1137,7 +1139,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
 
                 {/* Manual Target Location Entry */}
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor="wizard-locality" className="text-[12px] text-[#bbcabf] font-medium">Specific Locality / Address Description *</label>
+                  <label htmlFor="wizard-locality" className="text-[12px] text-muted-foreground font-medium">Specific Locality / Address Description *</label>
                   <input
                     id="wizard-locality"
                     type="text"
@@ -1151,16 +1153,16 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                       });
                     }}
                     placeholder="e.g. M.M. Alam Road, Gulberg III, Lahore, Punjab"
-                    className="bg-[#171f33] border border-[#2d3449] rounded-xl px-4 py-2.5 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                    className="bg-card border border-border rounded-xl px-4 py-2.5 text-[13px] text-foreground focus:outline-none focus:border-primary"
                   />
                   {errors.target_location && (
-                    <span className="text-[#ffb4ab] text-[12px]">{errors.target_location}</span>
+                    <span className="text-destructive text-[12px]">{errors.target_location}</span>
                   )}
                 </div>
 
                 {/* Coordinate Status */}
                 {formData.lat && formData.lng ? (
-                  <div className="p-3 bg-[#10b981]/15 border border-[#10b981]/40 rounded-xl text-[12px] text-[#4edea3] flex items-center gap-2">
+                  <div className="p-3 bg-primary/15 border border-primary/40 rounded-xl text-[12px] text-primary flex items-center gap-2">
                     <span className="material-symbols-outlined text-[18px]">verified</span>
                     <span>
                       <strong>{regionHasCoverage ? 'Verified hub coordinates:' : 'Coordinates provided:'}</strong>{' '}
@@ -1168,14 +1170,14 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     </span>
                   </div>
                 ) : regionHasCoverage ? (
-                  <div className="p-3 bg-[#d97706]/15 border border-[#d97706]/40 rounded-xl text-[12px] text-[#f59e0b] flex items-center gap-2">
+                  <div className="p-3 bg-warning/15 border border-warning/40 rounded-xl text-[12px] text-warning flex items-center gap-2">
                     <span className="material-symbols-outlined text-[18px]">location_searching</span>
                     <span>
                       Please select a verified commercial hub above to attach exact spatial coordinates for competitive radar analysis.
                     </span>
                   </div>
                 ) : (
-                  <div className="p-3 bg-[#222a3d] border border-[#2d3449] rounded-xl text-[12px] text-[#bbcabf] flex items-center gap-2">
+                  <div className="p-3 bg-muted border border-border rounded-xl text-[12px] text-muted-foreground flex items-center gap-2">
                     <span className="material-symbols-outlined text-[18px]">public</span>
                     <span>
                       No verified hubs are bundled for this region. Enter latitude and longitude manually to continue; they are required for submission. Verified local feasibility data is not yet available for this region.
@@ -1183,20 +1185,20 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                   </div>
                 )}
                 {errors.coordinates && (
-                  <span className="text-[#ffb4ab] text-[12px]">{errors.coordinates}</span>
+                  <span className="text-destructive text-[12px]">{errors.coordinates}</span>
                 )}
 
                 {/* Analysis Radius Slider (5 - 15 km) */}
-                <div className="flex flex-col gap-2 pt-3 border-t border-[#2d3449]/40">
+                <div className="flex flex-col gap-2 pt-3 border-t border-border/40">
                   <div className="flex items-center justify-between">
-                    <label className="text-[13px] font-semibold text-[#dae2fd] flex items-center gap-2">
-                      <span className="material-symbols-outlined text-[#4edea3] text-[18px]">radar</span>
+                    <label className="text-[13px] font-semibold text-foreground flex items-center gap-2">
+                      <span className="material-symbols-outlined text-primary text-[18px]">radar</span>
                       Competitor Analysis Catchment Radius:
-                      <span className="text-[#4edea3] font-mono text-[14px]">
+                      <span className="text-primary font-mono text-[14px]">
                         {formData.radius_km || 10} km
                       </span>
                     </label>
-                    <span className="text-[11px] text-[#bbcabf]">Configurable: 5 km to 15 km (10 km standard default)</span>
+                    <span className="text-[11px] text-muted-foreground">Configurable: 5 km to 15 km (10 km standard default)</span>
                   </div>
 
                   <input
@@ -1206,49 +1208,49 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     step="1"
                     value={formData.radius_km || 10}
                     onChange={(e) => setFormData((p) => ({ ...p, radius_km: parseFloat(e.target.value) }))}
-                    className="w-full accent-[#4edea3] bg-[#222a3d] rounded-lg cursor-pointer h-2"
+                    className="w-full accent-primary bg-muted rounded-lg cursor-pointer h-2"
                   />
-                  <div className="flex justify-between text-[11px] text-[#bbcabf] font-mono">
+                  <div className="flex justify-between text-[11px] text-muted-foreground font-mono">
                     <span>5 km</span>
                     <span>10 km (Recommended)</span>
                     <span>15 km (Max)</span>
                   </div>
                   {errors.radius_km && (
-                    <span className="text-[#ffb4ab] text-[12px]">{errors.radius_km}</span>
+                    <span className="text-destructive text-[12px]">{errors.radius_km}</span>
                   )}
                 </div>
 
                 {/* Spatial Radar Simulation Preview */}
-                <div className="bg-[#060e20] border border-[#2d3449] rounded-xl relative overflow-hidden min-h-[220px] p-5 flex flex-col justify-between shadow-inner">
+                <div className="bg-surface-lowest border border-border rounded-xl relative overflow-hidden min-h-[220px] p-5 flex flex-col justify-between shadow-inner">
                   <svg className="absolute inset-0 w-full h-full opacity-20 pointer-events-none">
                     <defs>
                       <pattern id="grid-pattern-step1" width="30" height="30" patternUnits="userSpaceOnUse">
-                        <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#86948a" strokeWidth="0.5" />
+                        <path d="M 30 0 L 0 0 0 30" fill="none" stroke="var(--muted-foreground)" strokeWidth="0.5" />
                       </pattern>
                     </defs>
                     <rect width="100%" height="100%" fill="url(#grid-pattern-step1)" />
                   </svg>
 
                   <div className="relative z-10 flex items-center justify-between">
-                    <div className="bg-[#171f33]/90 px-3 py-1 rounded-lg text-[11px] text-[#4edea3] border border-[#2d3449] flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-[#4edea3] animate-ping"></span>
+                    <div className="bg-card/90 px-3 py-1 rounded-lg text-[11px] text-primary border border-border flex items-center gap-1.5">
+                      <span className="w-2 h-2 rounded-full bg-primary animate-ping"></span>
                       <span>Illustrative Catchment Radius ({formData.radius_km || 10} km)</span>
                     </div>
-                    <span className="text-[11px] text-[#bbcabf] font-mono">
+                    <span className="text-[11px] text-muted-foreground font-mono">
                       {formData.lat ? `${formData.lat.toFixed(4)}° N, ${formData.lng?.toFixed(4)}° E` : 'No coordinates'}
                     </span>
                   </div>
 
                   <div className="relative z-10 my-auto flex flex-col items-center justify-center py-4">
-                    <div className="w-10 h-10 rounded-full bg-[#4edea3]/20 border border-[#4edea3] flex items-center justify-center text-[#4edea3] shadow-lg animate-pulse">
+                    <div className="w-10 h-10 rounded-full bg-primary/20 border border-primary flex items-center justify-center text-primary shadow-lg animate-pulse">
                       <span className="material-symbols-outlined text-[20px]">storefront</span>
                     </div>
-                    <span className="text-[12px] font-semibold text-[#dae2fd] mt-1">
+                    <span className="text-[12px] font-semibold text-foreground mt-1">
                       {formData.target_location ? formData.target_location.split(',')[0] : 'Selected Target Hub'}
                     </span>
                   </div>
 
-                  <div className="relative z-10 flex items-center justify-between text-[11px] text-[#bbcabf]">
+                  <div className="relative z-10 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span>Map Data: © OpenStreetMap Contributors</span>
                     <span>Live POI discovery runs upon submission</span>
                   </div>
@@ -1263,35 +1265,35 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
           {currentStep === 2 && (
             <div className="flex flex-col gap-6 w-full animate-fadeIn">
               <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2 text-[#4edea3] text-[13px] font-medium">
+                <div className="flex items-center gap-2 text-primary text-[13px] font-medium">
                   <span className="material-symbols-outlined text-[18px]">payments</span>
                   <span>Step 2 — Financial &amp; Operational Information (Task 3 §4)</span>
                 </div>
-                <h2 className="text-[28px] md:text-[34px] font-bold text-[#dae2fd] tracking-tight">
+                <h2 className="text-[28px] md:text-[34px] font-bold text-foreground tracking-tight">
                   Define your investment budget &amp; operating assumptions
                 </h2>
-                <p className="text-[15px] text-[#bbcabf] max-w-3xl leading-relaxed">
+                <p className="text-[15px] text-muted-foreground max-w-3xl leading-relaxed">
                   Allocate your planned initial capital in PKR (canonical) or USD, and describe your scale, operating model, footprint and target customer audience.
                 </p>
               </div>
 
               {/* Budget Configuration Card */}
-              <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-6 shadow-sm flex flex-col gap-5">
+              <div className="bg-surface-low border border-border/60 rounded-xl p-6 shadow-sm flex flex-col gap-5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <label className="text-[15px] font-semibold text-[#dae2fd] flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#4edea3] text-[20px]">account_balance_wallet</span>
+                  <label className="text-[15px] font-semibold text-foreground flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary text-[20px]">account_balance_wallet</span>
                     Initial Investment Budget *
                   </label>
 
                   {/* Currency Switcher */}
-                  <div className="flex items-center bg-[#171f33] p-1 rounded-xl border border-[#2d3449]">
+                  <div className="flex items-center bg-card p-1 rounded-xl border border-border">
                     <button
                       type="button"
                       onClick={() => handleCurrencyChange('PKR')}
                       className={`px-3.5 py-1.5 rounded-lg text-[12px] font-bold transition-all ${
                         formData.budget_currency === 'PKR'
-                          ? 'bg-[#4edea3] text-[#003824] shadow-sm'
-                          : 'text-[#bbcabf] hover:text-[#dae2fd]'
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
                       PKR (Rs.)
@@ -1301,8 +1303,8 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                       onClick={() => handleCurrencyChange('USD')}
                       className={`px-3.5 py-1.5 rounded-lg text-[12px] font-bold transition-all ${
                         formData.budget_currency === 'USD'
-                          ? 'bg-[#4edea3] text-[#003824] shadow-sm'
-                          : 'text-[#bbcabf] hover:text-[#dae2fd]'
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
                       USD ($)
@@ -1312,7 +1314,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
 
                 <div className="flex flex-col gap-1.5">
                   <div className="relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-[#bbcabf] font-mono text-[16px]">
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-mono text-[16px]">
                       {currencyPrefix}
                     </span>
                     <input
@@ -1328,21 +1330,21 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         });
                       }}
                       placeholder="e.g. 500000"
-                      className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl pl-12 pr-4 py-3 text-[18px] font-mono text-[#dae2fd] focus:outline-none focus:border-[#4edea3] transition-colors"
+                      className="w-full bg-card border border-border rounded-xl pl-12 pr-4 py-3 text-[18px] font-mono text-foreground focus:outline-none focus:border-primary transition-colors"
                     />
                   </div>
                   {errors.budget_amount && (
-                    <span className="text-[#ffb4ab] text-[12px]">{errors.budget_amount}</span>
+                    <span className="text-destructive text-[12px]">{errors.budget_amount}</span>
                   )}
-                  <span className="text-[12px] text-[#bbcabf]">
+                  <span className="text-[12px] text-muted-foreground">
                     Acceptable platform range: Rs. 10,000 to Rs. 50,000,000 PKR (or USD equivalent).
                   </span>
                 </div>
 
                 {/* SBP Conversion Provenance Disclosure */}
                 {formData.budget_currency === 'USD' && (
-                  <div className="p-3 bg-[#171f33] border border-[#2d3449] rounded-xl flex items-center gap-2 text-[12px] text-[#bbcabf]">
-                    <span className="material-symbols-outlined text-[16px] text-[#4cd7f6]">info</span>
+                  <div className="p-3 bg-card border border-border rounded-xl flex items-center gap-2 text-[12px] text-muted-foreground">
+                    <span className="material-symbols-outlined text-[16px] text-secondary">info</span>
                     <span>
                       Converted to canonical PKR using State Bank of Pakistan benchmark rate: <strong>Rs. 278.00 / USD</strong> (~Rs. {(budgetNum * EXCHANGE_RATE_USD_TO_PKR).toLocaleString()} PKR).
                     </span>
@@ -1351,32 +1353,32 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
 
                 {/* Financial Runway Breakdown Estimator */}
                 {budgetNum > 0 && (
-                  <div className="pt-4 border-t border-[#2d3449]/40 flex flex-col gap-3">
-                    <span className="text-[12px] uppercase tracking-wider font-semibold text-[#bbcabf]">
+                  <div className="pt-4 border-t border-border/40 flex flex-col gap-3">
+                    <span className="text-[12px] uppercase tracking-wider font-semibold text-muted-foreground">
                       Estimated Capital Allocation Breakdown (Rule-Based Guidelines)
                     </span>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                      <div className="bg-[#171f33] p-3 rounded-xl border border-[#2d3449] flex flex-col">
-                        <span className="text-[11px] text-[#bbcabf]">Inventory &amp; Production (45%)</span>
-                        <span className="text-[14px] font-bold text-[#dae2fd] font-mono">
+                      <div className="bg-card p-3 rounded-xl border border-border flex flex-col">
+                        <span className="text-[11px] text-muted-foreground">Inventory &amp; Production (45%)</span>
+                        <span className="text-[14px] font-bold text-foreground font-mono">
                           {currencyPrefix}{allocInv.toLocaleString()}
                         </span>
                       </div>
-                      <div className="bg-[#171f33] p-3 rounded-xl border border-[#2d3449] flex flex-col">
-                        <span className="text-[11px] text-[#bbcabf]">Rent &amp; Lease Reserve (25%)</span>
-                        <span className="text-[14px] font-bold text-[#dae2fd] font-mono">
+                      <div className="bg-card p-3 rounded-xl border border-border flex flex-col">
+                        <span className="text-[11px] text-muted-foreground">Rent &amp; Lease Reserve (25%)</span>
+                        <span className="text-[14px] font-bold text-foreground font-mono">
                           {currencyPrefix}{allocRent.toLocaleString()}
                         </span>
                       </div>
-                      <div className="bg-[#171f33] p-3 rounded-xl border border-[#2d3449] flex flex-col">
-                        <span className="text-[11px] text-[#bbcabf]">Marketing &amp; Digital Launch (18%)</span>
-                        <span className="text-[14px] font-bold text-[#dae2fd] font-mono">
+                      <div className="bg-card p-3 rounded-xl border border-border flex flex-col">
+                        <span className="text-[11px] text-muted-foreground">Marketing &amp; Digital Launch (18%)</span>
+                        <span className="text-[14px] font-bold text-foreground font-mono">
                           {currencyPrefix}{allocMkt.toLocaleString()}
                         </span>
                       </div>
-                      <div className="bg-[#171f33] p-3 rounded-xl border border-[#2d3449] flex flex-col">
-                        <span className="text-[11px] text-[#bbcabf]">Working Capital Buffer (12%)</span>
-                        <span className="text-[14px] font-bold text-[#4edea3] font-mono">
+                      <div className="bg-card p-3 rounded-xl border border-border flex flex-col">
+                        <span className="text-[11px] text-muted-foreground">Working Capital Buffer (12%)</span>
+                        <span className="text-[14px] font-bold text-primary font-mono">
                           {currencyPrefix}{allocBuf.toLocaleString()}
                         </span>
                       </div>
@@ -1388,9 +1390,9 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               {/* Operational Scope & Audience Profiling */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {/* Business Scale */}
-                <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
-                  <label className="text-[14px] font-semibold text-[#dae2fd] flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#4edea3] text-[18px]">straighten</span>
+                <div className="bg-surface-low border border-border/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
+                  <label className="text-[14px] font-semibold text-foreground flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary text-[18px]">straighten</span>
                     Planned Scale
                   </label>
                   <div className="flex flex-col gap-2">
@@ -1400,21 +1402,21 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         onClick={() => setFormData((p) => ({ ...p, business_scale: scale.id }))}
                         className={`cursor-pointer p-3 rounded-xl transition-all border flex flex-col ${
                           formData.business_scale === scale.id
-                            ? 'bg-[#222a3d] border-[#4edea3]'
-                            : 'bg-[#171f33] border-[#2d3449] hover:bg-[#222a3d]/50'
+                            ? 'bg-muted border-primary'
+                            : 'bg-card border-border hover:bg-muted/50'
                         }`}
                       >
-                        <span className="text-[13px] font-bold text-[#dae2fd]">{scale.label}</span>
-                        <span className="text-[11px] text-[#bbcabf]">{scale.desc}</span>
+                        <span className="text-[13px] font-bold text-foreground">{scale.label}</span>
+                        <span className="text-[11px] text-muted-foreground">{scale.desc}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Business Model */}
-                <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
-                  <label className="text-[14px] font-semibold text-[#dae2fd] flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#4edea3] text-[18px]">hub</span>
+                <div className="bg-surface-low border border-border/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
+                  <label className="text-[14px] font-semibold text-foreground flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary text-[18px]">hub</span>
                     Business Model
                   </label>
                   <div className="flex flex-col gap-2">
@@ -1428,21 +1430,21 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         onClick={() => setFormData((p) => ({ ...p, business_model: model.id as BusinessModel }))}
                         className={`cursor-pointer p-3 rounded-xl transition-all border flex flex-col ${
                           formData.business_model === model.id
-                            ? 'bg-[#222a3d] border-[#4edea3]'
-                            : 'bg-[#171f33] border-[#2d3449] hover:bg-[#222a3d]/50'
+                            ? 'bg-muted border-primary'
+                            : 'bg-card border-border hover:bg-muted/50'
                         }`}
                       >
-                        <span className="text-[13px] font-bold text-[#dae2fd]">{model.label}</span>
-                        <span className="text-[11px] text-[#bbcabf]">{model.desc}</span>
+                        <span className="text-[13px] font-bold text-foreground">{model.label}</span>
+                        <span className="text-[11px] text-muted-foreground">{model.desc}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
                 {/* Storefront Footprint */}
-                <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
-                  <label className="text-[14px] font-semibold text-[#dae2fd] flex items-center gap-2">
-                    <span className="material-symbols-outlined text-[#4edea3] text-[18px]">store</span>
+                <div className="bg-surface-low border border-border/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
+                  <label className="text-[14px] font-semibold text-foreground flex items-center gap-2">
+                    <span className="material-symbols-outlined text-primary text-[18px]">store</span>
                     Storefront Footprint
                   </label>
                   <div className="flex flex-col gap-2">
@@ -1452,12 +1454,12 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                         onClick={() => setFormData((p) => ({ ...p, storefront_footprint: fp.id }))}
                         className={`cursor-pointer p-2.5 rounded-xl transition-all border flex flex-col ${
                           formData.storefront_footprint === fp.id
-                            ? 'bg-[#222a3d] border-[#4edea3]'
-                            : 'bg-[#171f33] border-[#2d3449] hover:bg-[#222a3d]/50'
+                            ? 'bg-muted border-primary'
+                            : 'bg-card border-border hover:bg-muted/50'
                         }`}
                       >
-                        <span className="text-[12px] font-bold text-[#dae2fd]">{fp.label}</span>
-                        <span className="text-[11px] text-[#bbcabf]">{fp.sub}</span>
+                        <span className="text-[12px] font-bold text-foreground">{fp.label}</span>
+                        <span className="text-[11px] text-muted-foreground">{fp.sub}</span>
                       </div>
                     ))}
                   </div>
@@ -1465,14 +1467,14 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               </div>
 
               {/* Target Audience Profiling */}
-              <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-6 shadow-sm flex flex-col gap-4">
-                <label className="text-[15px] font-semibold text-[#dae2fd] flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#4edea3] text-[18px]">groups</span>
+              <div className="bg-surface-low border border-border/60 rounded-xl p-6 shadow-sm flex flex-col gap-4">
+                <label className="text-[15px] font-semibold text-foreground flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary text-[18px]">groups</span>
                   Target Customer Audience Profiling (Optional Planning Matrix)
                 </label>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[12px] text-[#bbcabf] font-medium">Age Group</label>
+                    <label className="text-[12px] text-muted-foreground font-medium">Age Group</label>
                     <select
                       value={formData.target_audience?.age_group || ''}
                       onChange={(e) =>
@@ -1481,7 +1483,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                           target_audience: { ...p.target_audience, age_group: e.target.value },
                         }))
                       }
-                      className="bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                      className="bg-card border border-border rounded-xl px-3 py-2 text-[13px] text-foreground focus:outline-none focus:border-primary"
                     >
                       <option value="">Select age bracket...</option>
                       {AGE_GROUP_OPTIONS.map((opt) => (
@@ -1493,7 +1495,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[12px] text-[#bbcabf] font-medium">Gender Focus</label>
+                    <label className="text-[12px] text-muted-foreground font-medium">Gender Focus</label>
                     <select
                       value={formData.target_audience?.gender || ''}
                       onChange={(e) =>
@@ -1502,7 +1504,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                           target_audience: { ...p.target_audience, gender: e.target.value },
                         }))
                       }
-                      className="bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                      className="bg-card border border-border rounded-xl px-3 py-2 text-[13px] text-foreground focus:outline-none focus:border-primary"
                     >
                       <option value="">Select gender demographic...</option>
                       {GENDER_OPTIONS.map((opt) => (
@@ -1514,7 +1516,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                   </div>
 
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[12px] text-[#bbcabf] font-medium">Income Bracket</label>
+                    <label className="text-[12px] text-muted-foreground font-medium">Income Bracket</label>
                     <select
                       value={formData.target_audience?.income_level || ''}
                       onChange={(e) =>
@@ -1523,7 +1525,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                           target_audience: { ...p.target_audience, income_level: e.target.value },
                         }))
                       }
-                      className="bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                      className="bg-card border border-border rounded-xl px-3 py-2 text-[13px] text-foreground focus:outline-none focus:border-primary"
                     >
                       <option value="">Select income class...</option>
                       {INCOME_LEVEL_OPTIONS.map((opt) => (
@@ -1537,17 +1539,17 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               </div>
 
               {/* Private Document Attachment Upload */}
-              <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-6 shadow-sm flex flex-col gap-3">
-                <label className="text-[15px] font-semibold text-[#dae2fd] flex items-center gap-2">
-                  <span className="material-symbols-outlined text-[#4edea3] text-[18px]">attachment</span>
+              <div className="bg-surface-low border border-border/60 rounded-xl p-6 shadow-sm flex flex-col gap-3">
+                <label className="text-[15px] font-semibold text-foreground flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary text-[18px]">attachment</span>
                   Specification Document / Product Catalog Attachment (Max 5MB)
                 </label>
-                <p className="text-[12px] text-[#bbcabf]">
+                <p className="text-[12px] text-muted-foreground">
                   Upload a PDF specification, CSV price list, or product image. Files are stored in a private Supabase bucket and accessed only via short-lived signed URLs.
                 </p>
 
                 <div className="flex items-center gap-4 mt-2">
-                  <label className="cursor-pointer bg-[#222a3d] hover:bg-[#2d3752] text-[#dae2fd] text-[13px] font-medium px-4 py-2.5 rounded-xl border border-[#2d3449] flex items-center gap-2 transition-colors">
+                  <label className="cursor-pointer bg-muted hover:bg-surface-high text-foreground text-[13px] font-medium px-4 py-2.5 rounded-xl border border-border flex items-center gap-2 transition-colors">
                     <span className="material-symbols-outlined text-[18px]">upload_file</span>
                     <span>{uploadingFile ? 'Uploading...' : uploadedFileName ? 'Replace File' : 'Upload Specification'}</span>
                     <input
@@ -1560,13 +1562,13 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                   </label>
 
                   {uploadedFileName && (
-                    <div className="flex items-center gap-2 bg-[#171f33] px-3.5 py-2 rounded-xl border border-[#4edea3]/40 text-[#4edea3] text-[13px]">
+                    <div className="flex items-center gap-2 bg-card px-3.5 py-2 rounded-xl border border-primary/40 text-primary text-[13px]">
                       <span className="material-symbols-outlined text-[16px]">task_alt</span>
                       <span className="font-medium">{uploadedFileName}</span>
                       <button
                         type="button"
                         onClick={handleRemoveAttachment}
-                        className="ml-2 text-[#ffb4ab] hover:text-[#ff897d] text-[12px]"
+                        className="ml-2 text-destructive hover:opacity-80 text-[12px]"
                       >
                         Remove
                       </button>
@@ -1583,14 +1585,14 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
           {currentStep === 3 && (
             <div className="flex flex-col gap-6 w-full animate-fadeIn">
               <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2 text-[#4edea3] text-[13px] font-medium">
+                <div className="flex items-center gap-2 text-primary text-[13px] font-medium">
                   <span className="material-symbols-outlined text-[18px]">verified</span>
                   <span>Step 3 — Review &amp; Submission (Task 3 §4)</span>
                 </div>
-                <h2 className="text-[28px] md:text-[34px] font-bold text-[#dae2fd] tracking-tight">
+                <h2 className="text-[28px] md:text-[34px] font-bold text-foreground tracking-tight">
                   Review your business idea before feasibility submission
                 </h2>
-                <p className="text-[15px] text-[#bbcabf] max-w-3xl leading-relaxed">
+                <p className="text-[15px] text-muted-foreground max-w-3xl leading-relaxed">
                   Verify all entered details. Generating the preliminary assessment validates your inputs and produces a clearly labelled PRELIMINARY result. Detailed Smart Data Aggregation runs only after you explicitly confirm the preliminary assessment and business category.
                 </p>
               </div>
@@ -1598,36 +1600,36 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               {/* Review Summary Cards */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                 {/* 1. Business Profile */}
-                <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
+                <div className="bg-surface-low border border-border/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-bold text-[#dae2fd] flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[#4edea3] text-[16px]">lightbulb</span>
+                    <span className="text-[13px] font-bold text-foreground flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-primary text-[16px]">lightbulb</span>
                       Business Profile
                     </span>
                     <button
                       type="button"
                       onClick={() => goToStep(1)}
-                      className="text-[#4edea3] hover:underline text-[11px]"
+                      className="text-primary hover:underline text-[11px]"
                     >
                       Edit
                     </button>
                   </div>
                   <div className="flex flex-col gap-1.5 text-[12px]">
                     <div>
-                      <span className="text-[#bbcabf]">Venture Name: </span>
-                      <strong className="text-[#dae2fd]">{formData.title || 'Untitled Venture'}</strong>
+                      <span className="text-muted-foreground">Venture Name: </span>
+                      <strong className="text-foreground">{formData.title || 'Untitled Venture'}</strong>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Commercial Category: </span>
-                      <strong className="text-[#4edea3]">{formData.category || 'Not selected'}</strong>
+                      <span className="text-muted-foreground">Commercial Category: </span>
+                      <strong className="text-primary">{formData.category || 'Not selected'}</strong>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Business Description: </span>
-                      <span className="text-[#dae2fd]">{formData.product_description || 'Not provided'}</span>
+                      <span className="text-muted-foreground">Business Description: </span>
+                      <span className="text-foreground">{formData.product_description || 'Not provided'}</span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Product Types: </span>
-                      <span className="text-[#dae2fd]">
+                      <span className="text-muted-foreground">Product Types: </span>
+                      <span className="text-foreground">
                         {formData.product_types.length > 0 ? formData.product_types.join(', ') : 'None specified'}
                       </span>
                     </div>
@@ -1635,146 +1637,146 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                 </div>
 
                 {/* 2. Location & Spatial Catchment */}
-                <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
+                <div className="bg-surface-low border border-border/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-bold text-[#dae2fd] flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[#4edea3] text-[16px]">pin_drop</span>
+                    <span className="text-[13px] font-bold text-foreground flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-primary text-[16px]">pin_drop</span>
                       Location &amp; Catchment Radius
                     </span>
                     <button
                       type="button"
                       onClick={() => goToStep(1)}
-                      className="text-[#4edea3] hover:underline text-[11px]"
+                      className="text-primary hover:underline text-[11px]"
                     >
                       Edit
                     </button>
                   </div>
                   <div className="flex flex-col gap-1.5 text-[12px]">
                     <div>
-                      <span className="text-[#bbcabf]">Province / Country: </span>
-                      <span className="text-[#dae2fd] capitalize">{formData.region || DEFAULT_REGION_NAME}, Pakistan</span>
+                      <span className="text-muted-foreground">Province / Country: </span>
+                      <span className="text-foreground capitalize">{formData.region || DEFAULT_REGION_NAME}, Pakistan</span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">District: </span>
-                      <span className="text-[#dae2fd]">{formData.district || 'Not selected'}</span>
+                      <span className="text-muted-foreground">District: </span>
+                      <span className="text-foreground">{formData.district || 'Not selected'}</span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">City: </span>
-                      <span className="text-[#dae2fd]">{formData.city || 'Not selected'}</span>
+                      <span className="text-muted-foreground">City: </span>
+                      <span className="text-foreground">{formData.city || 'Not selected'}</span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Target Hub: </span>
-                      <strong className="text-[#dae2fd]">{formData.target_location || 'Not entered'}</strong>
+                      <span className="text-muted-foreground">Target Hub: </span>
+                      <strong className="text-foreground">{formData.target_location || 'Not entered'}</strong>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Spatial Coordinates: </span>
-                      <span className="text-[#dae2fd] font-mono">
+                      <span className="text-muted-foreground">Spatial Coordinates: </span>
+                      <span className="text-foreground font-mono">
                         {formData.lat && formData.lng
                           ? `${formData.lat.toFixed(4)}° N, ${formData.lng.toFixed(4)}° E`
                           : 'Not assigned'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Analysis Radius: </span>
-                      <span className="text-[#4edea3] font-mono font-bold">{formData.radius_km || 10} km</span>
+                      <span className="text-muted-foreground">Analysis Radius: </span>
+                      <span className="text-primary font-mono font-bold">{formData.radius_km || 10} km</span>
                     </div>
                   </div>
                 </div>
 
                 {/* 3. Budget & Capital Runway */}
-                <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
+                <div className="bg-surface-low border border-border/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-bold text-[#dae2fd] flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[#4edea3] text-[16px]">payments</span>
+                    <span className="text-[13px] font-bold text-foreground flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-primary text-[16px]">payments</span>
                       Capital Allocation &amp; Currency
                     </span>
                     <button
                       type="button"
                       onClick={() => goToStep(2)}
-                      className="text-[#4edea3] hover:underline text-[11px]"
+                      className="text-primary hover:underline text-[11px]"
                     >
                       Edit
                     </button>
                   </div>
                   <div className="flex flex-col gap-1.5 text-[12px]">
                     <div>
-                      <span className="text-[#bbcabf]">Declared Investment: </span>
-                      <strong className="text-[#dae2fd] font-mono text-[14px]">
+                      <span className="text-muted-foreground">Declared Investment: </span>
+                      <strong className="text-foreground font-mono text-[14px]">
                         {currencyPrefix}{Number(formData.budget_amount || 0).toLocaleString()} {formData.budget_currency}
                       </strong>
                     </div>
                     {formData.budget_currency === 'USD' && (
                       <div>
-                        <span className="text-[#bbcabf]">Canonical PKR Benchmark: </span>
-                        <span className="text-[#4edea3] font-mono">
+                        <span className="text-muted-foreground">Canonical PKR Benchmark: </span>
+                        <span className="text-primary font-mono">
                           Rs. {(Number(formData.budget_amount || 0) * EXCHANGE_RATE_USD_TO_PKR).toLocaleString()} PKR
                         </span>
                       </div>
                     )}
                     <div>
-                      <span className="text-[#bbcabf]">Inventory Reserve (45%): </span>
-                      <span className="text-[#dae2fd] font-mono">{currencyPrefix}{allocInv.toLocaleString()}</span>
+                      <span className="text-muted-foreground">Inventory Reserve (45%): </span>
+                      <span className="text-foreground font-mono">{currencyPrefix}{allocInv.toLocaleString()}</span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Rent Reserve (25%): </span>
-                      <span className="text-[#dae2fd] font-mono">{currencyPrefix}{allocRent.toLocaleString()}</span>
+                      <span className="text-muted-foreground">Rent Reserve (25%): </span>
+                      <span className="text-foreground font-mono">{currencyPrefix}{allocRent.toLocaleString()}</span>
                     </div>
                   </div>
                 </div>
 
                 {/* 4. Operational Setup */}
-                <div className="bg-[#131b2e] border border-[#2d3449]/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
+                <div className="bg-surface-low border border-border/60 rounded-xl p-5 shadow-sm flex flex-col gap-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-[13px] font-bold text-[#dae2fd] flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-[#4edea3] text-[16px]">hub</span>
+                    <span className="text-[13px] font-bold text-foreground flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-primary text-[16px]">hub</span>
                       Operational Setup
                     </span>
                     <button
                       type="button"
                       onClick={() => goToStep(2)}
-                      className="text-[#4edea3] hover:underline text-[11px]"
+                      className="text-primary hover:underline text-[11px]"
                     >
                       Edit
                     </button>
                   </div>
                   <div className="flex flex-col gap-1.5 text-[12px]">
                     <div>
-                      <span className="text-[#bbcabf]">Business Scale: </span>
-                      <span className="text-[#dae2fd] capitalize">{formData.business_scale}</span>
+                      <span className="text-muted-foreground">Business Scale: </span>
+                      <span className="text-foreground capitalize">{formData.business_scale}</span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Store Model: </span>
-                      <span className="text-[#dae2fd] uppercase">{formData.business_model}</span>
+                      <span className="text-muted-foreground">Store Model: </span>
+                      <span className="text-foreground uppercase">{formData.business_model}</span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Storefront Footprint: </span>
-                      <span className="text-[#dae2fd] capitalize">{formData.storefront_footprint}</span>
+                      <span className="text-muted-foreground">Storefront Footprint: </span>
+                      <span className="text-foreground capitalize">{formData.storefront_footprint}</span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Audience Focus: </span>
-                      <span className="text-[#dae2fd]">
+                      <span className="text-muted-foreground">Audience Focus: </span>
+                      <span className="text-foreground">
                         {formData.target_audience?.gender || 'All'} • {formData.target_audience?.age_group || 'Broad'}
                       </span>
                     </div>
                     <div>
-                      <span className="text-[#bbcabf]">Specification Document: </span>
-                      <span className="text-[#dae2fd]">{uploadedFileName || 'No attachment'}</span>
+                      <span className="text-muted-foreground">Specification Document: </span>
+                      <span className="text-foreground">{uploadedFileName || 'No attachment'}</span>
                     </div>
                   </div>
                 </div>
               </div>
 
               {/* Factual Integrity Banner (SRS Boundary Safeguard) */}
-              <div className="bg-[#171f33] border border-[#4edea3]/30 rounded-xl p-5 flex items-start gap-4">
-                <div className="w-10 h-10 rounded-full bg-[#4edea3]/20 text-[#4edea3] flex items-center justify-center shrink-0">
+              <div className="bg-card border border-primary/30 rounded-xl p-5 flex items-start gap-4">
+                <div className="w-10 h-10 rounded-full bg-primary/20 text-primary flex items-center justify-center shrink-0">
                   <span className="material-symbols-outlined text-[24px]">verified_user</span>
                 </div>
                 <div className="flex flex-col gap-1">
-                  <span className="text-[14px] font-semibold text-[#dae2fd]">
+                  <span className="text-[14px] font-semibold text-foreground">
                     Atomic Submission &amp; Feasibility Ingestion Handshake
                   </span>
-                  <p className="text-[13px] text-[#bbcabf] leading-relaxed">
-                    By submitting this project, your inputs will be recorded in PostgreSQL with status <code className="text-[#4edea3]">preliminary_ready</code> and a clearly labelled PRELIMINARY feasibility assessment will be generated. No market data collection starts yet. Full OpenStreetMap POI aggregation and market data sourcing begin only after you explicitly confirm the preliminary assessment and business category.
+                  <p className="text-[13px] text-muted-foreground leading-relaxed">
+                    By submitting this project, your inputs will be recorded in PostgreSQL with status <code className="text-primary">preliminary_ready</code> and a clearly labelled PRELIMINARY feasibility assessment will be generated. No market data collection starts yet. Full OpenStreetMap POI aggregation and market data sourcing begin only after you explicitly confirm the preliminary assessment and business category.
                   </p>
                 </div>
               </div>
@@ -1784,7 +1786,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       </main>
 
       {/* Floating Docked Bottom Action Bar */}
-      <aside className="fixed bottom-0 left-0 right-0 z-40 bg-[#0b1326]/95 backdrop-blur-xl border-t border-[#2d3449] shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+      <aside className="fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur-xl border-t border-border shadow-[0_-10px_30px_color-mix(in_srgb,var(--foreground)_18%,transparent)]">
         <div className="max-w-[1440px] mx-auto px-4 md:px-8 py-3.5 flex flex-col md:flex-row items-center justify-between gap-4">
           {/* Left: Previous CTA & Step Progress */}
           <div className="flex items-center gap-4 w-full md:w-auto justify-between md:justify-start">
@@ -1792,10 +1794,10 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               type="button"
               onClick={handlePrev}
               disabled={currentStep === 1}
-              className={`text-[13px] font-medium px-4 py-2 rounded-lg transition-all flex items-center gap-1.5 border border-[#2d3449] ${
+              className={`text-[13px] font-medium px-4 py-2 rounded-lg transition-all flex items-center gap-1.5 border border-border ${
                 currentStep === 1
-                  ? 'opacity-40 cursor-not-allowed text-[#86948a]'
-                  : 'text-[#bbcabf] hover:text-[#dae2fd] hover:bg-[#171f33]'
+                  ? 'opacity-40 cursor-not-allowed text-muted-foreground'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-card'
               }`}
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
@@ -1803,17 +1805,17 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
             </button>
 
             <div className="flex items-center gap-3">
-              <div className="w-28 bg-[#222a3d] h-2 rounded-full overflow-hidden">
+              <div className="w-28 bg-muted h-2 rounded-full overflow-hidden">
                 <div
-                  className="bg-[#4edea3] h-full transition-all duration-300"
+                  className="bg-primary h-full transition-all duration-300"
                   style={{ width: `${(currentStep / 3) * 100}%` }}
                 ></div>
               </div>
               <div className="flex flex-col">
-                <span className="text-[11px] font-semibold text-[#dae2fd]">
+                <span className="text-[11px] font-semibold text-foreground">
                   Step {currentStep} of 3 ({Math.round((currentStep / 3) * 100)}%)
                 </span>
-                <span className="text-[10px] text-[#bbcabf] hidden sm:inline">
+                <span className="text-[10px] text-muted-foreground hidden sm:inline">
                   {savingDraft ? 'Saving to cloud...' : 'Auto-saved to cloud'}
                 </span>
               </div>
@@ -1826,11 +1828,11 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               type="button"
               onClick={() => saveDraft(currentStep, false)}
               disabled={savingDraft || submitting}
-              className="text-[#bbcabf] hover:text-[#dae2fd] text-[13px] font-medium px-4 py-2 rounded-xl hover:bg-[#171f33] transition-all flex items-center gap-1.5 border border-[#2d3449]"
+              className="text-muted-foreground hover:text-foreground text-[13px] font-medium px-4 py-2 rounded-xl hover:bg-card transition-all flex items-center gap-1.5 border border-border"
             >
               {savingDraft ? (
                 <>
-                  <div className="w-3.5 h-3.5 border-2 border-[#4edea3] border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
                   <span>Saving...</span>
                 </>
               ) : (
@@ -1845,11 +1847,11 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               type="button"
               onClick={handleNext}
               disabled={submitting}
-              className="w-full sm:w-auto bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-6 py-2.5 rounded-xl text-[14px] font-bold shadow-[0_0_25px_rgba(78,222,163,0.35)] hover:shadow-[0_0_35px_rgba(78,222,163,0.55)] transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
+              className="w-full sm:w-auto bg-primary hover:bg-primary/90 text-primary-foreground px-6 py-2.5 rounded-xl text-[14px] font-bold shadow-[0_0_25px_color-mix(in_srgb,var(--primary)_35%,transparent)] hover:shadow-[0_0_35px_color-mix(in_srgb,var(--primary)_55%,transparent)] transition-all flex items-center justify-center gap-2 group disabled:opacity-50"
             >
               {submitting ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-[#003824] border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin"></div>
                   <span>Generating Preliminary Assessment...</span>
                 </>
               ) : currentStep === 3 ? (
@@ -1870,8 +1872,8 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
         </div>
 
         {/* Micro Trust Stamp */}
-        <div className="w-full bg-[#060e20] py-1 px-4 text-center border-t border-[#2d3449]/40">
-          <span className="text-[#bbcabf] text-[11px]">
+        <div className="w-full bg-surface-lowest py-1 px-4 text-center border-t border-border/40">
+          <span className="text-muted-foreground text-[11px]">
             Pakistan Commercial Feasibility Engine • OpenStreetMap POI Radar • Continuous 0.00–1.00 Viability Evaluation
           </span>
         </div>

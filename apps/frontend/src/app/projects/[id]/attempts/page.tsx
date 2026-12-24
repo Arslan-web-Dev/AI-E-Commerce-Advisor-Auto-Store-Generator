@@ -12,6 +12,7 @@ import {
   type AttemptComparison,
   type AttemptRecord,
 } from '@/types/reports';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 const MAX_COMPARE_ATTEMPTS = 5;
 const MIN_COMPARE_ATTEMPTS = 2;
@@ -198,18 +199,19 @@ export default function ProjectAttemptsHistoryPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans">
+    <div className="min-h-screen bg-background text-foreground font-sans">
       <main className="pt-10 pb-20 max-w-[1440px] mx-auto px-4 md:px-8 flex flex-col gap-6">
         <div className="flex flex-wrap items-center gap-2 text-[13px]">
-          <Link href={`/projects/${projectId}`} className="text-[#4edea3] hover:underline">
+          <Link href={`/projects/${projectId}`} className="text-primary hover:underline">
             ← Back to Project
           </Link>
-          <span className="text-[#2d3449]">/</span>
-          <Link href="/dashboard" className="text-[#bbcabf] hover:text-[#dae2fd]">
+          <span className="text-muted-foreground">/</span>
+          <Link href="/dashboard" className="text-muted-foreground hover:text-foreground">
             Dashboard
           </Link>
-          <span className="text-[#2d3449]">/</span>
+          <span className="text-muted-foreground">/</span>
           <span className="font-semibold">Attempt History</span>
+          <ThemeSelector className="ml-auto" />
         </div>
 
         <PageHero
@@ -225,7 +227,7 @@ export default function ProjectAttemptsHistoryPage() {
                 onClick={handleCreateAttempt}
                 disabled={creatingAttempt || loading || unavailable}
                 data-testid="new-attempt-button"
-                className="rounded-xl bg-[#4edea3] hover:bg-[#6ffbbe] px-3.5 py-2 text-[12px] font-bold text-[#003824] disabled:opacity-50"
+                className="rounded-xl bg-primary hover:bg-primary/90 px-3.5 py-2 text-[12px] font-bold text-primary-foreground disabled:opacity-50"
               >
                 {creatingAttempt ? 'Creating…' : 'New Attempt'}
               </button>
@@ -233,13 +235,13 @@ export default function ProjectAttemptsHistoryPage() {
                 type="button"
                 onClick={() => setReloadKey((key) => key + 1)}
                 disabled={loading}
-                className="rounded-xl border border-[#2d3449] bg-[#171f33] hover:bg-[#222a3d] px-3.5 py-2 text-[12px] font-semibold text-[#dae2fd] disabled:opacity-50"
+                className="rounded-xl border border-border bg-card hover:bg-muted px-3.5 py-2 text-[12px] font-semibold text-foreground disabled:opacity-50"
               >
                 Refresh
               </button>
               <Link
                 href={`/projects/${projectId}/feasibility`}
-                className="rounded-xl border border-[#4edea3]/40 bg-[#171f33] hover:bg-[#222a3d] px-3.5 py-2 text-[12px] font-bold text-[#4edea3]"
+                className="rounded-xl border border-primary/40 bg-card hover:bg-muted px-3.5 py-2 text-[12px] font-bold text-primary"
               >
                 Open Feasibility &amp; Reports
               </Link>
@@ -249,7 +251,7 @@ export default function ProjectAttemptsHistoryPage() {
 
         {createError && (
           <div
-            className="rounded-2xl border border-[#ffb4ab]/40 bg-[#93000a]/20 p-4 text-[13px] text-[#ffb4ab]"
+            className="rounded-2xl border border-destructive/40 bg-destructive/20 p-4 text-[13px] text-destructive"
             role="alert"
             data-testid="new-attempt-error"
           >
@@ -262,7 +264,7 @@ export default function ProjectAttemptsHistoryPage() {
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-24 rounded-2xl border border-[#2d3449] bg-[#171f33] animate-pulse"
+                className="h-24 rounded-2xl border border-border bg-card animate-pulse"
               />
             ))}
           </div>
@@ -270,15 +272,15 @@ export default function ProjectAttemptsHistoryPage() {
 
         {error && (
           <div
-            className="rounded-2xl border border-[#ffb4ab]/40 bg-[#93000a]/20 p-4 flex items-center justify-between gap-3"
+            className="rounded-2xl border border-destructive/40 bg-destructive/20 p-4 flex items-center justify-between gap-3"
             role="alert"
             data-testid="attempts-error"
           >
-            <span className="text-[13px] text-[#ffb4ab]">{error}</span>
+            <span className="text-[13px] text-destructive">{error}</span>
             <button
               type="button"
               onClick={() => setReloadKey((key) => key + 1)}
-              className="rounded-lg border border-[#ffb4ab]/40 px-3 py-1.5 text-[12px] font-semibold text-[#ffb4ab]"
+              className="rounded-lg border border-destructive/40 px-3 py-1.5 text-[12px] font-semibold text-destructive"
             >
               Retry
             </button>
@@ -286,7 +288,7 @@ export default function ProjectAttemptsHistoryPage() {
         )}
 
         {!loading && unavailable && (
-          <div className="rounded-2xl border border-[#f59e0b]/40 bg-[#d97706]/15 p-4 text-[12px] text-[#f59e0b]">
+          <div className="rounded-2xl border border-warning/40 bg-warning/15 p-4 text-[12px] text-warning">
             Feasibility attempt history is not available on this deployment yet. Existing project and
             feasibility report records remain available.
           </div>
@@ -294,18 +296,18 @@ export default function ProjectAttemptsHistoryPage() {
 
         {!loading && !unavailable && !error && attempts.length === 0 && (
           <div
-            className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-10 text-center flex flex-col items-center gap-3"
+            className="rounded-2xl border border-border bg-surface-low p-10 text-center flex flex-col items-center gap-3"
             data-testid="attempts-empty"
           >
-            <span className="material-symbols-outlined text-[40px] text-[#4cd7f6]">history</span>
-            <h2 className="text-[18px] font-bold text-[#dae2fd]">No feasibility attempts yet</h2>
-            <p className="text-[13px] text-[#bbcabf] max-w-lg">
+            <span className="material-symbols-outlined text-[40px] text-secondary">history</span>
+            <h2 className="text-[18px] font-bold text-foreground">No feasibility attempts yet</h2>
+            <p className="text-[13px] text-muted-foreground max-w-lg">
               Generate a PRELIMINARY assessment and confirm the business category to create the first
               immutable feasibility attempt for this project.
             </p>
             <Link
               href={`/projects/${projectId}/feasibility`}
-              className="mt-1 rounded-xl bg-[#4edea3] hover:bg-[#6ffbbe] px-4 py-2 text-[13px] font-bold text-[#003824]"
+              className="mt-1 rounded-xl bg-primary hover:bg-primary/90 px-4 py-2 text-[13px] font-bold text-primary-foreground"
             >
               Go to Preliminary Assessment
             </Link>
@@ -314,11 +316,11 @@ export default function ProjectAttemptsHistoryPage() {
 
         {!loading && attempts.length > 0 && (
           <>
-            <div className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="text-[12px] text-[#bbcabf]">
-                <span className="font-semibold text-[#dae2fd]">{attempts.length}</span> attempt(s) ·
+            <div className="rounded-2xl border border-border bg-surface-low p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div className="text-[12px] text-muted-foreground">
+                <span className="font-semibold text-foreground">{attempts.length}</span> attempt(s) ·
                 Select {MIN_COMPARE_ATTEMPTS}–{MAX_COMPARE_ATTEMPTS} to compare (
-                <span className="font-mono text-[#4edea3]">{selectedIds.length}</span> selected)
+                <span className="font-mono text-primary">{selectedIds.length}</span> selected)
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {selectedIds.length > 0 && (
@@ -329,7 +331,7 @@ export default function ProjectAttemptsHistoryPage() {
                       setComparison(null);
                       setCompareError(null);
                     }}
-                    className="rounded-lg border border-[#2d3449] bg-[#171f33] px-3 py-1.5 text-[11px] font-semibold text-[#bbcabf]"
+                    className="rounded-lg border border-border bg-card px-3 py-1.5 text-[11px] font-semibold text-muted-foreground"
                   >
                     Clear selection
                   </button>
@@ -343,7 +345,7 @@ export default function ProjectAttemptsHistoryPage() {
                     selectedIds.length > MAX_COMPARE_ATTEMPTS
                   }
                   data-testid="compare-attempts-button"
-                  className="rounded-lg bg-[#4edea3] hover:bg-[#6ffbbe] px-3.5 py-1.5 text-[12px] font-bold text-[#003824] disabled:opacity-40"
+                  className="rounded-lg bg-primary hover:bg-primary/90 px-3.5 py-1.5 text-[12px] font-bold text-primary-foreground disabled:opacity-40"
                 >
                   {comparing ? 'Comparing…' : 'Compare selected attempts'}
                 </button>
@@ -352,7 +354,7 @@ export default function ProjectAttemptsHistoryPage() {
 
             {compareError && (
               <div
-                className="rounded-xl border border-[#ffb4ab]/40 bg-[#93000a]/20 px-4 py-3 text-[12px] text-[#ffb4ab]"
+                className="rounded-xl border border-destructive/40 bg-destructive/20 px-4 py-3 text-[12px] text-destructive"
                 role="alert"
                 data-testid="compare-error"
               >
@@ -362,57 +364,57 @@ export default function ProjectAttemptsHistoryPage() {
 
             {comparison && (
               <div
-                className="rounded-2xl border border-[#2d3449] bg-[#131b2e] p-4 overflow-x-auto"
+                className="rounded-2xl border border-border bg-surface-low p-4 overflow-x-auto"
                 data-testid="attempt-comparison"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <h2 className="text-[15px] font-bold text-[#dae2fd]">
+                  <h2 className="text-[15px] font-bold text-foreground">
                     Attempt Comparison ({comparison.attempt_count} attempts)
                   </h2>
-                  <span className="text-[11px] font-mono text-[#bbcabf]">
+                  <span className="text-[11px] font-mono text-muted-foreground">
                     {comparison.differing_fields.length} differing field(s) · generated{' '}
                     {formatTimestamp(comparison.generated_at)}
                   </span>
                 </div>
                 <table className="w-full text-left text-[12px]">
                   <thead>
-                    <tr className="border-b border-[#2d3449] text-[10px] uppercase font-mono text-[#bbcabf]">
+                    <tr className="border-b border-border text-[10px] uppercase font-mono text-muted-foreground">
                       <th className="py-2 pr-3">Field</th>
                       {comparison.attempts.map((row) => (
                         <th key={row.id} className="py-2 px-3">
                           <Link
                             href={`/projects/${projectId}/attempts/${row.id}`}
-                            className="text-[#4cd7f6] hover:underline"
+                            className="text-secondary hover:underline"
                           >
                             Attempt #{row.attempt_number}
                           </Link>
-                          <div className="font-normal normal-case text-[10px] text-[#bbcabf]">
+                          <div className="font-normal normal-case text-[10px] text-muted-foreground">
                             {row.status}
                           </div>
                         </th>
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#2d3449]/60">
+                  <tbody className="divide-y divide-border/60">
                     {comparison.fields.map(({ field, differs }) => (
                       <tr
                         key={field}
-                        className={differs ? 'bg-[#f59e0b]/5' : undefined}
+                        className={differs ? 'bg-warning/5' : undefined}
                         data-differs={differs ? 'true' : 'false'}
                       >
                         <th
                           scope="row"
-                          className="py-2 pr-3 font-mono text-[11px] text-[#bbcabf] align-top whitespace-nowrap"
+                          className="py-2 pr-3 font-mono text-[11px] text-muted-foreground align-top whitespace-nowrap"
                         >
                           {field}
                           {differs && (
-                            <span className="ml-1.5 text-[9px] uppercase text-[#f59e0b]">
+                            <span className="ml-1.5 text-[9px] uppercase text-warning">
                               differs
                             </span>
                           )}
                         </th>
                         {comparison.attempts.map((row) => (
-                          <td key={row.id} className="py-2 px-3 align-top text-[#dae2fd] break-words">
+                          <td key={row.id} className="py-2 px-3 align-top text-foreground break-words">
                             {formatComparisonValue(comparisonById.get(row.id)?.[field])}
                           </td>
                         ))}
@@ -441,8 +443,8 @@ export default function ProjectAttemptsHistoryPage() {
                 return (
                   <div
                     key={attempt.id}
-                    className={`rounded-2xl border bg-[#131b2e] p-5 flex flex-col gap-3 ${
-                      selected ? 'border-[#4edea3]/60' : 'border-[#2d3449]'
+                    className={`rounded-2xl border bg-surface-low p-5 flex flex-col gap-3 ${
+                      selected ? 'border-primary/60' : 'border-border'
                     }`}
                     data-testid={`attempt-row-${attempt.attempt_number}`}
                   >
@@ -454,12 +456,12 @@ export default function ProjectAttemptsHistoryPage() {
                             checked={selected}
                             onChange={() => toggleSelection(attempt.id)}
                             aria-label={`Select attempt ${attempt.attempt_number} for comparison`}
-                            className="h-4 w-4 accent-[#4edea3]"
+                            className="h-4 w-4 accent-primary"
                           />
                         </label>
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-[16px] font-bold text-[#dae2fd]">
+                            <span className="text-[16px] font-bold text-foreground">
                               Attempt #{attempt.attempt_number}
                             </span>
                             <span
@@ -471,17 +473,17 @@ export default function ProjectAttemptsHistoryPage() {
                             </span>
                             {attempt.report_version !== null &&
                               attempt.report_version !== undefined && (
-                                <span className="px-2 py-0.5 rounded-full border border-[#2d3449] bg-[#171f33] text-[10px] font-mono text-[#bbcabf]">
+                                <span className="px-2 py-0.5 rounded-full border border-border bg-card text-[10px] font-mono text-muted-foreground">
                                   Report v{attempt.report_version}
                                 </span>
                               )}
                             {attempt.analysis_version && (
-                              <span className="text-[10px] font-mono text-[#bbcabf]">
+                              <span className="text-[10px] font-mono text-muted-foreground">
                                 {attempt.analysis_version}
                               </span>
                             )}
                           </div>
-                          <div className="mt-1 text-[12px] text-[#bbcabf] flex flex-wrap gap-x-4 gap-y-1">
+                          <div className="mt-1 text-[12px] text-muted-foreground flex flex-wrap gap-x-4 gap-y-1">
                             <span>
                               {attempt.confirmed_category || attempt.category || 'Category N/A'}
                             </span>
@@ -494,7 +496,7 @@ export default function ProjectAttemptsHistoryPage() {
                               <span>Completed {formatTimestamp(attempt.completed_at)}</span>
                             )}
                             {attempt.failed_at && (
-                              <span className="text-[#ffb4ab]">
+                              <span className="text-destructive">
                                 Failed {formatTimestamp(attempt.failed_at)}
                               </span>
                             )}
@@ -505,7 +507,7 @@ export default function ProjectAttemptsHistoryPage() {
                       <div className="flex flex-wrap items-center gap-2 md:justify-end">
                         <Link
                           href={`/projects/${projectId}/attempts/${attempt.id}`}
-                          className="rounded-lg border border-[#4cd7f6]/30 bg-[#171f33] hover:bg-[#222a3d] px-3 py-1.5 text-[12px] font-semibold text-[#4cd7f6]"
+                          className="rounded-lg border border-secondary/30 bg-card hover:bg-muted px-3 py-1.5 text-[12px] font-semibold text-secondary"
                         >
                           View Attempt #{attempt.attempt_number}
                         </Link>
@@ -513,11 +515,11 @@ export default function ProjectAttemptsHistoryPage() {
                     </div>
 
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-[12px]">
-                      <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-                        <div className="text-[10px] uppercase font-mono text-[#bbcabf]">
+                      <div className="rounded-xl border border-border bg-card p-2.5">
+                        <div className="text-[10px] uppercase font-mono text-muted-foreground">
                           Preliminary
                         </div>
-                        <div className="font-semibold text-[#4cd7f6]">
+                        <div className="font-semibold text-secondary">
                           {attempt.preliminary_score !== undefined &&
                           attempt.preliminary_score !== null
                             ? `${attempt.preliminary_score} (PRELIMINARY)`
@@ -526,11 +528,11 @@ export default function ProjectAttemptsHistoryPage() {
                               : 'Not generated'}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-                        <div className="text-[10px] uppercase font-mono text-[#bbcabf]">
+                      <div className="rounded-xl border border-border bg-card p-2.5">
+                        <div className="text-[10px] uppercase font-mono text-muted-foreground">
                           Detailed score
                         </div>
-                        <div className="font-semibold text-[#dae2fd]">
+                        <div className="font-semibold text-foreground">
                           {attempt.detailed_score !== undefined && attempt.detailed_score !== null
                             ? `${attempt.detailed_score}${
                                 attempt.classification ? ` · ${attempt.classification}` : ''
@@ -540,19 +542,19 @@ export default function ProjectAttemptsHistoryPage() {
                               : 'Not generated'}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-                        <div className="text-[10px] uppercase font-mono text-[#bbcabf]">Scoring</div>
-                        <div className="font-semibold text-[#dae2fd]">
+                      <div className="rounded-xl border border-border bg-card p-2.5">
+                        <div className="text-[10px] uppercase font-mono text-muted-foreground">Scoring</div>
+                        <div className="font-semibold text-foreground">
                           {attempt.scoring_mode || 'N/A'}
                         </div>
                       </div>
-                      <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-2.5">
-                        <div className="text-[10px] uppercase font-mono text-[#bbcabf]">Missing data</div>
+                      <div className="rounded-xl border border-border bg-card p-2.5">
+                        <div className="text-[10px] uppercase font-mono text-muted-foreground">Missing data</div>
                         <div
                           className={`font-semibold ${
                             (attempt.missing_data?.length ?? 0) > 0
-                              ? 'text-[#f59e0b]'
-                              : 'text-[#dae2fd]'
+                              ? 'text-warning'
+                              : 'text-foreground'
                           }`}
                         >
                           {Array.isArray(attempt.missing_data) ? attempt.missing_data.length : 0}{' '}
@@ -562,7 +564,7 @@ export default function ProjectAttemptsHistoryPage() {
                     </div>
 
                     {attempt.failure_reason && (
-                      <p className="text-[12px] text-[#ffb4ab]">
+                      <p className="text-[12px] text-destructive">
                         Failure reason: {attempt.failure_reason}
                       </p>
                     )}
@@ -580,7 +582,7 @@ export default function ProjectAttemptsHistoryPage() {
                     )}
 
                     {index === attempts.length - 1 && (
-                      <div className="text-[11px] text-[#bbcabf] border-t border-[#2d3449]/60 pt-3">
+                      <div className="text-[11px] text-muted-foreground border-t border-border/60 pt-3">
                         Retrying a failed attempt creates a brand-new attempt; previous attempt
                         inputs and reports are never overwritten or deleted.
                       </div>

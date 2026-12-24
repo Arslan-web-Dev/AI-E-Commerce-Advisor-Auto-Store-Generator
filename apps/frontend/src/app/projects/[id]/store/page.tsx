@@ -11,6 +11,7 @@ import { Product, Order, OrderStatus, Customer, InventoryLog, StorePaymentSettin
 import { getOrderStatusMeta, ALLOWED_STATUS_TRANSITIONS } from '@/lib/store-management/orders';
 import { getStorePaymentProviders } from '@/lib/store-management/payments';
 import AnalyticsPanel from '@/components/store-management/AnalyticsPanel';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 type ActiveTab = 'overview' | 'analytics' | 'products' | 'inventory' | 'orders' | 'customers' | 'payments';
 
@@ -473,11 +474,11 @@ export default function StoreManagementPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0b1326] flex items-center justify-center text-[#dae2fd]">
+      <div className="min-h-screen bg-background flex items-center justify-center text-foreground">
       <div className="max-w-[1600px] mx-auto px-4 lg:px-8 pt-8 mb-6"><PageHero eyebrow="Store management" title="Store Dashboard" description="Manage products, orders, inventory, and storefront settings for your e-commerce business." imageSrc={APP_IMAGES.store.src} imageAlt={APP_IMAGES.store.alt} /></div>
         <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 border-2 border-[#4edea3] border-t-transparent rounded-full animate-spin"></div>
-          <span className="text-[13px] font-mono text-[#bbcabf]">Loading Store Control Panel...</span>
+          <div className="w-10 h-10 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
+          <span className="text-[13px] font-mono text-muted-foreground">Loading Store Control Panel...</span>
         </div>
       </div>
     );
@@ -485,14 +486,14 @@ export default function StoreManagementPage() {
 
   if (error || !store) {
     return (
-      <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] flex flex-col justify-between p-8">
-        <div className="max-w-md mx-auto p-8 text-center flex flex-col items-center gap-4 bg-[#131b2e] rounded-2xl border border-[#2d3449]">
-          <span className="material-symbols-outlined text-[48px] text-[#ffb4ab]">store_mall_directory</span>
+      <div className="min-h-screen bg-background text-foreground flex flex-col justify-between p-8">
+        <div className="max-w-md mx-auto p-8 text-center flex flex-col items-center gap-4 bg-surface-low rounded-2xl border border-border">
+          <span className="material-symbols-outlined text-[48px] text-destructive">store_mall_directory</span>
           <h1 className="text-[20px] font-bold">Store Not Initialized</h1>
-          <p className="text-[13px] text-[#bbcabf]">{error || 'Store record could not be loaded.'}</p>
+          <p className="text-[13px] text-muted-foreground">{error || 'Store record could not be loaded.'}</p>
           <Link
             href={`/projects/${projectId}`}
-            className="bg-[#4edea3] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold"
+            className="bg-primary text-primary-foreground px-4 py-2 rounded-xl text-[13px] font-bold"
           >
             Return to Project
           </Link>
@@ -505,67 +506,74 @@ export default function StoreManagementPage() {
   const paymentProviders = getStorePaymentProviders(paymentSettings || undefined);
 
   return (
-    <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans flex flex-col selection:bg-[#10b981]/30 selection:text-[#4edea3]">
+    <div className="min-h-screen bg-background text-foreground font-sans flex flex-col selection:bg-primary/30 selection:text-primary">
       {/* Top Navigation Bar */}
-      <header className="sticky top-0 z-40 bg-[#0b1326]/90 backdrop-blur-xl border-b border-[#2d3449]/60 shadow-[0_1px_8px_rgba(0,0,0,0.3)]">
+      <header className="sticky top-0 z-40 bg-background/90 backdrop-blur-xl border-b border-border/60 shadow-[var(--shadow-sm)]">
         <div className="max-w-[1440px] mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <Link
               href={`/projects/${projectId}`}
-              className="text-[#bbcabf] hover:text-[#dae2fd] flex items-center gap-1 text-[13px] font-medium"
+              aria-label="Back to project"
+              className="text-muted-foreground hover:text-foreground flex shrink-0 items-center gap-1 text-[13px] font-medium"
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
               <span className="hidden sm:inline">Project</span>
             </Link>
-            <span className="text-[#2d3449]">/</span>
-            <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-[#4edea3] text-[20px]">storefront</span>
-              <h1 className="text-[16px] font-bold text-[#dae2fd]">{store.name}</h1>
+            <span className="hidden text-muted-foreground sm:inline">/</span>
+            <div className="flex min-w-0 items-center gap-2">
+              {/* Wrapper span keeps Tailwind's `hidden` working: the icon font stylesheet sets display on the icon class itself. */}
+              <span className="hidden sm:inline-flex" aria-hidden="true">
+                <span className="material-symbols-outlined shrink-0 text-primary text-[20px]">storefront</span>
+              </span>
+              <h1 title={store.name} className="truncate text-[16px] font-bold text-foreground max-w-[96px] sm:max-w-[180px] lg:max-w-[260px] xl:max-w-[280px]">{store.name}</h1>
             </div>
             {isSandbox && (
-              <span className="bg-[#d97706]/15 text-[#f59e0b] border border-[#d97706]/30 text-[11px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              <span className="hidden lg:inline-flex shrink-0 items-center whitespace-nowrap bg-warning/15 text-warning border border-warning/30 text-[11px] font-semibold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
                 Sandbox Mode (Draft)
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <ThemeSelector />
             {store.is_published ? (
               <a
                 href={`/${store.slug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden md:inline-flex items-center gap-1.5 text-[12px] font-mono text-[#4edea3] hover:underline bg-[#131b2e] px-3 py-1.5 rounded-lg border border-[#4edea3]/40"
+                className="hidden xl:inline-flex items-center gap-1.5 text-[12px] font-mono text-primary hover:underline bg-surface-low px-3 py-1.5 rounded-lg border border-primary/40 whitespace-nowrap"
               >
-                <span className="w-2 h-2 rounded-full bg-[#4edea3] animate-pulse"></span>
+                <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
                 <span>Live: /{store.slug} ↗</span>
               </a>
             ) : (
-              <span className="hidden md:inline-flex items-center gap-1.5 text-[12px] font-mono text-[#bbcabf] bg-[#131b2e] px-3 py-1.5 rounded-lg border border-[#2d3449]">
-                <span className="w-2 h-2 rounded-full bg-[#f59e0b]"></span>
+              <span className="hidden xl:inline-flex items-center gap-1.5 text-[12px] font-mono text-muted-foreground bg-surface-low px-3 py-1.5 rounded-lg border border-border whitespace-nowrap">
+                <span className="w-2 h-2 rounded-full bg-warning"></span>
                 <span>Draft /{store.slug}</span>
               </span>
             )}
             <button
               onClick={handleTogglePublish}
               disabled={actionLoading}
-              className={`px-3 py-1.5 rounded-xl text-[12px] font-bold border transition-colors flex items-center gap-1 ${
+              className={`px-3 py-1.5 rounded-xl text-[12px] font-bold border transition-colors flex items-center gap-1 whitespace-nowrap ${
                 store.is_published
-                  ? 'bg-[#ef4444]/15 text-[#ef4444] border-[#ef4444]/40 hover:bg-[#ef4444]/25'
-                  : 'bg-[#4edea3] text-[#003824] border-[#4edea3] hover:bg-[#6ffbbe]'
+                  ? 'bg-destructive/15 text-destructive border-destructive/40 hover:bg-destructive/25'
+                  : 'bg-primary text-primary-foreground border-primary hover:bg-primary/90'
               }`}
             >
               <span className="material-symbols-outlined text-[16px]">
                 {store.is_published ? 'visibility_off' : 'rocket_launch'}
               </span>
-              <span>{store.is_published ? 'Unpublish' : 'Publish Store'}</span>
+              <span className="sm:hidden">{store.is_published ? 'Unpublish' : 'Publish'}</span>
+              <span className="hidden sm:inline">{store.is_published ? 'Unpublish' : 'Publish Store'}</span>
             </button>
             <Link
               href={`/projects/${projectId}/storefront-wizard`}
-              className="bg-[#222a3d] hover:bg-[#2d3449] text-[#dae2fd] px-3 py-1.5 rounded-xl text-[12px] font-semibold flex items-center gap-1 border border-[#2d3449]"
+              aria-label="Theme Configurator"
+              className="bg-muted hover:bg-muted text-foreground px-3 py-1.5 rounded-xl text-[12px] font-semibold flex items-center gap-1 border border-border whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[16px]">palette</span>
-              <span>Theme Configurator</span>
+              <span className="hidden xl:inline">Theme Configurator</span>
             </Link>
           </div>
         </div>
@@ -573,7 +581,7 @@ export default function StoreManagementPage() {
 
       {/* Action Notification Banner */}
       {actionSuccess && (
-        <div className="bg-[#10b981] text-[#003824] px-6 py-2.5 text-[13px] font-bold text-center flex items-center justify-center gap-2 shadow-md animate-fade-in">
+        <div className="bg-primary text-primary-foreground px-6 py-2.5 text-[13px] font-bold text-center flex items-center justify-center gap-2 shadow-md animate-fade-in">
           <span className="material-symbols-outlined text-[18px]">check_circle</span>
           <span>{actionSuccess}</span>
         </div>
@@ -582,7 +590,7 @@ export default function StoreManagementPage() {
       {/* Main Container */}
       <main className="max-w-[1440px] mx-auto px-4 md:px-8 py-6 w-full flex-1 flex flex-col gap-6">
         {/* Navigation Tabs */}
-        <div className="flex items-center gap-2 border-b border-[#2d3449]/60 pb-3 overflow-x-auto">
+        <div className="flex items-center gap-2 border-b border-border/60 pb-3 overflow-x-auto">
           {(
             [
               { key: 'overview', label: 'Overview', icon: 'dashboard' },
@@ -599,8 +607,8 @@ export default function StoreManagementPage() {
               onClick={() => setActiveTab(t.key)}
               className={`flex items-center gap-2 px-4 py-2 rounded-xl text-[13px] font-semibold transition-all whitespace-nowrap ${
                 activeTab === t.key
-                  ? 'bg-[#4edea3] text-[#003824] shadow-[0_0_15px_rgba(78,222,163,0.25)]'
-                  : 'bg-[#131b2e] hover:bg-[#1a233b] text-[#bbcabf] hover:text-[#dae2fd] border border-[#2d3449]'
+                  ? 'bg-primary text-primary-foreground shadow-[0_0_15px_color-mix(in_srgb,var(--primary)_25%,transparent)]'
+                  : 'bg-surface-low hover:bg-muted text-muted-foreground hover:text-foreground border border-border'
               }`}
             >
               <span className="material-symbols-outlined text-[18px]">{t.icon}</span>
@@ -614,21 +622,21 @@ export default function StoreManagementPage() {
           <div className="flex flex-col gap-6">
             {/* Actionable Alerts Banner */}
             {kpis && kpis.low_stock_count > 0 && (
-              <div className="bg-[#ef4444]/15 border border-[#ef4444]/40 rounded-xl p-4 flex items-center justify-between gap-4">
+              <div className="bg-destructive/15 border border-destructive/40 rounded-xl p-4 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-[#ef4444] text-[24px]">warning</span>
+                  <span className="material-symbols-outlined text-destructive text-[24px]">warning</span>
                   <div>
-                    <h4 className="text-[14px] font-bold text-[#fca5a5]">
+                    <h4 className="text-[14px] font-bold text-destructive">
                       Low Stock Alert: {kpis.low_stock_count} item(s) are critically low
                     </h4>
-                    <p className="text-[12px] text-[#bbcabf]">
+                    <p className="text-[12px] text-muted-foreground">
                       Some products have reached their minimum threshold and risk overselling.
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setActiveTab('inventory')}
-                  className="bg-[#ef4444] hover:bg-[#dc2626] text-white text-[12px] font-bold px-3 py-1.5 rounded-lg whitespace-nowrap"
+                  className="bg-destructive hover:bg-destructive/90 text-destructive-foreground text-[12px] font-bold px-3 py-1.5 rounded-lg whitespace-nowrap"
                 >
                   Restock Items
                 </button>
@@ -637,75 +645,75 @@ export default function StoreManagementPage() {
 
             {/* KPI Cards Grid */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-5 flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[#bbcabf] text-[12px]">
+              <div className="bg-surface-low border border-border rounded-xl p-5 flex flex-col gap-2">
+                <div className="flex items-center justify-between text-muted-foreground text-[12px]">
                   <span>Total Revenue</span>
-                  <span className="material-symbols-outlined text-[#4edea3]">payments</span>
+                  <span className="material-symbols-outlined text-primary">payments</span>
                 </div>
-                <div className="text-[24px] font-bold text-[#4edea3]">
+                <div className="text-[24px] font-bold text-primary">
                   Rs. {Number(kpis?.total_revenue_pkr || 0).toLocaleString()}
                 </div>
-                <span className="text-[11px] text-[#86948a]">Across fulfilled orders</span>
+                <span className="text-[11px] text-muted-foreground">Across fulfilled orders</span>
               </div>
 
-              <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-5 flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[#bbcabf] text-[12px]">
+              <div className="bg-surface-low border border-border rounded-xl p-5 flex flex-col gap-2">
+                <div className="flex items-center justify-between text-muted-foreground text-[12px]">
                   <span>Total Orders</span>
-                  <span className="material-symbols-outlined text-[#4cd7f6]">shopping_bag</span>
+                  <span className="material-symbols-outlined text-secondary">shopping_bag</span>
                 </div>
-                <div className="text-[24px] font-bold text-[#dae2fd]">{kpis?.total_orders || 0}</div>
-                <span className="text-[11px] text-[#4cd7f6]">{kpis?.unfulfilled_orders_count || 0} pending fulfilment</span>
+                <div className="text-[24px] font-bold text-foreground">{kpis?.total_orders || 0}</div>
+                <span className="text-[11px] text-secondary">{kpis?.unfulfilled_orders_count || 0} pending fulfilment</span>
               </div>
 
-              <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-5 flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[#bbcabf] text-[12px]">
+              <div className="bg-surface-low border border-border rounded-xl p-5 flex flex-col gap-2">
+                <div className="flex items-center justify-between text-muted-foreground text-[12px]">
                   <span>Active Products</span>
-                  <span className="material-symbols-outlined text-[#a855f7]">inventory_2</span>
+                  <span className="material-symbols-outlined text-accent">inventory_2</span>
                 </div>
-                <div className="text-[24px] font-bold text-[#dae2fd]">{kpis?.active_products || 0}</div>
-                <span className="text-[11px] text-[#bbcabf]">Catalog health normal</span>
+                <div className="text-[24px] font-bold text-foreground">{kpis?.active_products || 0}</div>
+                <span className="text-[11px] text-muted-foreground">Catalog health normal</span>
               </div>
 
-              <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-5 flex flex-col gap-2">
-                <div className="flex items-center justify-between text-[#bbcabf] text-[12px]">
+              <div className="bg-surface-low border border-border rounded-xl p-5 flex flex-col gap-2">
+                <div className="flex items-center justify-between text-muted-foreground text-[12px]">
                   <span>Stock Alerts</span>
-                  <span className="material-symbols-outlined text-[#f59e0b]">notification_important</span>
+                  <span className="material-symbols-outlined text-warning">notification_important</span>
                 </div>
-                <div className={`text-[24px] font-bold ${(kpis?.low_stock_count || 0) > 0 ? 'text-[#ef4444]' : 'text-[#4edea3]'}`}>
+                <div className={`text-[24px] font-bold ${(kpis?.low_stock_count || 0) > 0 ? 'text-destructive' : 'text-primary'}`}>
                   {kpis?.low_stock_count || 0}
                 </div>
-                <span className="text-[11px] text-[#bbcabf]">Below restock limit</span>
+                <span className="text-[11px] text-muted-foreground">Below restock limit</span>
               </div>
             </div>
 
             {/* SEO readiness summary (on-page readiness, not a ranking claim) */}
             {kpis?.seo_score && (
-              <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-5 flex flex-col md:flex-row items-center justify-between gap-4">
+              <div className="bg-surface-low border border-border rounded-xl p-5 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
-                  <span className="material-symbols-outlined text-[#4cd7f6]">travel_explore</span>
+                  <span className="material-symbols-outlined text-secondary">travel_explore</span>
                   <div>
-                    <h4 className="text-[13px] font-bold text-[#dae2fd]">SEO Score Summary</h4>
-                    <p className="text-[11px] text-[#bbcabf]">
+                    <h4 className="text-[13px] font-bold text-foreground">SEO Score Summary</h4>
+                    <p className="text-[11px] text-muted-foreground">
                       {kpis.seo_score.issues[0] || 'On-page checks are complete.'}
                     </p>
                   </div>
                 </div>
-                <div className="text-[24px] font-bold text-[#4cd7f6]">{kpis.seo_score.score}/100</div>
+                <div className="text-[24px] font-bold text-secondary">{kpis.seo_score.score}/100</div>
               </div>
             )}
 
             {/* Quick Actions & Sandbox Tools */}
-            <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
+            <div className="bg-surface-low border border-border rounded-xl p-6 flex flex-col md:flex-row items-center justify-between gap-4">
               <div>
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Store Management Quick Actions</h3>
-                <p className="text-[13px] text-[#bbcabf]">
+                <h3 className="text-[16px] font-bold text-foreground">Store Management Quick Actions</h3>
+                <p className="text-[13px] text-muted-foreground">
                   Manage products, process mock customer orders, and test fulfillment workflows safely in sandbox.
                 </p>
               </div>
               <div className="flex items-center gap-3">
                 <button
                   onClick={openCreateProduct}
-                  className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold flex items-center gap-1 shadow-sm"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-xl text-[13px] font-bold flex items-center gap-1 shadow-sm"
                 >
                   <span className="material-symbols-outlined text-[18px]">add</span>
                   <span>Add Product</span>
@@ -713,7 +721,7 @@ export default function StoreManagementPage() {
                 <button
                   onClick={handleCreateSampleOrder}
                   disabled={actionLoading}
-                  className="bg-[#222a3d] hover:bg-[#2d3449] text-[#dae2fd] px-4 py-2 rounded-xl text-[13px] font-semibold flex items-center gap-1 border border-[#2d3449]"
+                  className="bg-muted hover:bg-muted text-foreground px-4 py-2 rounded-xl text-[13px] font-semibold flex items-center gap-1 border border-border"
                 >
                   <span className="material-symbols-outlined text-[18px]">add_shopping_cart</span>
                   <span>Create Sandbox Order</span>
@@ -722,23 +730,23 @@ export default function StoreManagementPage() {
             </div>
 
             {/* Recent Orders Overview */}
-            <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-6 flex flex-col gap-4">
+            <div className="bg-surface-low border border-border rounded-xl p-6 flex flex-col gap-4">
               <div className="flex items-center justify-between">
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Recent Orders</h3>
-                <button onClick={() => setActiveTab('orders')} className="text-[#4edea3] hover:underline text-[12px] font-semibold">
+                <h3 className="text-[16px] font-bold text-foreground">Recent Orders</h3>
+                <button onClick={() => setActiveTab('orders')} className="text-primary hover:underline text-[12px] font-semibold">
                   View All Orders →
                 </button>
               </div>
 
               {orders.length === 0 ? (
-                <div className="text-center py-8 text-[#bbcabf] text-[13px]">
+                <div className="text-center py-8 text-muted-foreground text-[13px]">
                   No customer orders placed yet. Click &quot;Create Sandbox Order&quot; above to simulate checkout.
                 </div>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-[13px]">
                     <thead>
-                      <tr className="border-b border-[#2d3449] text-[#bbcabf] text-[11px] uppercase tracking-wider">
+                      <tr className="border-b border-border text-muted-foreground text-[11px] uppercase tracking-wider">
                         <th className="py-2.5 px-3">Order #</th>
                         <th className="py-2.5 px-3">Customer</th>
                         <th className="py-2.5 px-3">City</th>
@@ -747,15 +755,15 @@ export default function StoreManagementPage() {
                         <th className="py-2.5 px-3 text-right">Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#2d3449]/60">
+                    <tbody className="divide-y divide-border/60">
                       {orders.slice(0, 5).map((o) => {
                         const meta = getOrderStatusMeta(o.status);
                         return (
-                          <tr key={o.id} className="hover:bg-[#171f33]">
-                            <td className="py-3 px-3 font-mono font-bold text-[#dae2fd]">{o.order_number}</td>
-                            <td className="py-3 px-3 font-medium text-[#dae2fd]">{o.customer_name}</td>
-                            <td className="py-3 px-3 text-[#bbcabf]">{o.city}</td>
-                            <td className="py-3 px-3 font-bold text-[#4edea3]">Rs. {Number(o.total_pkr).toLocaleString()}</td>
+                          <tr key={o.id} className="hover:bg-card">
+                            <td className="py-3 px-3 font-mono font-bold text-foreground">{o.order_number}</td>
+                            <td className="py-3 px-3 font-medium text-foreground">{o.customer_name}</td>
+                            <td className="py-3 px-3 text-muted-foreground">{o.city}</td>
+                            <td className="py-3 px-3 font-bold text-primary">Rs. {Number(o.total_pkr).toLocaleString()}</td>
                             <td className="py-3 px-3">
                               <span
                                 className="px-2.5 py-1 rounded-full text-[11px] font-bold"
@@ -770,7 +778,7 @@ export default function StoreManagementPage() {
                                   setSelectedOrder(o);
                                   setOrderDetailModalOpen(true);
                                 }}
-                                className="text-[#4cd7f6] hover:underline text-[12px] font-semibold"
+                                className="text-secondary hover:underline text-[12px] font-semibold"
                               >
                                 View Order
                               </button>
@@ -801,18 +809,18 @@ export default function StoreManagementPage() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-col md:flex-row items-center justify-between gap-3">
               <div className="relative w-full md:w-80">
-                <span className="material-symbols-outlined absolute left-3 top-2.5 text-[#bbcabf] text-[18px]">search</span>
+                <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted-foreground text-[18px]">search</span>
                 <input
                   type="text"
                   placeholder="Search products by title, SKU, category..."
                   value={productSearch}
                   onChange={(e) => setProductSearch(e.target.value)}
-                  className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl pl-9 pr-4 py-2 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                  className="w-full bg-surface-low border border-border rounded-xl pl-9 pr-4 py-2 text-[13px] text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
               <button
                 onClick={openCreateProduct}
-                className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold flex items-center gap-1 shadow-sm w-full md:w-auto justify-center"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-xl text-[13px] font-bold flex items-center gap-1 shadow-sm w-full md:w-auto justify-center"
               >
                 <span className="material-symbols-outlined text-[18px]">add</span>
                 <span>Add Product</span>
@@ -820,11 +828,11 @@ export default function StoreManagementPage() {
             </div>
 
             {/* Products Table */}
-            <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl overflow-hidden shadow-sm">
+            <div className="bg-surface-low border border-border rounded-xl overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[13px]">
                   <thead>
-                    <tr className="bg-[#171f33] border-b border-[#2d3449] text-[#bbcabf] text-[11px] uppercase tracking-wider">
+                    <tr className="bg-card border-b border-border text-muted-foreground text-[11px] uppercase tracking-wider">
                       <th className="py-3 px-4">Item</th>
                       <th className="py-3 px-4">Category</th>
                       <th className="py-3 px-4">Price (PKR)</th>
@@ -833,7 +841,7 @@ export default function StoreManagementPage() {
                       <th className="py-3 px-4 text-right">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#2d3449]/60">
+                  <tbody className="divide-y divide-border/60">
                     {products
                       .filter(
                         (p) =>
@@ -844,7 +852,7 @@ export default function StoreManagementPage() {
                       .map((p) => {
                         const low = p.stock <= p.low_stock_threshold;
                         return (
-                          <tr key={p.id} className="hover:bg-[#171f33]/60">
+                          <tr key={p.id} className="hover:bg-card/60">
                             <td className="py-3 px-4 flex items-center gap-3">
                               {p.images[0] ? (
                                 <Image
@@ -853,27 +861,27 @@ export default function StoreManagementPage() {
                                   width={40}
                                   height={40}
                                   unoptimized
-                                  className="w-10 h-10 object-cover rounded-lg border border-[#2d3449]"
+                                  className="w-10 h-10 object-cover rounded-lg border border-border"
                                 />
                               ) : (
-                                <div className="w-10 h-10 bg-[#222a3d] rounded-lg flex items-center justify-center text-[#bbcabf]">
+                                <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center text-muted-foreground">
                                   <span className="material-symbols-outlined text-[20px]">image</span>
                                 </div>
                               )}
                               <div>
-                                <div className="font-bold text-[#dae2fd]">{p.name}</div>
-                                {p.sku && <div className="text-[11px] text-[#bbcabf] font-mono">SKU: {p.sku}</div>}
+                                <div className="font-bold text-foreground">{p.name}</div>
+                                {p.sku && <div className="text-[11px] text-muted-foreground font-mono">SKU: {p.sku}</div>}
                               </div>
                             </td>
                             <td className="py-3 px-4">
-                              <span className="bg-[#222a3d] text-[#bbcabf] px-2.5 py-0.5 rounded-full text-[11px]">
+                              <span className="bg-muted text-muted-foreground px-2.5 py-0.5 rounded-full text-[11px]">
                                 {p.category || 'General'}
                               </span>
                             </td>
-                            <td className="py-3 px-4 font-bold text-[#4edea3]">
+                            <td className="py-3 px-4 font-bold text-primary">
                               Rs. {Number(p.price_pkr).toLocaleString()}
                               {p.compare_at_price_pkr && (
-                                <span className="text-[11px] text-[#86948a] line-through ml-1.5">
+                                <span className="text-[11px] text-muted-foreground line-through ml-1.5">
                                   Rs. {Number(p.compare_at_price_pkr).toLocaleString()}
                                 </span>
                               )}
@@ -882,8 +890,8 @@ export default function StoreManagementPage() {
                               <span
                                 className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
                                   low
-                                    ? 'bg-[#ef4444]/20 text-[#fca5a5] border border-[#ef4444]/30'
-                                    : 'bg-[#10b981]/20 text-[#4edea3]'
+                                    ? 'bg-destructive/20 text-destructive border border-destructive/30'
+                                    : 'bg-primary/20 text-primary'
                                 }`}
                               >
                                 {p.stock} units {low && '(Low)'}
@@ -892,7 +900,7 @@ export default function StoreManagementPage() {
                             <td className="py-3 px-4">
                               <span
                                 className={`px-2 py-0.5 rounded text-[11px] font-semibold ${
-                                  p.is_active ? 'text-[#4edea3]' : 'text-[#86948a]'
+                                  p.is_active ? 'text-primary' : 'text-muted-foreground'
                                 }`}
                               >
                                 {p.is_active ? 'Active' : 'Draft'}
@@ -901,19 +909,19 @@ export default function StoreManagementPage() {
                             <td className="py-3 px-4 text-right space-x-2">
                               <button
                                 onClick={() => openAdjustStock(p)}
-                                className="text-[#f59e0b] hover:underline text-[12px] font-semibold"
+                                className="text-warning hover:underline text-[12px] font-semibold"
                               >
                                 Stock
                               </button>
                               <button
                                 onClick={() => openEditProduct(p)}
-                                className="text-[#4cd7f6] hover:underline text-[12px] font-semibold"
+                                className="text-secondary hover:underline text-[12px] font-semibold"
                               >
                                 Edit
                               </button>
                               <button
                                 onClick={() => handleArchiveProduct(p.id, p.name)}
-                                className="text-[#ef4444] hover:underline text-[12px] font-semibold"
+                                className="text-destructive hover:underline text-[12px] font-semibold"
                               >
                                 Archive
                               </button>
@@ -923,7 +931,7 @@ export default function StoreManagementPage() {
                       })}
                     {products.length === 0 && (
                       <tr>
-                        <td colSpan={6} className="text-center py-10 text-[#bbcabf]">
+                        <td colSpan={6} className="text-center py-10 text-muted-foreground">
                           No products found. Click &quot;Add Product&quot; to build your catalog.
                         </td>
                       </tr>
@@ -940,8 +948,8 @@ export default function StoreManagementPage() {
           <div className="flex flex-col gap-6">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Inventory &amp; Stock Levels</h3>
-                <p className="text-[13px] text-[#bbcabf]">
+                <h3 className="text-[16px] font-bold text-foreground">Inventory &amp; Stock Levels</h3>
+                <p className="text-[13px] text-muted-foreground">
                   Atomic stock adjustments with auditable reason logs and automated low-stock warnings.
                 </p>
               </div>
@@ -949,18 +957,18 @@ export default function StoreManagementPage() {
                 onClick={() => setInventoryLowOnly(!inventoryLowOnly)}
                 className={`px-3 py-1.5 rounded-xl text-[12px] font-semibold border ${
                   inventoryLowOnly
-                    ? 'bg-[#ef4444] text-white border-[#ef4444]'
-                    : 'bg-[#131b2e] text-[#bbcabf] border-[#2d3449]'
+                    ? 'bg-destructive text-destructive-foreground border-destructive'
+                    : 'bg-surface-low text-muted-foreground border-border'
                 }`}
               >
                 {inventoryLowOnly ? 'Showing Low Stock Only' : 'Filter Low Stock Items'}
               </button>
             </div>
 
-            <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl overflow-hidden">
+            <div className="bg-surface-low border border-border rounded-xl overflow-hidden">
               <table className="w-full text-left text-[13px]">
                 <thead>
-                  <tr className="bg-[#171f33] border-b border-[#2d3449] text-[#bbcabf] text-[11px] uppercase tracking-wider">
+                  <tr className="bg-card border-b border-border text-muted-foreground text-[11px] uppercase tracking-wider">
                     <th className="py-3 px-4">Product Name</th>
                     <th className="py-3 px-4">SKU</th>
                     <th className="py-3 px-4">Available Stock</th>
@@ -969,24 +977,24 @@ export default function StoreManagementPage() {
                     <th className="py-3 px-4 text-right">Adjustment</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2d3449]/60">
+                <tbody className="divide-y divide-border/60">
                   {products
                     .filter((p) => (!inventoryLowOnly ? true : p.stock <= p.low_stock_threshold))
                     .map((p) => {
                       const low = p.stock <= p.low_stock_threshold;
                       return (
-                        <tr key={p.id} className="hover:bg-[#171f33]/60">
-                          <td className="py-3 px-4 font-bold text-[#dae2fd]">{p.name}</td>
-                          <td className="py-3 px-4 font-mono text-[#bbcabf]">{p.sku || '—'}</td>
-                          <td className="py-3 px-4 font-bold text-[#dae2fd]">{p.stock} units</td>
-                          <td className="py-3 px-4 text-[#bbcabf]">{p.low_stock_threshold} units</td>
+                        <tr key={p.id} className="hover:bg-card/60">
+                          <td className="py-3 px-4 font-bold text-foreground">{p.name}</td>
+                          <td className="py-3 px-4 font-mono text-muted-foreground">{p.sku || '—'}</td>
+                          <td className="py-3 px-4 font-bold text-foreground">{p.stock} units</td>
+                          <td className="py-3 px-4 text-muted-foreground">{p.low_stock_threshold} units</td>
                           <td className="py-3 px-4">
                             {low ? (
-                              <span className="bg-[#ef4444]/20 text-[#fca5a5] text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[#ef4444]/40">
+                              <span className="bg-destructive/20 text-destructive text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-destructive/40">
                                 Critical / Low
                               </span>
                             ) : (
-                              <span className="bg-[#10b981]/20 text-[#4edea3] text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+                              <span className="bg-primary/20 text-primary text-[11px] font-bold px-2.5 py-0.5 rounded-full">
                                 Healthy
                               </span>
                             )}
@@ -994,7 +1002,7 @@ export default function StoreManagementPage() {
                           <td className="py-3 px-4 text-right">
                             <button
                               onClick={() => openAdjustStock(p)}
-                              className="bg-[#222a3d] hover:bg-[#2d3449] text-[#4edea3] px-3 py-1 rounded-lg text-[12px] font-semibold border border-[#2d3449]"
+                              className="bg-muted hover:bg-muted text-primary px-3 py-1 rounded-lg text-[12px] font-semibold border border-border"
                             >
                               Update Stock
                             </button>
@@ -1007,25 +1015,25 @@ export default function StoreManagementPage() {
             </div>
 
             {/* Audit Logs */}
-            <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-5 flex flex-col gap-3">
-              <h4 className="text-[14px] font-bold text-[#dae2fd]">Recent Inventory Audit Logs</h4>
+            <div className="bg-surface-low border border-border rounded-xl p-5 flex flex-col gap-3">
+              <h4 className="text-[14px] font-bold text-foreground">Recent Inventory Audit Logs</h4>
               {inventoryLogs.length === 0 ? (
-                <p className="text-[12px] text-[#bbcabf]">No inventory change logs recorded yet.</p>
+                <p className="text-[12px] text-muted-foreground">No inventory change logs recorded yet.</p>
               ) : (
-                <div className="divide-y divide-[#2d3449]/60 text-[12px]">
+                <div className="divide-y divide-border/60 text-[12px]">
                   {inventoryLogs.slice(0, 8).map((log) => (
                     <div key={log.id} className="py-2.5 flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <span
                           className={`font-mono font-bold ${
-                            log.delta > 0 ? 'text-[#4edea3]' : log.delta < 0 ? 'text-[#ef4444]' : 'text-[#bbcabf]'
+                            log.delta > 0 ? 'text-primary' : log.delta < 0 ? 'text-destructive' : 'text-muted-foreground'
                           }`}
                         >
                           {log.delta > 0 ? `+${log.delta}` : log.delta}
                         </span>
-                        <span className="text-[#dae2fd]">Stock adjusted ({log.reason.replace('_', ' ')})</span>
+                        <span className="text-foreground">Stock adjusted ({log.reason.replace('_', ' ')})</span>
                       </div>
-                      <div className="text-[#bbcabf] text-[11px] font-mono">
+                      <div className="text-muted-foreground text-[11px] font-mono">
                         {new Date(log.created_at).toLocaleString()}
                       </div>
                     </div>
@@ -1047,8 +1055,8 @@ export default function StoreManagementPage() {
                     onClick={() => setOrderStatusFilter(st)}
                     className={`px-3 py-1.5 rounded-xl text-[12px] font-semibold capitalize whitespace-nowrap ${
                       orderStatusFilter === st
-                        ? 'bg-[#4edea3] text-[#003824]'
-                        : 'bg-[#131b2e] text-[#bbcabf] hover:text-[#dae2fd] border border-[#2d3449]'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-surface-low text-muted-foreground hover:text-foreground border border-border'
                     }`}
                   >
                     {st}
@@ -1057,21 +1065,21 @@ export default function StoreManagementPage() {
               </div>
 
               <div className="relative w-full md:w-72">
-                <span className="material-symbols-outlined absolute left-3 top-2.5 text-[#bbcabf] text-[18px]">search</span>
+                <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted-foreground text-[18px]">search</span>
                 <input
                   type="text"
                   placeholder="Search order #, customer, phone..."
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
-                  className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl pl-9 pr-4 py-2 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                  className="w-full bg-surface-low border border-border rounded-xl pl-9 pr-4 py-2 text-[13px] text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
 
-            <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl overflow-hidden shadow-sm">
+            <div className="bg-surface-low border border-border rounded-xl overflow-hidden shadow-sm">
               <table className="w-full text-left text-[13px]">
                 <thead>
-                  <tr className="bg-[#171f33] border-b border-[#2d3449] text-[#bbcabf] text-[11px] uppercase tracking-wider">
+                  <tr className="bg-card border-b border-border text-muted-foreground text-[11px] uppercase tracking-wider">
                     <th className="py-3 px-4">Order #</th>
                     <th className="py-3 px-4">Customer &amp; City</th>
                     <th className="py-3 px-4">Payment</th>
@@ -1080,7 +1088,7 @@ export default function StoreManagementPage() {
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2d3449]/60">
+                <tbody className="divide-y divide-border/60">
                   {orders
                     .filter((o) => (orderStatusFilter === 'all' ? true : o.status === orderStatusFilter))
                     .filter(
@@ -1092,26 +1100,26 @@ export default function StoreManagementPage() {
                     .map((o) => {
                       const meta = getOrderStatusMeta(o.status);
                       return (
-                        <tr key={o.id} className="hover:bg-[#171f33]/60">
+                        <tr key={o.id} className="hover:bg-card/60">
                           <td className="py-3 px-4">
-                            <div className="font-mono font-bold text-[#dae2fd]">{o.order_number}</div>
-                            <div className="text-[11px] text-[#bbcabf]">
+                            <div className="font-mono font-bold text-foreground">{o.order_number}</div>
+                            <div className="text-[11px] text-muted-foreground">
                               {new Date(o.created_at).toLocaleDateString()}
                             </div>
                           </td>
                           <td className="py-3 px-4">
-                            <div className="font-bold text-[#dae2fd]">{o.customer_name}</div>
-                            <div className="text-[11px] text-[#bbcabf]">
+                            <div className="font-bold text-foreground">{o.customer_name}</div>
+                            <div className="text-[11px] text-muted-foreground">
                               {o.city} • {o.customer_phone}
                             </div>
                           </td>
                           <td className="py-3 px-4">
-                            <span className="bg-[#222a3d] text-[#bbcabf] px-2 py-0.5 rounded text-[11px] font-mono uppercase">
+                            <span className="bg-muted text-muted-foreground px-2 py-0.5 rounded text-[11px] font-mono uppercase">
                               {o.payment_method}
                             </span>
-                            <div className="text-[11px] text-[#86948a] capitalize mt-0.5">{o.payment_status}</div>
+                            <div className="text-[11px] text-muted-foreground capitalize mt-0.5">{o.payment_status}</div>
                           </td>
-                          <td className="py-3 px-4 font-bold text-[#4edea3]">
+                          <td className="py-3 px-4 font-bold text-primary">
                             Rs. {Number(o.total_pkr).toLocaleString()}
                           </td>
                           <td className="py-3 px-4">
@@ -1128,13 +1136,13 @@ export default function StoreManagementPage() {
                                 setSelectedOrder(o);
                                 setOrderDetailModalOpen(true);
                               }}
-                              className="text-[#4edea3] hover:underline text-[12px] font-semibold"
+                              className="text-primary hover:underline text-[12px] font-semibold"
                             >
                               Manage
                             </button>
                             <button
                               onClick={() => handleViewInvoice(o.id)}
-                              className="text-[#4cd7f6] hover:underline text-[12px] font-semibold"
+                              className="text-secondary hover:underline text-[12px] font-semibold"
                             >
                               Invoice
                             </button>
@@ -1144,7 +1152,7 @@ export default function StoreManagementPage() {
                     })}
                   {orders.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="text-center py-10 text-[#bbcabf]">
+                      <td colSpan={6} className="text-center py-10 text-muted-foreground">
                         No orders recorded matching your filter.
                       </td>
                     </tr>
@@ -1160,27 +1168,27 @@ export default function StoreManagementPage() {
           <div className="flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Customer Profiles &amp; Lifetime Value</h3>
-                <p className="text-[13px] text-[#bbcabf]">
+                <h3 className="text-[16px] font-bold text-foreground">Customer Profiles &amp; Lifetime Value</h3>
+                <p className="text-[13px] text-muted-foreground">
                   Aggregated directory of customers who placed orders on your store.
                 </p>
               </div>
               <div className="relative w-72">
-                <span className="material-symbols-outlined absolute left-3 top-2.5 text-[#bbcabf] text-[18px]">search</span>
+                <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted-foreground text-[18px]">search</span>
                 <input
                   type="text"
                   placeholder="Search customer by name or phone..."
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
-                  className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl pl-9 pr-4 py-2 text-[13px] text-[#dae2fd] focus:outline-none focus:border-[#4edea3]"
+                  className="w-full bg-surface-low border border-border rounded-xl pl-9 pr-4 py-2 text-[13px] text-foreground focus:outline-none focus:border-primary"
                 />
               </div>
             </div>
 
-            <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl overflow-hidden shadow-sm">
+            <div className="bg-surface-low border border-border rounded-xl overflow-hidden shadow-sm">
               <table className="w-full text-left text-[13px]">
                 <thead>
-                  <tr className="bg-[#171f33] border-b border-[#2d3449] text-[#bbcabf] text-[11px] uppercase tracking-wider">
+                  <tr className="bg-card border-b border-border text-muted-foreground text-[11px] uppercase tracking-wider">
                     <th className="py-3 px-4">Customer Name</th>
                     <th className="py-3 px-4">Contact Info</th>
                     <th className="py-3 px-4">City / Area</th>
@@ -1188,7 +1196,7 @@ export default function StoreManagementPage() {
                     <th className="py-3 px-4 text-right">Lifetime Spend</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#2d3449]/60">
+                <tbody className="divide-y divide-border/60">
                   {customers
                     .filter(
                       (c) =>
@@ -1197,22 +1205,22 @@ export default function StoreManagementPage() {
                         (c.city && c.city.toLowerCase().includes(customerSearch.toLowerCase()))
                     )
                     .map((c) => (
-                      <tr key={c.id} className="hover:bg-[#171f33]/60">
-                        <td className="py-3 px-4 font-bold text-[#dae2fd]">{c.full_name}</td>
+                      <tr key={c.id} className="hover:bg-card/60">
+                        <td className="py-3 px-4 font-bold text-foreground">{c.full_name}</td>
                         <td className="py-3 px-4">
-                          <div className="text-[#dae2fd]">{c.phone}</div>
-                          {c.email && <div className="text-[11px] text-[#bbcabf]">{c.email}</div>}
+                          <div className="text-foreground">{c.phone}</div>
+                          {c.email && <div className="text-[11px] text-muted-foreground">{c.email}</div>}
                         </td>
-                        <td className="py-3 px-4 text-[#bbcabf]">{c.city || '—'}</td>
-                        <td className="py-3 px-4 font-semibold text-[#dae2fd]">{c.total_orders} orders</td>
-                        <td className="py-3 px-4 text-right font-bold text-[#4edea3]">
+                        <td className="py-3 px-4 text-muted-foreground">{c.city || '—'}</td>
+                        <td className="py-3 px-4 font-semibold text-foreground">{c.total_orders} orders</td>
+                        <td className="py-3 px-4 text-right font-bold text-primary">
                           Rs. {Number(c.total_spend_pkr).toLocaleString()}
                         </td>
                       </tr>
                     ))}
                   {customers.length === 0 && (
                     <tr>
-                      <td colSpan={5} className="text-center py-10 text-[#bbcabf]">
+                      <td colSpan={5} className="text-center py-10 text-muted-foreground">
                         No customer accounts aggregated yet.
                       </td>
                     </tr>
@@ -1227,8 +1235,8 @@ export default function StoreManagementPage() {
         {activeTab === 'payments' && (
           <div className="flex flex-col gap-6">
             <div>
-              <h3 className="text-[16px] font-bold text-[#dae2fd]">Payment Method Configuration</h3>
-              <p className="text-[13px] text-[#bbcabf]">
+              <h3 className="text-[16px] font-bold text-foreground">Payment Method Configuration</h3>
+              <p className="text-[13px] text-muted-foreground">
                 Truthful status of local and international payment methods for your storefront.
               </p>
             </div>
@@ -1237,37 +1245,37 @@ export default function StoreManagementPage() {
               {paymentProviders.map((prov) => (
                 <div
                   key={prov.id}
-                  className="bg-[#131b2e] border border-[#2d3449] rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-sm"
+                  className="bg-surface-low border border-border rounded-2xl p-6 flex flex-col justify-between gap-4 shadow-sm"
                 >
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center justify-between">
-                      <h4 className="text-[16px] font-bold text-[#dae2fd]">{prov.name}</h4>
+                      <h4 className="text-[16px] font-bold text-foreground">{prov.name}</h4>
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${
                           prov.status === 'active'
-                            ? 'bg-[#10b981]/20 text-[#4edea3] border border-[#10b981]/40'
+                            ? 'bg-primary/20 text-primary border border-primary/40'
                             : prov.status === 'unsupported'
-                            ? 'bg-[#6b7280]/20 text-[#9ca3af]'
-                            : 'bg-[#d97706]/20 text-[#f59e0b]'
+                            ? 'bg-muted text-muted-foreground'
+                            : 'bg-warning/20 text-warning'
                         }`}
                       >
                         {prov.status.replace('_', ' ')}
                       </span>
                     </div>
-                    <p className="text-[13px] text-[#bbcabf] leading-relaxed">{prov.description}</p>
+                    <p className="text-[13px] text-muted-foreground leading-relaxed">{prov.description}</p>
                     {prov.notes && (
-                      <div className="bg-[#171f33] p-3 rounded-xl border border-[#2d3449] text-[12px] text-[#4cd7f6] mt-2">
+                      <div className="bg-card p-3 rounded-xl border border-border text-[12px] text-secondary mt-2">
                         {prov.notes}
                       </div>
                     )}
                   </div>
 
                   {prov.setupInstructions && (
-                    <div className="border-t border-[#2d3449] pt-3">
-                      <span className="text-[11px] font-bold text-[#bbcabf] uppercase tracking-wider block mb-1">
+                    <div className="border-t border-border pt-3">
+                      <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block mb-1">
                         Configuration Guide:
                       </span>
-                      <ul className="text-[11px] text-[#86948a] space-y-0.5">
+                      <ul className="text-[11px] text-muted-foreground space-y-0.5">
                         {prov.setupInstructions.map((step, idx) => (
                           <li key={idx}>{step}</li>
                         ))}
@@ -1284,131 +1292,131 @@ export default function StoreManagementPage() {
       {/* ─── MODAL: ADD / EDIT PRODUCT ─────────────────────────────────────── */}
       {productModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#131b2e] border border-[#2d3449] rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-[#2d3449] pb-3">
-              <h3 className="text-[16px] font-bold text-[#dae2fd]">
+          <div className="bg-surface-low border border-border rounded-2xl max-w-lg w-full p-6 shadow-2xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <h3 className="text-[16px] font-bold text-foreground">
                 {editingProduct ? 'Edit Product' : 'Add New Product'}
               </h3>
-              <button onClick={() => setProductModalOpen(false)} className="text-[#bbcabf] hover:text-white">
+              <button onClick={() => setProductModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
 
             <form onSubmit={handleSaveProduct} className="flex flex-col gap-3 text-[13px]">
               <div>
-                <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Product Title *</label>
+                <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Product Title *</label>
                 <input
                   type="text"
                   required
                   value={productForm.name}
                   onChange={(e) => setProductForm({ ...productForm, name: e.target.value })}
                   placeholder="e.g. Classic Embroidered Kurti"
-                  className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                  className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Selling Price (PKR) *</label>
+                  <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Selling Price (PKR) *</label>
                   <input
                     type="number"
                     required
                     min={0}
                     value={productForm.price_pkr}
                     onChange={(e) => setProductForm({ ...productForm, price_pkr: Number(e.target.value) })}
-                    className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                    className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Original Price (PKR)</label>
+                  <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Original Price (PKR)</label>
                   <input
                     type="number"
                     min={0}
                     placeholder="Compare-at price"
                     value={productForm.compare_at_price_pkr}
                     onChange={(e) => setProductForm({ ...productForm, compare_at_price_pkr: e.target.value })}
-                    className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                    className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">SKU / Code</label>
+                  <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">SKU / Code</label>
                   <input
                     type="text"
                     placeholder="PRD-001"
                     value={productForm.sku}
                     onChange={(e) => setProductForm({ ...productForm, sku: e.target.value })}
-                    className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                    className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Stock Count</label>
+                  <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Stock Count</label>
                   <input
                     type="number"
                     min={0}
                     value={productForm.stock}
                     onChange={(e) => setProductForm({ ...productForm, stock: Number(e.target.value) })}
-                    className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                    className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Low Alert Limit</label>
+                  <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Low Alert Limit</label>
                   <input
                     type="number"
                     min={0}
                     value={productForm.low_stock_threshold}
                     onChange={(e) => setProductForm({ ...productForm, low_stock_threshold: Number(e.target.value) })}
-                    className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                    className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Category</label>
+                <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Category</label>
                 <input
                   type="text"
                   placeholder="e.g. Apparel, Footwear, Handicrafts"
                   value={productForm.category}
                   onChange={(e) => setProductForm({ ...productForm, category: e.target.value })}
-                  className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                  className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Product Images (URLs or upload)</label>
+                <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Product Images (URLs or upload)</label>
                 <input
                   type="url"
                   placeholder="https://... (comma-separated)"
                   value={productForm.images}
                   onChange={(e) => setProductForm({ ...productForm, images: e.target.value })}
-                  className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                  className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                 />
                 <input
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   disabled={actionLoading}
                   onChange={(e) => { void handleUploadProductImage(e.target.files?.[0]); e.target.value = ''; }}
-                  className="mt-2 w-full text-[11px] text-[#bbcabf] file:mr-2 file:px-2 file:py-1 file:rounded-lg file:bg-[#4edea3] file:text-[#003824] file:font-bold"
+                  className="mt-2 w-full text-[11px] text-muted-foreground file:mr-2 file:px-2 file:py-1 file:rounded-lg file:bg-primary file:text-primary-foreground file:font-bold"
                 />
-                <p className="text-[10px] text-[#86948a] mt-1">Uploads use the owner-controlled Supabase Storage bucket; max 5 MB per image.</p>
+                <p className="text-[10px] text-muted-foreground mt-1">Uploads use the owner-controlled Supabase Storage bucket; max 5 MB per image.</p>
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Marketing Description</label>
+                <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Marketing Description</label>
                 <textarea
                   rows={3}
                   placeholder="Compelling description of the product and sizing details..."
                   value={productForm.description}
                   onChange={(e) => setProductForm({ ...productForm, description: e.target.value })}
-                  className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                  className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                 />
                 <div className="mt-2 grid grid-cols-2 gap-2">
                   <select
                     value={aiTone}
                     onChange={(e) => setAiTone(e.target.value)}
-                    className="bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="bg-card border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   >
                     <option value="professional">Tone: Professional</option>
                     <option value="friendly">Tone: Friendly</option>
@@ -1418,7 +1426,7 @@ export default function StoreManagementPage() {
                   <select
                     value={aiLanguage}
                     onChange={(e) => setAiLanguage(e.target.value)}
-                    className="bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="bg-card border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   >
                     <option value="en">English</option>
                     <option value="ur_roman">Roman Urdu</option>
@@ -1429,18 +1437,18 @@ export default function StoreManagementPage() {
                   placeholder="SEO keywords (comma-separated)"
                   value={aiKeywords}
                   onChange={(e) => setAiKeywords(e.target.value)}
-                  className="mt-2 w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                  className="mt-2 w-full bg-card border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                 />
                 <button
                   type="button"
                   onClick={() => void handleGenerateDescription()}
                   disabled={aiBusy || !editingProduct}
-                  className="mt-2 px-3 py-2 rounded-xl border border-[#4cd7f6]/40 text-[12px] font-bold text-[#4cd7f6] disabled:opacity-40"
+                  className="mt-2 px-3 py-2 rounded-xl border border-secondary/40 text-[12px] font-bold text-secondary disabled:opacity-40"
                 >
                   {aiBusy ? 'Generating...' : 'Generate AI description (review before saving)'}
                 </button>
                 {aiChecks.length > 0 && (
-                  <p className="mt-1 text-[11px] text-[#f59e0b]">{aiChecks.join(' · ')}</p>
+                  <p className="mt-1 text-[11px] text-warning">{aiChecks.join(' · ')}</p>
                 )}
               </div>
 
@@ -1450,25 +1458,25 @@ export default function StoreManagementPage() {
                   id="is_active"
                   checked={productForm.is_active}
                   onChange={(e) => setProductForm({ ...productForm, is_active: e.target.checked })}
-                  className="rounded text-[#4edea3] focus:ring-[#4edea3]"
+                  className="rounded text-primary focus:ring-primary"
                 />
-                <label htmlFor="is_active" className="text-[12px] text-[#dae2fd]">
+                <label htmlFor="is_active" className="text-[12px] text-foreground">
                   Active for customer purchase on storefront
                 </label>
               </div>
 
-              <div className="flex justify-end gap-3 pt-3 border-t border-[#2d3449]">
+              <div className="flex justify-end gap-3 pt-3 border-t border-border">
                 <button
                   type="button"
                   onClick={() => setProductModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-[#bbcabf] hover:text-white"
+                  className="px-4 py-2 rounded-xl text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-5 py-2 rounded-xl font-bold shadow-md"
+                  className="bg-primary hover:bg-primary/90 text-primary-foreground px-5 py-2 rounded-xl font-bold shadow-md"
                 >
                   {actionLoading ? 'Saving...' : editingProduct ? 'Save Changes' : 'Create Product'}
                 </button>
@@ -1481,33 +1489,33 @@ export default function StoreManagementPage() {
       {/* ─── MODAL: ADJUST STOCK ───────────────────────────────────────────── */}
       {stockModalOpen && adjustingProduct && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#131b2e] border border-[#2d3449] rounded-2xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4">
-            <h3 className="text-[16px] font-bold text-[#dae2fd]">Update Inventory</h3>
-            <p className="text-[12px] text-[#bbcabf]">
-              Product: <span className="text-[#4edea3] font-bold">{adjustingProduct.name}</span>
+          <div className="bg-surface-low border border-border rounded-2xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4">
+            <h3 className="text-[16px] font-bold text-foreground">Update Inventory</h3>
+            <p className="text-[12px] text-muted-foreground">
+              Product: <span className="text-primary font-bold">{adjustingProduct.name}</span>
               <br />
               Current Available Stock: <span className="font-bold">{adjustingProduct.stock} units</span>
             </p>
 
             <form onSubmit={handleSaveStockAdjustment} className="flex flex-col gap-3 text-[13px]">
               <div>
-                <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">New Total Stock *</label>
+                <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">New Total Stock *</label>
                 <input
                   type="number"
                   min={0}
                   required
                   value={adjustStockForm.new_stock}
                   onChange={(e) => setAdjustStockForm({ ...adjustStockForm, new_stock: Number(e.target.value) })}
-                  className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none font-bold text-[16px]"
+                  className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none font-bold text-[16px]"
                 />
               </div>
 
               <div>
-                <label className="block text-[11px] uppercase font-bold text-[#bbcabf] mb-1">Reason for Audit Log *</label>
+                <label className="block text-[11px] uppercase font-bold text-muted-foreground mb-1">Reason for Audit Log *</label>
                 <select
                   value={adjustStockForm.reason}
                   onChange={(e) => setAdjustStockForm({ ...adjustStockForm, reason: e.target.value })}
-                  className="w-full bg-[#171f33] border border-[#2d3449] rounded-xl px-3 py-2 text-[#dae2fd] focus:border-[#4edea3] focus:outline-none"
+                  className="w-full bg-card border border-border rounded-xl px-3 py-2 text-foreground focus:border-primary focus:outline-none"
                 >
                   <option value="manual_adjustment">Manual Inventory Count</option>
                   <option value="restock">Batch Restock / Delivery</option>
@@ -1520,14 +1528,14 @@ export default function StoreManagementPage() {
                 <button
                   type="button"
                   onClick={() => setStockModalOpen(false)}
-                  className="px-3 py-1.5 text-[#bbcabf]"
+                  className="px-3 py-1.5 text-muted-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={actionLoading}
-                  className="bg-[#4edea3] text-[#003824] px-4 py-1.5 rounded-xl font-bold"
+                  className="bg-primary text-primary-foreground px-4 py-1.5 rounded-xl font-bold"
                 >
                   {actionLoading ? 'Updating...' : 'Save Stock'}
                 </button>
@@ -1540,46 +1548,46 @@ export default function StoreManagementPage() {
       {/* ─── MODAL: ORDER DETAILS & TRANSITIONS ────────────────────────────── */}
       {orderDetailModalOpen && selectedOrder && (
         <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#131b2e] border border-[#2d3449] rounded-2xl max-w-xl w-full p-6 shadow-2xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto text-[13px]">
-            <div className="flex items-center justify-between border-b border-[#2d3449] pb-3">
+          <div className="bg-surface-low border border-border rounded-2xl max-w-xl w-full p-6 shadow-2xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto text-[13px]">
+            <div className="flex items-center justify-between border-b border-border pb-3">
               <div>
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Order #{selectedOrder.order_number}</h3>
-                <span className="text-[11px] text-[#bbcabf]">
+                <h3 className="text-[16px] font-bold text-foreground">Order #{selectedOrder.order_number}</h3>
+                <span className="text-[11px] text-muted-foreground">
                   Placed on {new Date(selectedOrder.created_at).toLocaleString()}
                 </span>
               </div>
-              <button onClick={() => setOrderDetailModalOpen(false)} className="text-[#bbcabf] hover:text-white">
+              <button onClick={() => setOrderDetailModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 bg-[#171f33] p-4 rounded-xl border border-[#2d3449]">
+            <div className="grid grid-cols-2 gap-3 bg-card p-4 rounded-xl border border-border">
               <div>
-                <span className="text-[11px] text-[#bbcabf] uppercase font-bold block mb-1">Customer Details</span>
-                <div className="font-bold text-[#dae2fd]">{selectedOrder.customer_name}</div>
-                <div className="text-[#bbcabf]">{selectedOrder.customer_phone}</div>
-                {selectedOrder.customer_email && <div className="text-[#bbcabf]">{selectedOrder.customer_email}</div>}
+                <span className="text-[11px] text-muted-foreground uppercase font-bold block mb-1">Customer Details</span>
+                <div className="font-bold text-foreground">{selectedOrder.customer_name}</div>
+                <div className="text-muted-foreground">{selectedOrder.customer_phone}</div>
+                {selectedOrder.customer_email && <div className="text-muted-foreground">{selectedOrder.customer_email}</div>}
               </div>
               <div>
-                <span className="text-[11px] text-[#bbcabf] uppercase font-bold block mb-1">Delivery Address</span>
-                <div className="text-[#dae2fd] leading-snug">{selectedOrder.shipping_address}</div>
-                <div className="font-semibold text-[#4edea3] mt-1">{selectedOrder.city}</div>
+                <span className="text-[11px] text-muted-foreground uppercase font-bold block mb-1">Delivery Address</span>
+                <div className="text-foreground leading-snug">{selectedOrder.shipping_address}</div>
+                <div className="font-semibold text-primary mt-1">{selectedOrder.city}</div>
               </div>
             </div>
 
             {/* Line items list */}
             <div>
-              <span className="text-[11px] text-[#bbcabf] uppercase font-bold block mb-2">Ordered Items</span>
-              <div className="divide-y divide-[#2d3449]/60 border border-[#2d3449] rounded-xl overflow-hidden">
+              <span className="text-[11px] text-muted-foreground uppercase font-bold block mb-2">Ordered Items</span>
+              <div className="divide-y divide-border/60 border border-border rounded-xl overflow-hidden">
                 {(selectedOrder.items || []).map((item, idx) => (
-                  <div key={idx} className="p-3 bg-[#171f33] flex justify-between items-center">
+                  <div key={idx} className="p-3 bg-card flex justify-between items-center">
                     <div>
-                      <div className="font-bold text-[#dae2fd]">{item.name}</div>
-                      <div className="text-[11px] text-[#bbcabf]">
+                      <div className="font-bold text-foreground">{item.name}</div>
+                      <div className="text-[11px] text-muted-foreground">
                         Qty: {item.quantity} × Rs. {Number(item.unit_price_pkr).toLocaleString()}
                       </div>
                     </div>
-                    <div className="font-bold text-[#4edea3]">
+                    <div className="font-bold text-primary">
                       Rs. {Number(item.total_price_pkr).toLocaleString()}
                     </div>
                   </div>
@@ -1588,29 +1596,29 @@ export default function StoreManagementPage() {
             </div>
 
             {/* Status Transition Control */}
-            <div className="bg-[#171f33] p-4 rounded-xl border border-[#2d3449] flex flex-col gap-2">
-              <span className="text-[11px] text-[#bbcabf] uppercase font-bold">Fulfilment Pipeline Step</span>
+            <div className="bg-card p-4 rounded-xl border border-border flex flex-col gap-2">
+              <span className="text-[11px] text-muted-foreground uppercase font-bold">Fulfilment Pipeline Step</span>
               <div className="flex items-center gap-2">
-                <span className="text-[12px] text-[#bbcabf]">Current Status:</span>
-                <span className="font-bold capitalize text-[#4edea3]">{selectedOrder.status}</span>
+                <span className="text-[12px] text-muted-foreground">Current Status:</span>
+                <span className="font-bold capitalize text-primary">{selectedOrder.status}</span>
               </div>
 
               {ALLOWED_STATUS_TRANSITIONS[selectedOrder.status]?.length > 0 ? (
                 <div className="flex flex-wrap items-center gap-2 pt-2">
-                  <span className="text-[12px] text-[#bbcabf]">Advance to:</span>
+                  <span className="text-[12px] text-muted-foreground">Advance to:</span>
                   {ALLOWED_STATUS_TRANSITIONS[selectedOrder.status].map((target) => (
                     <button
                       key={target}
                       onClick={() => handleTransitionStatus(selectedOrder.id, target)}
                       disabled={actionLoading}
-                      className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-3 py-1 rounded-lg text-[12px] font-bold capitalize transition-all"
+                      className="bg-primary hover:bg-primary/90 text-primary-foreground px-3 py-1 rounded-lg text-[12px] font-bold capitalize transition-all"
                     >
                       Mark as {target}
                     </button>
                   ))}
                 </div>
               ) : (
-                <p className="text-[11px] text-[#86948a] italic">
+                <p className="text-[11px] text-muted-foreground italic">
                   This order has reached its final state ({selectedOrder.status}).
                 </p>
               )}
@@ -1619,14 +1627,14 @@ export default function StoreManagementPage() {
             <div className="flex justify-between items-center pt-2">
               <button
                 onClick={() => handleViewInvoice(selectedOrder.id)}
-                className="bg-[#222a3d] hover:bg-[#2d3449] text-[#4cd7f6] px-4 py-2 rounded-xl text-[12px] font-semibold flex items-center gap-1 border border-[#2d3449]"
+                className="bg-muted hover:bg-muted text-secondary px-4 py-2 rounded-xl text-[12px] font-semibold flex items-center gap-1 border border-border"
               >
                 <span className="material-symbols-outlined text-[16px]">receipt</span>
                 <span>Generate Official Invoice</span>
               </button>
               <button
                 onClick={() => setOrderDetailModalOpen(false)}
-                className="bg-[#222a3d] text-[#dae2fd] px-4 py-2 rounded-xl font-semibold"
+                className="bg-muted text-foreground px-4 py-2 rounded-xl font-semibold"
               >
                 Close
               </button>
@@ -1638,10 +1646,10 @@ export default function StoreManagementPage() {
       {/* ─── MODAL: INVOICE VIEWER ─────────────────────────────────────────── */}
       {invoiceModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-            <div className="bg-[#0b1326] px-6 py-3 flex items-center justify-between text-white">
+          <div className="bg-card rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div className="bg-background px-6 py-3 flex items-center justify-between text-foreground">
               <span className="text-[13px] font-bold">Printable Tax Invoice Preview</span>
-              <button onClick={() => setInvoiceModalOpen(false)} className="text-gray-400 hover:text-white">
+              <button onClick={() => setInvoiceModalOpen(false)} className="text-muted-foreground hover:text-foreground">
                 <span className="material-symbols-outlined">close</span>
               </button>
             </div>

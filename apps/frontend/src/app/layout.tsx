@@ -6,6 +6,8 @@ import Scene3DBackground from '@/components/ui/Scene3DBackground';
 import MouseGlow from '@/components/ui/MouseGlow';
 import PageTransition from '@/components/ui/PageTransition';
 import CookieConsent from '@/components/CookieConsent';
+import ThemeProvider from '@/components/ui-theme/ThemeProvider';
+import { getThemeBootstrapScript } from '@/lib/ui-theme/bootstrap';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -54,8 +56,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`dark ${inter.variable} ${plusJakartaSans.variable}`}>
+    <html lang="en" className={`${inter.variable} ${plusJakartaSans.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: getThemeBootstrapScript() }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- App Router root layout loads the icon font once for the whole app */}
@@ -64,19 +67,21 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans antialiased selection:bg-[#10b981]/30 selection:text-[#4edea3]">
-        <Scene3DBackground />
-        <MouseGlow />
-        <PageTransition />
-        {children}
-        <footer className="border-t border-white/10 px-5 py-8 text-center text-sm text-[var(--on-surface-variant)]">
-          <nav aria-label="Legal links" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
-            <Link href="/privacy" className="underline-offset-4 hover:text-[var(--primary)] hover:underline">Privacy Policy</Link>
-            <Link href="/terms" className="underline-offset-4 hover:text-[var(--primary)] hover:underline">Terms &amp; Conditions</Link>
-          </nav>
-          <p className="mt-4">© {new Date().getFullYear()} FeasibilityAdvisor. Estimates are informational, not professional advice.</p>
-        </footer>
-        <CookieConsent />
+      <body className="min-h-screen bg-background text-foreground font-sans antialiased selection:bg-primary/30 selection:text-primary">
+        <ThemeProvider>
+          <Scene3DBackground />
+          <MouseGlow />
+          <PageTransition />
+          {children}
+          <footer className="border-t border-border px-5 py-8 text-center text-sm text-muted-foreground">
+            <nav aria-label="Legal links" className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
+              <Link href="/privacy" className="underline-offset-4 hover:text-primary hover:underline">Privacy Policy</Link>
+              <Link href="/terms" className="underline-offset-4 hover:text-primary hover:underline">Terms &amp; Conditions</Link>
+            </nav>
+            <p className="mt-4">© {new Date().getFullYear()} FeasibilityAdvisor. Estimates are informational, not professional advice.</p>
+          </footer>
+          <CookieConsent />
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -47,7 +47,7 @@ function buildPopup(title: string, rows: Array<[string, string]>): HTMLElement {
   container.style.minWidth = '170px';
   container.style.fontFamily = 'sans-serif';
   container.style.fontSize = '12px';
-  container.style.color = '#111827';
+  container.style.color = 'var(--foreground)';
 
   const heading = document.createElement('strong');
   heading.textContent = sanitizeMapText(title);
@@ -59,7 +59,7 @@ function buildPopup(title: string, rows: Array<[string, string]>): HTMLElement {
     const line = document.createElement('div');
     const key = document.createElement('span');
     key.textContent = `${label}: `;
-    key.style.color = '#4b5563';
+    key.style.color = 'var(--muted-foreground)';
     const val = document.createElement('span');
     val.textContent = sanitizeMapText(value);
     line.append(key, val);
@@ -163,7 +163,7 @@ export default function CompetitorMap({
       }).addTo(map);
 
       const centerIcon = L.divIcon({
-        html: '<div style="background:#4edea3;width:18px;height:18px;border-radius:50%;border:3px solid #0b1326;box-shadow:0 0 10px #4edea3;"></div>',
+        html: '<div style="background:var(--success);width:18px;height:18px;border-radius:50%;border:3px solid var(--background);box-shadow:0 0 10px var(--success);"></div>',
         className: 'custom-map-center-pin',
         iconSize: [18, 18],
         iconAnchor: [9, 9],
@@ -177,8 +177,8 @@ export default function CompetitorMap({
         .openPopup();
 
       L.circle([Number(centerLat), Number(centerLng)], {
-        color: '#4edea3',
-        fillColor: '#4edea3',
+        color: 'var(--primary)',
+        fillColor: 'var(--primary)',
         fillOpacity: 0.12,
         radius: Number(radiusKm) * 1000,
         weight: 2,
@@ -212,7 +212,7 @@ export default function CompetitorMap({
     for (const competitor of competitors) {
       if (!isValidMapCoordinate(competitor.lat, competitor.lng)) continue;
       const icon = L.divIcon({
-        html: '<div style="background:#4cd7f6;width:14px;height:14px;border-radius:50%;border:2px solid #0b1326;box-shadow:0 0 8px #4cd7f6;"></div>',
+        html: '<div style="background:var(--info);width:14px;height:14px;border-radius:50%;border:2px solid var(--background);box-shadow:0 0 8px var(--info);"></div>',
         className: 'custom-map-competitor-pin',
         iconSize: [14, 14],
         iconAnchor: [7, 7],
@@ -235,9 +235,9 @@ export default function CompetitorMap({
 
     for (const area of rentAreas) {
       if (!isValidMapCoordinate(area.lat, area.lng)) continue;
-      const color = area.intensityBand?.color ?? '#4cd7f6';
+      const color = area.intensityBand?.color ?? 'var(--secondary)';
       const icon = L.divIcon({
-        html: `<div style="background:${color};width:12px;height:12px;border-radius:3px;border:2px solid #0b1326;box-shadow:0 0 8px ${color};"></div>`,
+        html: `<div style="background:${color};width:12px;height:12px;border-radius:3px;border:2px solid var(--background);box-shadow:0 0 8px ${color};"></div>`,
         className: 'custom-map-rent-pin',
         iconSize: [12, 12],
         iconAnchor: [6, 6],
@@ -269,8 +269,8 @@ export default function CompetitorMap({
         style={{
           height,
           width: '100%',
-          backgroundColor: '#0d1829',
-          border: '1px solid #2d3449',
+          backgroundColor: 'var(--surface-lowest)',
+          border: '1px solid var(--border)',
           borderRadius: '0.75rem',
           overflow: 'hidden',
         }}
@@ -286,8 +286,8 @@ export default function CompetitorMap({
             textAlign: 'center',
             fontSize: '0.82rem',
             lineHeight: 1.6,
-            color: '#fca5a5',
-            backgroundColor: '#0d1829',
+            color: 'var(--destructive)',
+            backgroundColor: 'var(--surface-lowest)',
             borderRadius: '0.75rem',
           }}
         >
@@ -304,9 +304,9 @@ export default function CompetitorMap({
             zIndex: 500,
             maxWidth: 'calc(100% - 20px)',
             fontSize: '0.72rem',
-            backgroundColor: '#171f33ee',
-            border: '1px solid #2d3449',
-            color: status === 'failed' ? '#fca5a5' : '#dae2fd',
+            backgroundColor: 'color-mix(in srgb, var(--card) 93%, transparent)',
+            border: '1px solid var(--border)',
+            color: status === 'failed' ? 'var(--destructive)' : 'var(--foreground)',
             padding: '6px 10px',
             borderRadius: '6px',
             lineHeight: 1.4,
@@ -324,9 +324,9 @@ export default function CompetitorMap({
           zIndex: 500,
           maxWidth: 'calc(100% - 20px)',
           fontSize: '0.68rem',
-          backgroundColor: '#171f33ee',
-          border: '1px solid #2d3449',
-          color: '#dae2fd',
+          backgroundColor: 'color-mix(in srgb, var(--card) 93%, transparent)',
+          border: '1px solid var(--border)',
+          color: 'var(--foreground)',
           padding: '6px 10px',
           borderRadius: '6px',
           display: 'flex',
@@ -337,11 +337,11 @@ export default function CompetitorMap({
         }}
       >
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#4edea3', display: 'inline-block' }} />
+          <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: 'var(--primary)', display: 'inline-block' }} />
           Target site
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-          <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: '#4cd7f6', display: 'inline-block' }} />
+          <span style={{ width: 10, height: 10, borderRadius: '50%', backgroundColor: 'var(--secondary)', display: 'inline-block' }} />
           Competitors ({competitors.length})
         </span>
         {rentAreas.length > 0 && (
@@ -351,8 +351,8 @@ export default function CompetitorMap({
             onClick={() => setShowRent((visible) => !visible)}
             style={{
               backgroundColor: 'transparent',
-              border: '1px solid #4cd7f6',
-              color: '#4cd7f6',
+              border: '1px solid var(--info)',
+              color: 'var(--secondary)',
               borderRadius: '4px',
               padding: '2px 6px',
               fontSize: '0.68rem',
@@ -372,15 +372,15 @@ export default function CompetitorMap({
             bottom: 28,
             zIndex: 500,
             maxWidth: 'min(230px, calc(100% - 20px))',
-            backgroundColor: '#171f33ee',
-            border: '1px solid #2d3449',
+            backgroundColor: 'color-mix(in srgb, var(--card) 93%, transparent)',
+            border: '1px solid var(--border)',
             borderRadius: '6px',
             padding: '6px 8px',
             fontSize: '0.64rem',
             lineHeight: 1.45,
           }}
         >
-          <strong style={{ color: '#dae2fd' }}>Rent / ft² (relative)</strong>
+          <strong style={{ color: 'var(--foreground)' }}>Rent / ft² (relative)</strong>
           {RENT_INTENSITY_BANDS.map((band) => (
             <div key={band.key} style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
               <span style={{ width: 9, height: 9, backgroundColor: band.color, display: 'inline-block', borderRadius: '2px' }} />
@@ -395,9 +395,9 @@ export default function CompetitorMap({
         style={{
           display: 'flex',
           justifyContent: 'flex-end',
-          backgroundColor: '#0d1829',
+          backgroundColor: 'var(--surface-lowest)',
           padding: '4px 8px',
-          border: '1px solid #2d3449',
+          border: '1px solid var(--border)',
           borderTop: 'none',
           borderBottomLeftRadius: '0.75rem',
           borderBottomRightRadius: '0.75rem',
@@ -408,7 +408,7 @@ export default function CompetitorMap({
           href={OSM_ATTRIBUTION_URL}
           target="_blank"
           rel="noreferrer"
-          style={{ color: '#8ab4f8', textDecoration: 'underline' }}
+          style={{ color: 'var(--info)', textDecoration: 'underline' }}
         >
           {OSM_ATTRIBUTION_TEXT}
         </a>

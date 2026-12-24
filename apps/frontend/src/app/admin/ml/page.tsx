@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { APPROVED_CATEGORIES } from '@/types/project';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 interface ColumnMeta {
   name: string;
@@ -504,47 +505,50 @@ export default function MLPipelineAdminPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#0b1326] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#4edea3] border-t-transparent rounded-full animate-spin"></div>
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#0b1326] text-[#dae2fd] font-sans pb-16">
+    <div className="min-h-screen bg-background text-foreground font-sans pb-16">
       {/* Top Header */}
-      <header className="border-b border-[#2d3449] bg-[#0b1326]/80 backdrop-blur sticky top-0 z-30">
-        <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="border-b border-border bg-background/80 backdrop-blur sticky top-0 z-30">
+        <div className="max-w-[1440px] mx-auto px-4 lg:px-8 h-16 flex items-center justify-between gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <Link
               href="/admin"
-              className="w-9 h-9 rounded-xl bg-[#171f33] border border-[#2d3449] flex items-center justify-center text-[#bbcabf] hover:text-[#dae2fd] transition-colors"
+              aria-label="Back to Admin Command Center"
+              className="w-9 h-9 shrink-0 rounded-xl bg-card border border-border flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors"
             >
               <span className="material-symbols-outlined text-[18px]">arrow_back</span>
             </Link>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-[#4edea3]/10 text-[#4edea3] font-bold">
+                <span className="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-primary/10 text-primary font-bold">
                   MODULE A
                 </span>
-                <span className="text-[12px] font-mono text-[#bbcabf]">Punjab ML Engine</span>
+                <span className="truncate text-[12px] font-mono text-muted-foreground">Punjab ML Engine</span>
               </div>
-              <h1 className="text-[16px] font-bold text-[#dae2fd] leading-tight">
+              <h1 className="truncate text-[16px] font-bold text-foreground leading-tight">
                 Multiple-Model ML Training &amp; Prediction Pipeline
               </h1>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            <ThemeSelector />
             <Link
               href="/market-intelligence"
-              className="px-3 py-1.5 rounded-xl bg-[#171f33] hover:bg-[#222a3d] border border-[#2d3449] text-[12px] font-semibold text-[#4cd7f6] flex items-center gap-1.5 transition-all"
+              aria-label="Market Intelligence"
+              className="px-3 py-1.5 rounded-xl bg-card hover:bg-muted border border-border text-[12px] font-semibold text-secondary flex items-center gap-1.5 transition-all whitespace-nowrap"
             >
               <span className="material-symbols-outlined text-[16px]">trending_up</span>
-              <span>Market Intelligence</span>
+              <span className="hidden xl:inline">Market Intelligence</span>
             </Link>
-            <div className="px-3 py-1 rounded-full bg-[#f59e0b]/15 text-[#f59e0b] text-[11px] font-semibold font-mono border border-[#f59e0b]/30 flex items-center gap-1.5">
-              <span className="w-2 h-2 rounded-full bg-[#f59e0b]"></span>
+            <div className="hidden lg:flex px-3 py-1 rounded-full bg-warning/15 text-warning text-[11px] font-semibold font-mono border border-warning/30 items-center gap-1.5 whitespace-nowrap">
+              <span className="w-2 h-2 rounded-full bg-warning"></span>
               <span>{labelPolicy?.status === 'BLOCKED' ? 'OI-6: BLOCKED' : labelPolicy ? 'OI-6: APPROVED' : 'Policy: unavailable'}</span>
             </div>
           </div>
@@ -554,19 +558,19 @@ export default function MLPipelineAdminPage() {
       {/* Main Container */}
       <main className="max-w-[1440px] mx-auto px-4 lg:px-8 py-6">
         {/* Navigation Tabs */}
-        <div className="flex border-b border-[#2d3449] mb-6 overflow-x-auto gap-2">
+        <div className="flex border-b border-border mb-6 overflow-x-auto gap-2">
           <button
             type="button"
             onClick={() => setActiveTab('datasets')}
             className={`px-4 py-2.5 text-[13px] font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
               activeTab === 'datasets'
-                ? 'border-[#4edea3] text-[#4edea3]'
-                : 'border-transparent text-[#bbcabf] hover:text-[#dae2fd]'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">table_chart</span>
             <span>Dataset Manager &amp; Quality Audit</span>
-            <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-[#171f33] text-[#bbcabf]">
+            <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-card text-muted-foreground">
               {datasets.length}
             </span>
           </button>
@@ -576,8 +580,8 @@ export default function MLPipelineAdminPage() {
             onClick={() => setActiveTab('training')}
             className={`px-4 py-2.5 text-[13px] font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
               activeTab === 'training'
-                ? 'border-[#4edea3] text-[#4edea3]'
-                : 'border-transparent text-[#bbcabf] hover:text-[#dae2fd]'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">model_training</span>
@@ -589,13 +593,13 @@ export default function MLPipelineAdminPage() {
             onClick={() => setActiveTab('leaderboard')}
             className={`px-4 py-2.5 text-[13px] font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
               activeTab === 'leaderboard'
-                ? 'border-[#4edea3] text-[#4edea3]'
-                : 'border-transparent text-[#bbcabf] hover:text-[#dae2fd]'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">leaderboard</span>
             <span>Model Leaderboard &amp; Registry</span>
-            <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-[#171f33] text-[#bbcabf]">
+            <span className="text-[11px] px-1.5 py-0.2 rounded-full bg-card text-muted-foreground">
               {models.length}
             </span>
           </button>
@@ -605,8 +609,8 @@ export default function MLPipelineAdminPage() {
             onClick={() => setActiveTab('predict')}
             className={`px-4 py-2.5 text-[13px] font-semibold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
               activeTab === 'predict'
-                ? 'border-[#4edea3] text-[#4edea3]'
-                : 'border-transparent text-[#bbcabf] hover:text-[#dae2fd]'
+                ? 'border-primary text-primary'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
             <span className="material-symbols-outlined text-[18px]">psychology</span>
@@ -618,16 +622,16 @@ export default function MLPipelineAdminPage() {
         {activeTab === 'datasets' && (
           <div className="space-y-6">
             {/* Action Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-4 bg-[#171f33] border border-[#2d3449] rounded-2xl p-4">
+            <div className="flex flex-wrap items-center justify-between gap-4 bg-card border border-border rounded-2xl p-4">
               <div>
-                <h3 className="text-[15px] font-bold text-[#dae2fd]">Dataset Repository</h3>
-                <p className="text-[12px] text-[#bbcabf]">
+                <h3 className="text-[15px] font-bold text-foreground">Dataset Repository</h3>
+                <p className="text-[12px] text-muted-foreground">
                   Upload an explicitly labelled dataset, or load the synthetic sandbox. Sandbox labels are unapproved for production use.
                 </p>
               </div>
 
-              <div className="flex items-center gap-3">
-                <label className="flex items-center gap-2 text-[11px] font-mono text-[#bbcabf]">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-[11px] font-mono text-muted-foreground">
                   Rows
                   <input
                     type="number"
@@ -635,20 +639,20 @@ export default function MLPipelineAdminPage() {
                     max={200000}
                     value={sampleSize}
                     onChange={(e) => setSampleSize(Number(e.target.value))}
-                    className="w-24 bg-[#131b2e] border border-[#2d3449] rounded-lg px-2 py-1.5 text-[12px] text-[#dae2fd]"
+                    className="w-24 bg-surface-low border border-border rounded-lg px-2 py-1.5 text-[12px] text-foreground"
                   />
                 </label>
                 <button
                   type="button"
                   onClick={handleGenerateSample}
                   disabled={generatingSample}
-                  className="px-3.5 py-2 rounded-xl bg-[#222a3d] hover:bg-[#2d3449] border border-[#2d3449] text-[12px] font-semibold text-[#4cd7f6] flex items-center gap-2 transition-all disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-xl bg-muted hover:bg-muted border border-border text-[12px] font-semibold text-secondary flex items-center gap-2 transition-all disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-[18px]">sync_alt</span>
                   <span>{generatingSample ? 'Generating...' : 'Load Sandbox Sample (unapproved labels)'}</span>
                 </button>
 
-                <label className="px-3.5 py-2 rounded-xl bg-[#10b981] hover:bg-[#4edea3] text-[#003824] text-[12px] font-bold flex items-center gap-2 cursor-pointer transition-all shadow-md">
+                <label className="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground text-[12px] font-bold flex items-center gap-2 cursor-pointer transition-all shadow-md">
                   <span className="material-symbols-outlined text-[18px]">upload_file</span>
                   <span>{uploading ? 'Uploading...' : 'Upload CSV / XLSX'}</span>
                   <input
@@ -666,9 +670,9 @@ export default function MLPipelineAdminPage() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left Column: Dataset List */}
               <div className="lg:col-span-4 space-y-3">
-                <h4 className="text-[12px] font-mono uppercase text-[#bbcabf] font-semibold">Available Datasets</h4>
+                <h4 className="text-[12px] font-mono uppercase text-muted-foreground font-semibold">Available Datasets</h4>
                 {datasets.length === 0 ? (
-                  <div className="bg-[#171f33] border border-[#2d3449] rounded-xl p-6 text-center text-[#bbcabf] text-[13px]">
+                  <div className="bg-card border border-border rounded-xl p-6 text-center text-muted-foreground text-[13px]">
                     No datasets available yet. Upload a labelled CSV/XLSX or load the unapproved sandbox sample.
                   </div>
                 ) : (
@@ -678,25 +682,25 @@ export default function MLPipelineAdminPage() {
                       onClick={() => setSelectedDataset(ds)}
                       className={`p-4 rounded-xl border cursor-pointer transition-all ${
                         selectedDataset?.id === ds.id
-                          ? 'bg-[#1e273d] border-[#4edea3] shadow-md'
-                          : 'bg-[#171f33] border-[#2d3449] hover:border-[#3c4a42]'
+                          ? 'bg-surface-low border-primary shadow-md'
+                          : 'bg-card border-border hover:border-border'
                       }`}
                     >
                       <div className="flex items-start justify-between">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h5 className="font-bold text-[14px] text-[#dae2fd]">{ds.name}</h5>
+                            <h5 className="font-bold text-[14px] text-foreground">{ds.name}</h5>
                             {ds.is_sample && (
-                              <span className="px-1.5 py-0.5 rounded bg-[#4cd7f6]/15 text-[#4cd7f6] text-[10px] font-mono">
+                              <span className="px-1.5 py-0.5 rounded bg-secondary/15 text-secondary text-[10px] font-mono">
                                 Sample
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-[#bbcabf] font-mono mt-0.5">
+                          <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
                             {ds.row_count.toLocaleString()} rows &bull; {ds.column_count} columns &bull; {(ds.file_size_bytes / 1024).toFixed(1)} KB
                           </p>
                         </div>
-                        <span className="text-[11px] px-2 py-0.5 rounded bg-[#10b981]/15 text-[#4edea3] font-mono font-semibold">
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-primary/15 text-primary font-mono font-semibold">
                           Health: {ds.data_quality_report.health_score}%
                         </span>
                       </div>
@@ -708,20 +712,20 @@ export default function MLPipelineAdminPage() {
               {/* Right Column: Dataset Quality Audit */}
               <div className="lg:col-span-8">
                 {selectedDataset ? (
-                  <div className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-6">
-                    <div className="flex flex-wrap items-center justify-between pb-4 border-b border-[#2d3449] gap-4">
+                  <div className="bg-card border border-border rounded-2xl p-6 space-y-6">
+                    <div className="flex flex-wrap items-center justify-between pb-4 border-b border-border gap-4">
                       <div>
-                        <h4 className="font-bold text-[18px] text-[#dae2fd]">{selectedDataset.name}</h4>
-                        <p className="text-[12px] text-[#bbcabf] font-mono">
-                          Target column: <span className="text-[#4edea3] font-semibold">{selectedDataset.target_column || 'None selected'}</span> &bull; Problem type: <span className="text-[#4cd7f6] font-semibold uppercase">{selectedDataset.problem_type || 'Unknown'}</span>
+                        <h4 className="font-bold text-[18px] text-foreground">{selectedDataset.name}</h4>
+                        <p className="text-[12px] text-muted-foreground font-mono">
+                          Target column: <span className="text-primary font-semibold">{selectedDataset.target_column || 'None selected'}</span> &bull; Problem type: <span className="text-secondary font-semibold uppercase">{selectedDataset.problem_type || 'Unknown'}</span>
                         </p>
-                        <p className="text-[11px] text-[#bbcabf] font-mono mt-1">
+                        <p className="text-[11px] text-muted-foreground font-mono mt-1">
                           Source: {selectedDataset.data_source || 'uploaded_unverified'} &bull; Schema:{' '}
                           {selectedDataset.schema_version || 'unversioned'} &bull; Fingerprint:{' '}
                           {selectedDataset.dataset_fingerprint?.slice(0, 16) || 'none'}
                         </p>
                         {selectedDataset.data_quality_report.schema_validation && (
-                          <p className="text-[11px] text-[#f59e0b] font-mono mt-1">
+                          <p className="text-[11px] text-warning font-mono mt-1">
                             Schema validation:{' '}
                             {(selectedDataset.data_quality_report.schema_validation as { valid?: boolean }).valid
                               ? 'PASS'
@@ -737,7 +741,7 @@ export default function MLPipelineAdminPage() {
                           setProblemType(selectedDataset.problem_type || 'classification');
                           setActiveTab('training');
                         }}
-                        className="px-4 py-2 rounded-xl bg-[#4edea3] hover:bg-[#10b981] text-[#003824] font-bold text-[13px] flex items-center gap-1.5 shadow-md"
+                        className="px-4 py-2 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[13px] flex items-center gap-1.5 shadow-md"
                       >
                         <span className="material-symbols-outlined text-[18px]">play_arrow</span>
                         <span>Train Models On This Dataset</span>
@@ -746,23 +750,23 @@ export default function MLPipelineAdminPage() {
 
                     {/* Quality Cards */}
                     <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-                      <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                        <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Total Rows</span>
-                        <div className="text-[18px] font-bold text-[#dae2fd] mt-1">{selectedDataset.row_count.toLocaleString()}</div>
+                      <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                        <span className="text-[11px] text-muted-foreground uppercase font-mono">Total Rows</span>
+                        <div className="text-[18px] font-bold text-foreground mt-1">{selectedDataset.row_count.toLocaleString()}</div>
                       </div>
-                      <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                        <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Columns</span>
-                        <div className="text-[18px] font-bold text-[#dae2fd] mt-1">{selectedDataset.column_count}</div>
+                      <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                        <span className="text-[11px] text-muted-foreground uppercase font-mono">Columns</span>
+                        <div className="text-[18px] font-bold text-foreground mt-1">{selectedDataset.column_count}</div>
                       </div>
-                      <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                        <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Missing Cells</span>
-                        <div className="text-[18px] font-bold text-[#4edea3] mt-1">
+                      <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                        <span className="text-[11px] text-muted-foreground uppercase font-mono">Missing Cells</span>
+                        <div className="text-[18px] font-bold text-primary mt-1">
                           {selectedDataset.data_quality_report.missing_cells_total}
                         </div>
                       </div>
-                      <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-3.5">
-                        <span className="text-[11px] text-[#bbcabf] uppercase font-mono">Duplicates</span>
-                        <div className="text-[18px] font-bold text-[#dae2fd] mt-1">
+                      <div className="bg-surface-low border border-border rounded-xl p-3.5">
+                        <span className="text-[11px] text-muted-foreground uppercase font-mono">Duplicates</span>
+                        <div className="text-[18px] font-bold text-foreground mt-1">
                           {selectedDataset.data_quality_report.duplicate_rows}
                         </div>
                       </div>
@@ -770,10 +774,10 @@ export default function MLPipelineAdminPage() {
 
                     {/* Columns Metadata Table */}
                     <div>
-                      <h5 className="text-[13px] font-bold text-[#dae2fd] mb-3">Schema &amp; Feature Inspection</h5>
-                      <div className="overflow-x-auto rounded-xl border border-[#2d3449]">
+                      <h5 className="text-[13px] font-bold text-foreground mb-3">Schema &amp; Feature Inspection</h5>
+                      <div className="overflow-x-auto rounded-xl border border-border">
                         <table className="w-full text-left text-[12px]">
-                          <thead className="bg-[#131b2e] text-[#bbcabf] font-mono uppercase text-[11px]">
+                          <thead className="bg-surface-low text-muted-foreground font-mono uppercase text-[11px]">
                             <tr>
                               <th className="py-2.5 px-3">Column Name</th>
                               <th className="py-2.5 px-3">Data Type</th>
@@ -782,25 +786,25 @@ export default function MLPipelineAdminPage() {
                               <th className="py-2.5 px-3">Summary Stats / Top Distribution</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-[#2d3449]">
+                          <tbody className="divide-y divide-border">
                             {selectedDataset.columns_metadata.map((col) => (
-                              <tr key={col.name} className="hover:bg-[#1e273d]/50">
-                                <td className="py-2.5 px-3 font-semibold text-[#dae2fd] flex items-center gap-1.5">
+                              <tr key={col.name} className="hover:bg-surface-low/50">
+                                <td className="py-2.5 px-3 font-semibold text-foreground flex items-center gap-1.5">
                                   <span>{col.name}</span>
                                   {col.is_target && (
-                                    <span className="px-1.5 py-0.2 rounded bg-[#4edea3]/20 text-[#4edea3] text-[9px] font-mono">
+                                    <span className="px-1.5 py-0.2 rounded bg-primary/20 text-primary text-[9px] font-mono">
                                       TARGET
                                     </span>
                                   )}
                                 </td>
-                                <td className="py-2.5 px-3 font-mono text-[#bbcabf]">{col.type}</td>
+                                <td className="py-2.5 px-3 font-mono text-muted-foreground">{col.type}</td>
                                 <td className="py-2.5 px-3 font-mono">
-                                  <span className={col.null_pct > 10 ? 'text-[#ffb4ab]' : 'text-[#4edea3]'}>
+                                  <span className={col.null_pct > 10 ? 'text-destructive' : 'text-primary'}>
                                     {col.null_pct}%
                                   </span>
                                 </td>
-                                <td className="py-2.5 px-3 font-mono text-[#bbcabf]">{col.unique_count}</td>
-                                <td className="py-2.5 px-3 font-mono text-[11px] text-[#bbcabf]">
+                                <td className="py-2.5 px-3 font-mono text-muted-foreground">{col.unique_count}</td>
+                                <td className="py-2.5 px-3 font-mono text-[11px] text-muted-foreground">
                                   {col.stats ? (
                                     <span>
                                       min: {col.stats.min} &bull; avg: {col.stats.mean.toFixed(1)} &bull; max: {col.stats.max}
@@ -819,7 +823,7 @@ export default function MLPipelineAdminPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-12 text-center text-[#bbcabf]">
+                  <div className="bg-card border border-border rounded-2xl p-12 text-center text-muted-foreground">
                     Select a dataset on the left to inspect its quality report.
                   </div>
                 )}
@@ -832,7 +836,7 @@ export default function MLPipelineAdminPage() {
         {activeTab === 'training' && (
           <div className="space-y-6">
             {labelPolicy?.status === 'BLOCKED' && (
-              <div className="p-4 rounded-xl bg-[#f59e0b15] border border-[#f59e0b44] text-[12px] text-[#f59e0b] leading-relaxed">
+              <div className="p-4 rounded-xl bg-[color-mix(in srgb, var(--warning) 8%, transparent)] border border-[color-mix(in srgb, var(--warning) 27%, transparent)] text-[12px] text-warning leading-relaxed">
                 <strong>OI-6 BLOCKED FOR PRODUCTION:</strong> {labelPolicy.reason}{' '}
                 Review the documented proposal at <code>{labelPolicy.documented_proposal}</code>.
                 Experimental sandbox training on rule-generated labels is permitted, but the resulting artifact is
@@ -840,33 +844,33 @@ export default function MLPipelineAdminPage() {
                 <code> approved_by / approved_at / evidence_reference</code> values can never constitute approval.
               </div>
             )}
-            <div className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-6">
+            <div className="bg-card border border-border rounded-2xl p-6 space-y-6">
               <div>
-                <h3 className="text-[18px] font-bold text-[#dae2fd]">Multi-Model Training Studio</h3>
-                <p className="text-[13px] text-[#bbcabf]">
+                <h3 className="text-[18px] font-bold text-foreground">Multi-Model Training Studio</h3>
+                <p className="text-[13px] text-muted-foreground">
                   Compare candidate algorithms with fold-local preprocessing. Feasibility labels remain gated by OI-6; generic sandbox targets are allowed for pipeline validation only.
                 </p>
               </div>
 
               {/* Training Progress Bar */}
               {trainingInProgress && (
-                <div className="p-4 rounded-xl bg-[#131b2e] border border-[#4edea3]/40 space-y-2">
+                <div className="p-4 rounded-xl bg-surface-low border border-primary/40 space-y-2">
                   <div className="flex items-center justify-between text-[12px]">
-                    <span className="text-[#4edea3] font-semibold flex items-center gap-2">
-                      <div className="w-3.5 h-3.5 border-2 border-[#4edea3] border-t-transparent rounded-full animate-spin"></div>
+                    <span className="text-primary font-semibold flex items-center gap-2">
+                      <div className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin"></div>
                       <span>{trainingStep}</span>
                     </span>
-                    <span className="font-mono text-[#4edea3] font-bold">{trainingProgress}%</span>
+                    <span className="font-mono text-primary font-bold">{trainingProgress}%</span>
                   </div>
-                  <div className="w-full bg-[#1e273d] h-2 rounded-full overflow-hidden">
+                  <div className="w-full bg-surface-low h-2 rounded-full overflow-hidden">
                     <div
-                      className="bg-[#4edea3] h-full transition-all duration-300"
+                      className="bg-primary h-full transition-all duration-300"
                       style={{ width: `${trainingProgress}%` }}
                     ></div>
                   </div>
                   {activeJobId && (
-                    <p className="text-[11px] text-[#bbcabf] font-mono">
-                      Job <span className="text-[#4edea3]">{activeJobId}</span> ·{' '}
+                    <p className="text-[11px] text-muted-foreground font-mono">
+                      Job <span className="text-primary">{activeJobId}</span> ·{' '}
                       status {trainingJob?.status ?? 'queued'} · {trainingJob?.storage_note || 'In-memory only'}
                     </p>
                   )}
@@ -874,7 +878,7 @@ export default function MLPipelineAdminPage() {
               )}
 
               {trainingJob?.status === 'failed' && (
-                <div className="p-3 rounded-xl bg-[#ef444415] border border-[#ef444455] text-[12px] text-[#ef4444]">
+                <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/35 text-[12px] text-destructive">
                   Last job failed: {trainingJob.error_message}
                 </div>
               )}
@@ -882,13 +886,13 @@ export default function MLPipelineAdminPage() {
               {/* Form Controls */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
-                  <label className="block text-[12px] font-mono uppercase text-[#bbcabf] font-semibold mb-2">
+                  <label className="block text-[12px] font-mono uppercase text-muted-foreground font-semibold mb-2">
                     Target Variable
                   </label>
                   <select
                     value={targetColumn}
                     onChange={(e) => setTargetColumn(e.target.value)}
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd] focus:border-[#4edea3] outline-none"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[13px] text-foreground focus:border-primary outline-none"
                   >
                     <option value="feasibility_class">feasibility_class (Classification · OI-6 Blocked Sandbox)</option>
                     <option value="feasibility_score">feasibility_score (Regression · OI-6 Blocked Sandbox)</option>
@@ -900,7 +904,7 @@ export default function MLPipelineAdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-mono uppercase text-[#bbcabf] font-semibold mb-2">
+                  <label className="block text-[12px] font-mono uppercase text-muted-foreground font-semibold mb-2">
                     Problem Type
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -909,8 +913,8 @@ export default function MLPipelineAdminPage() {
                       onClick={() => setProblemType('classification')}
                       className={`py-2 px-3 rounded-xl text-[12px] font-semibold border text-center transition-all ${
                         problemType === 'classification'
-                          ? 'bg-[#4edea3]/15 border-[#4edea3] text-[#4edea3]'
-                          : 'bg-[#131b2e] border-[#2d3449] text-[#bbcabf]'
+                          ? 'bg-primary/15 border-primary text-primary'
+                          : 'bg-surface-low border-border text-muted-foreground'
                       }`}
                     >
                       Classification
@@ -920,8 +924,8 @@ export default function MLPipelineAdminPage() {
                       onClick={() => setProblemType('regression')}
                       className={`py-2 px-3 rounded-xl text-[12px] font-semibold border text-center transition-all ${
                         problemType === 'regression'
-                          ? 'bg-[#4edea3]/15 border-[#4edea3] text-[#4edea3]'
-                          : 'bg-[#131b2e] border-[#2d3449] text-[#bbcabf]'
+                          ? 'bg-primary/15 border-primary text-primary'
+                          : 'bg-surface-low border-border text-muted-foreground'
                       }`}
                     >
                       Regression
@@ -930,14 +934,14 @@ export default function MLPipelineAdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[12px] font-mono uppercase text-[#bbcabf] font-semibold mb-2">
+                  <label className="block text-[12px] font-mono uppercase text-muted-foreground font-semibold mb-2">
                     Validation Strategy &amp; CV Folds
                   </label>
                   <div className="flex items-center gap-3">
                     <select
                       value={cvFolds}
                       onChange={(e) => setCvFolds(Number(e.target.value))}
-                      className="bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[13px] text-[#dae2fd] focus:border-[#4edea3] outline-none flex-1"
+                      className="bg-surface-low border border-border rounded-xl px-3 py-2 text-[13px] text-foreground focus:border-primary outline-none flex-1"
                     >
                       <option value={3}>3-Fold Stratified CV</option>
                       <option value={5}>5-Fold Stratified CV (Recommended)</option>
@@ -949,7 +953,7 @@ export default function MLPipelineAdminPage() {
 
               {/* Candidate Algorithms Selection */}
               <div>
-                <label className="block text-[12px] font-mono uppercase text-[#bbcabf] font-semibold mb-3">
+                <label className="block text-[12px] font-mono uppercase text-muted-foreground font-semibold mb-3">
                   Candidate Algorithms to Train &amp; Compare
                 </label>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -967,26 +971,26 @@ export default function MLPipelineAdminPage() {
                         }}
                         className={`p-3.5 rounded-xl border cursor-pointer transition-all ${
                           checked
-                            ? 'bg-[#1e273d] border-[#4edea3]'
-                            : 'bg-[#131b2e] border-[#2d3449] opacity-60'
+                            ? 'bg-surface-low border-primary'
+                            : 'bg-surface-low border-border opacity-60'
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[13px] font-bold text-[#dae2fd]">{alg.name}</span>
+                          <span className="text-[13px] font-bold text-foreground">{alg.name}</span>
                           <span
                             className={`w-4 h-4 rounded-full flex items-center justify-center text-[10px] ${
-                              checked ? 'bg-[#4edea3] text-[#003824] font-bold' : 'border border-[#bbcabf]'
+                              checked ? 'bg-primary text-primary-foreground font-bold' : 'border border-border'
                             }`}
                           >
                             {checked ? '✓' : ''}
                           </span>
                         </div>
-                        <p className="text-[11px] text-[#bbcabf] mt-1">{alg.desc}</p>
+                        <p className="text-[11px] text-muted-foreground mt-1">{alg.desc}</p>
                       </div>
                     );
                   })}
                 </div>
-                <p className="text-[11px] text-[#bbcabf] font-mono mt-3 leading-relaxed">
+                <p className="text-[11px] text-muted-foreground font-mono mt-3 leading-relaxed">
                   Registered: {candidateList.length}/8 {problemType} candidates · XGBoost:{' '}
                   {trainingPolicy?.xgboost?.available
                     ? `available (${trainingPolicy.xgboost.version})`
@@ -997,12 +1001,12 @@ export default function MLPipelineAdminPage() {
               </div>
 
               {/* Start Training Button */}
-              <div className="pt-4 border-t border-[#2d3449] flex justify-end">
+              <div className="pt-4 border-t border-border flex justify-end">
                 <button
                   type="button"
                   onClick={handleStartTraining}
                   disabled={trainingInProgress || effectiveAlgorithms.length === 0}
-                  className="px-6 py-2.5 rounded-xl bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-bold text-[14px] flex items-center gap-2 transition-all shadow-lg shadow-[#10b981]/20 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[14px] flex items-center gap-2 transition-all shadow-lg shadow-primary/20 disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-[20px]">bolt</span>
                   <span>{trainingInProgress ? 'Training in Progress...' : 'Start Multi-Model Training'}</span>
@@ -1017,31 +1021,31 @@ export default function MLPipelineAdminPage() {
           <div className="space-y-6">
             {/* Last Results Leaderboard Banner */}
             {lastResults && (
-              <div className="bg-[#171f33] border border-[#4edea3]/40 rounded-2xl p-6 shadow-xl space-y-4">
+              <div className="bg-card border border-primary/40 rounded-2xl p-6 shadow-xl space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-[#4edea3]/20 flex items-center justify-center text-[#4edea3]">
+                    <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary">
                       <span className="material-symbols-outlined text-[24px]">emoji_events</span>
                     </div>
                     <div>
-                      <span className="text-[11px] font-mono uppercase text-[#4edea3] font-bold">
+                      <span className="text-[11px] font-mono uppercase text-primary font-bold">
                         Best Selected Model
                       </span>
-                      <h3 className="text-[18px] font-bold text-[#dae2fd]">
+                      <h3 className="text-[18px] font-bold text-foreground">
                         {lastResults.best_model_name}
                       </h3>
                     </div>
                   </div>
 
-                  <span className="px-3 py-1 rounded-full bg-[#f59e0b]/15 text-[#f59e0b] text-[12px] font-mono font-semibold border border-[#f59e0b]/30">
+                  <span className="px-3 py-1 rounded-full bg-warning/15 text-warning text-[12px] font-mono font-semibold border border-warning/30">
                     Candidate only — activation is explicit
                   </span>
                 </div>
 
                 {/* Leaderboard Table */}
-                <div className="overflow-x-auto rounded-xl border border-[#2d3449]">
+                <div className="overflow-x-auto rounded-xl border border-border">
                   <table className="w-full text-left text-[12px]">
-                    <thead className="bg-[#131b2e] text-[#bbcabf] font-mono uppercase text-[11px]">
+                    <thead className="bg-surface-low text-muted-foreground font-mono uppercase text-[11px]">
                       <tr>
                         <th className="py-2.5 px-3">Rank</th>
                         <th className="py-2.5 px-3">Algorithm</th>
@@ -1052,29 +1056,29 @@ export default function MLPipelineAdminPage() {
                         <th className="py-2.5 px-3">Recall</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#2d3449]">
+                    <tbody className="divide-y divide-border">
                       {lastResults.leaderboard.map((item, idx) => (
                         <tr
                           key={item.algorithm_key}
-                          className={idx === 0 ? 'bg-[#4edea3]/10 font-bold' : 'hover:bg-[#1e273d]/50'}
+                          className={idx === 0 ? 'bg-primary/10 font-bold' : 'hover:bg-surface-low/50'}
                         >
                           <td className="py-2.5 px-3 font-mono">
                             {idx === 0 ? '🥇 #1' : `#${idx + 1}`}
                           </td>
-                          <td className="py-2.5 px-3 text-[#dae2fd]">{item.name}</td>
-                          <td className="py-2.5 px-3 font-mono text-[#4edea3]">
+                          <td className="py-2.5 px-3 text-foreground">{item.name}</td>
+                          <td className="py-2.5 px-3 font-mono text-primary">
                             {typeof item.rank_score === 'number' ? item.rank_score.toFixed(4) : 'N/A'}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-[#bbcabf]">
+                          <td className="py-2.5 px-3 font-mono text-muted-foreground">
                             {formatMetric(item.cv_score)}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-[#bbcabf]">
+                          <td className="py-2.5 px-3 font-mono text-muted-foreground">
                             {formatMetric(item.test_metrics.accuracy)}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-[#bbcabf]">
+                          <td className="py-2.5 px-3 font-mono text-muted-foreground">
                             {formatMetric(item.test_metrics.precision)}
                           </td>
-                          <td className="py-2.5 px-3 font-mono text-[#bbcabf]">
+                          <td className="py-2.5 px-3 font-mono text-muted-foreground">
                             {formatMetric(item.test_metrics.recall)}
                           </td>
                         </tr>
@@ -1083,7 +1087,7 @@ export default function MLPipelineAdminPage() {
                   </table>
                 </div>
                 {lastResults.cv_metrics && (
-                  <p className="text-[11px] text-[#bbcabf] font-mono mt-3 leading-relaxed">
+                  <p className="text-[11px] text-muted-foreground font-mono mt-3 leading-relaxed">
                     Validation: {lastResults.cv_metrics.strategy ?? 'k-fold'} ·{' '}
                     {lastResults.cv_metrics.cv_folds ?? '?'} folds ·{' '}
                     primary metric {lastResults.cv_metrics.primary_metric ?? 'n/a'} ·{' '}
@@ -1093,7 +1097,7 @@ export default function MLPipelineAdminPage() {
                   </p>
                 )}
                 {lastResults.label_approval_status && (
-                  <p className="text-[11px] text-[#f59e0b] font-mono mt-2">
+                  <p className="text-[11px] text-warning font-mono mt-2">
                     Label approval state: {lastResults.label_approval_status}
                   </p>
                 )}
@@ -1101,11 +1105,11 @@ export default function MLPipelineAdminPage() {
             )}
 
             {/* Model Registry List */}
-            <div className="bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[#2d3449]">
+            <div className="bg-card border border-border rounded-2xl p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-border">
                 <div>
-                  <h3 className="text-[16px] font-bold text-[#dae2fd]">Registered Model Artifacts</h3>
-                  <p className="text-[12px] text-[#bbcabf]">
+                  <h3 className="text-[16px] font-bold text-foreground">Registered Model Artifacts</h3>
+                  <p className="text-[12px] text-muted-foreground">
                     Inspect serialised .joblib pipelines, compare historical training runs, and switch the active inference model.
                   </p>
                 </div>
@@ -1117,42 +1121,42 @@ export default function MLPipelineAdminPage() {
                     key={mod.model_id}
                     className={`p-4 rounded-xl border space-y-3 ${
                       mod.is_active
-                        ? 'bg-[#1e273d] border-[#4edea3] shadow-md'
-                        : 'bg-[#131b2e] border-[#2d3449]'
+                        ? 'bg-surface-low border-primary shadow-md'
+                        : 'bg-surface-low border-border'
                     }`}
                   >
                     <div className="flex items-start justify-between">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h4 className="font-bold text-[14px] text-[#dae2fd]">{mod.name}</h4>
+                          <h4 className="font-bold text-[14px] text-foreground">{mod.name}</h4>
                           {mod.is_active && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#4edea3]/20 text-[#4edea3] text-[10px] font-mono font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary text-[10px] font-mono font-bold">
                               ACTIVE
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-[#bbcabf] font-mono mt-0.5">
+                        <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
                           Algorithm: {mod.algorithm_key} {mod.file_size_bytes ? `• ${(mod.file_size_bytes / 1024).toFixed(1)} KB` : ''}
                         </p>
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2 bg-[#0b1326] p-2 rounded-lg font-mono text-[11px]">
+                    <div className="grid grid-cols-2 gap-2 bg-background p-2 rounded-lg font-mono text-[11px]">
                       <div>
-                        <span className="text-[#bbcabf]">F1 Score:</span>{' '}
-                        <span className="text-[#4edea3] font-bold">
+                        <span className="text-muted-foreground">F1 Score:</span>{' '}
+                        <span className="text-primary font-bold">
                           {mod.metrics?.f1 ? `${(mod.metrics.f1 * 100).toFixed(1)}%` : 'N/A'}
                         </span>
                       </div>
                       <div>
-                        <span className="text-[#bbcabf]">Accuracy:</span>{' '}
-                        <span className="text-[#dae2fd] font-bold">
+                        <span className="text-muted-foreground">Accuracy:</span>{' '}
+                        <span className="text-foreground font-bold">
                           {mod.metrics?.accuracy ? `${(mod.metrics.accuracy * 100).toFixed(1)}%` : 'N/A'}
                         </span>
                       </div>
                     </div>
 
-                    <div className="text-[10px] font-mono text-[#bbcabf] space-y-0.5">
+                    <div className="text-[10px] font-mono text-muted-foreground space-y-0.5">
                       <p>Mode: {mod.training_mode || 'experimental_sandbox'} · OI-6: {mod.label_approval_status || 'BLOCKED'}</p>
                       <p>Schema: {mod.feature_schema_version || 'unversioned'} · Artifact: {mod.artifact_version || 'unversioned'}</p>
                       <p>Serving ready: {mod.serving_ready ? 'yes' : 'no (blocked)'}</p>
@@ -1164,7 +1168,7 @@ export default function MLPipelineAdminPage() {
                         onClick={() => handleActivateModel(mod.model_id)}
                         disabled={activatingId === mod.model_id || !mod.serving_ready}
                         title={mod.serving_ready ? undefined : 'Blocked: experimental artifact or incomplete OI-6 approval'}
-                        className="w-full py-1.5 rounded-lg bg-[#222a3d] hover:bg-[#4edea3] hover:text-[#003824] border border-[#2d3449] text-[12px] font-semibold text-[#dae2fd] transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="w-full py-1.5 rounded-lg bg-muted hover:bg-primary/90 hover:text-primary-foreground border border-border text-[12px] font-semibold text-foreground transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         {activatingId === mod.model_id ? 'Activating...' : 'Activate for Inference'}
                       </button>
@@ -1180,23 +1184,23 @@ export default function MLPipelineAdminPage() {
         {activeTab === 'predict' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Input Form */}
-            <div className="lg:col-span-6 bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-4">
+            <div className="lg:col-span-6 bg-card border border-border rounded-2xl p-6 space-y-4">
               <div>
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Real-Time Feasibility Inference</h3>
-                <p className="text-[12px] text-[#bbcabf]">
+                <h3 className="text-[16px] font-bold text-foreground">Real-Time Feasibility Inference</h3>
+                <p className="text-[12px] text-muted-foreground">
                   Evaluate a retail business proposal using the active trained ML model pipeline.
                 </p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Punjab District
                   </label>
                   <select
                     value={predictInputs.district}
                     onChange={(e) => setPredictInputs({ ...predictInputs, district: e.target.value })}
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   >
                     {['Lahore', 'Rawalpindi', 'Faisalabad', 'Multan', 'Gujranwala', 'Sialkot', 'Bahawalpur', 'Sargodha', 'Sahiwal', 'Sheikhupura'].map(
                       (d) => (
@@ -1209,13 +1213,13 @@ export default function MLPipelineAdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Retail Category
                   </label>
                   <select
                     value={predictInputs.business_category}
                     onChange={(e) => setPredictInputs({ ...predictInputs, business_category: e.target.value })}
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   >
                     {trainingPolicy?.canonical_categories?.length
                       ? trainingPolicy.canonical_categories.map((c) => (
@@ -1232,7 +1236,7 @@ export default function MLPipelineAdminPage() {
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Initial Capital (PKR)
                   </label>
                   <input
@@ -1241,12 +1245,12 @@ export default function MLPipelineAdminPage() {
                     onChange={(e) =>
                       setPredictInputs({ ...predictInputs, initial_capital_pkr: Number(e.target.value) })
                     }
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Monthly Burn Budget (PKR)
                   </label>
                   <input
@@ -1255,12 +1259,12 @@ export default function MLPipelineAdminPage() {
                     onChange={(e) =>
                       setPredictInputs({ ...predictInputs, monthly_burn_budget_pkr: Number(e.target.value) })
                     }
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Commercial Rent (PKR/sqft)
                   </label>
                   <input
@@ -1269,12 +1273,12 @@ export default function MLPipelineAdminPage() {
                     onChange={(e) =>
                       setPredictInputs({ ...predictInputs, commercial_rent_sqft_pkr: Number(e.target.value) })
                     }
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Competitors (1km radius)
                   </label>
                   <input
@@ -1283,12 +1287,12 @@ export default function MLPipelineAdminPage() {
                     onChange={(e) =>
                       setPredictInputs({ ...predictInputs, competitor_density_1km: Number(e.target.value) })
                     }
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Search Demand (0-100)
                   </label>
                   <input
@@ -1297,12 +1301,12 @@ export default function MLPipelineAdminPage() {
                     onChange={(e) =>
                       setPredictInputs({ ...predictInputs, online_search_interest: Number(e.target.value) })
                     }
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-mono uppercase text-[#bbcabf] font-semibold mb-1">
+                  <label className="block text-[11px] font-mono uppercase text-muted-foreground font-semibold mb-1">
                     Purchasing Power Index (0-100)
                   </label>
                   <input
@@ -1311,7 +1315,7 @@ export default function MLPipelineAdminPage() {
                     onChange={(e) =>
                       setPredictInputs({ ...predictInputs, purchasing_power_index: Number(e.target.value) })
                     }
-                    className="w-full bg-[#131b2e] border border-[#2d3449] rounded-xl px-3 py-2 text-[12px] text-[#dae2fd]"
+                    className="w-full bg-surface-low border border-border rounded-xl px-3 py-2 text-[12px] text-foreground"
                   />
                 </div>
               </div>
@@ -1321,7 +1325,7 @@ export default function MLPipelineAdminPage() {
                   type="button"
                   onClick={handleRunPredict}
                   disabled={predicting}
-                  className="w-full py-2.5 rounded-xl bg-[#10b981] hover:bg-[#4edea3] text-[#003824] font-bold text-[13px] flex items-center justify-center gap-2 transition-all shadow-md"
+                  className="w-full py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-bold text-[13px] flex items-center justify-center gap-2 transition-all shadow-md"
                 >
                   <span className="material-symbols-outlined text-[18px]">psychology</span>
                   <span>{predicting ? 'Computing Inference...' : 'Predict Feasibility Score'}</span>
@@ -1330,14 +1334,14 @@ export default function MLPipelineAdminPage() {
             </div>
 
             {/* Prediction Output & Explainability */}
-            <div className="lg:col-span-6 bg-[#171f33] border border-[#2d3449] rounded-2xl p-6 space-y-6">
+            <div className="lg:col-span-6 bg-card border border-border rounded-2xl p-6 space-y-6">
               <div>
-                <h3 className="text-[16px] font-bold text-[#dae2fd]">Prediction &amp; Explainability Factors</h3>
-                <p className="text-[12px] text-[#bbcabf]">
+                <h3 className="text-[16px] font-bold text-foreground">Prediction &amp; Explainability Factors</h3>
+                <p className="text-[12px] text-muted-foreground">
                   Audit sandbox inference, reported confidence where available, and documented local context factors.
                 </p>
                 {predictionContext?.sandbox_only && (
-                  <p className="text-[11px] text-[#f59e0b] font-mono mt-1">
+                  <p className="text-[11px] text-warning font-mono mt-1">
                     SANDBOX ONLY · No project feasibility report is persisted by this endpoint.
                     {' · '}Thresholds applied: {predictionContext.threshold_version_applied ?? predictionResult?.threshold_version ?? 'N/A'}
                   </p>
@@ -1347,19 +1351,19 @@ export default function MLPipelineAdminPage() {
               {predictionResult ? (
                 <div className="space-y-6">
                   {/* Result Badge */}
-                  <div className="p-4 rounded-xl bg-[#131b2e] border border-[#4edea3]/40 flex items-center justify-between">
+                  <div className="p-4 rounded-xl bg-surface-low border border-primary/40 flex items-center justify-between">
                     <div>
-                      <span className="text-[11px] font-mono uppercase text-[#bbcabf]">Model Outcome</span>
-                      <h4 className="text-[20px] font-bold text-[#4edea3] mt-0.5">
+                      <span className="text-[11px] font-mono uppercase text-muted-foreground">Model Outcome</span>
+                      <h4 className="text-[20px] font-bold text-primary mt-0.5">
                         {predictionResult.prediction}
                       </h4>
-                      <p className="text-[11px] text-[#bbcabf] font-mono mt-0.5">
+                      <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
                         Model: {predictionResult.model_name} ({predictionResult.algorithm})
                       </p>
-                      <p className="text-[11px] text-[#bbcabf] font-mono mt-0.5">
+                      <p className="text-[11px] text-muted-foreground font-mono mt-0.5">
                         Score: {predictionResult.feasibility_score ?? 'N/A'} · Risk: {predictionResult.risk_level ?? 'N/A'} · Artifact: {predictionResult.artifact_version ?? 'N/A'}
                       </p>
-                      <p className="text-[11px] text-[#f59e0b] font-mono mt-0.5">
+                      <p className="text-[11px] text-warning font-mono mt-0.5">
                         {predictionResult.disclaimer ?? 'Estimate based on a model trained on limited data'}
                         {' · '}Labels: {predictionResult.label_approval_status ?? 'BLOCKED'}
                       </p>
@@ -1367,8 +1371,8 @@ export default function MLPipelineAdminPage() {
 
                     {predictionResult.confidence_score && (
                       <div className="text-right">
-                        <span className="text-[11px] font-mono uppercase text-[#bbcabf]">Confidence</span>
-                        <div className="text-[20px] font-mono font-bold text-[#dae2fd]">
+                        <span className="text-[11px] font-mono uppercase text-muted-foreground">Confidence</span>
+                        <div className="text-[20px] font-mono font-bold text-foreground">
                           {(predictionResult.confidence_score * 100).toFixed(1)}%
                         </div>
                       </div>
@@ -1378,19 +1382,19 @@ export default function MLPipelineAdminPage() {
                   {/* Probabilities Distribution */}
                   {predictionResult.class_probabilities && (
                     <div className="space-y-2">
-                      <span className="text-[12px] font-mono uppercase text-[#bbcabf] font-semibold">
+                      <span className="text-[12px] font-mono uppercase text-muted-foreground font-semibold">
                         Class Probabilities Distribution
                       </span>
                       <div className="space-y-1.5 font-mono text-[11px]">
                         {Object.entries(predictionResult.class_probabilities).map(([cls, prob]) => (
                           <div key={cls} className="space-y-1">
-                            <div className="flex justify-between text-[#dae2fd]">
+                            <div className="flex justify-between text-foreground">
                               <span>{cls}</span>
                               <span>{(prob * 100).toFixed(1)}%</span>
                             </div>
-                            <div className="w-full bg-[#131b2e] h-1.5 rounded-full overflow-hidden">
+                            <div className="w-full bg-surface-low h-1.5 rounded-full overflow-hidden">
                               <div
-                                className="bg-[#4edea3] h-full"
+                                className="bg-primary h-full"
                                 style={{ width: `${(prob * 100).toFixed(1)}%` }}
                               ></div>
                             </div>
@@ -1403,7 +1407,7 @@ export default function MLPipelineAdminPage() {
                   {/* Local Contributing Factors */}
                   {predictionResult.local_explanation_factors && predictionResult.local_explanation_factors.length > 0 && (
                     <div className="space-y-3">
-                      <span className="text-[12px] font-mono uppercase text-[#bbcabf] font-semibold">
+                      <span className="text-[12px] font-mono uppercase text-muted-foreground font-semibold">
                         Local Context Factors (rule-based, not SHAP)
                       </span>
                       <div className="space-y-2">
@@ -1412,22 +1416,22 @@ export default function MLPipelineAdminPage() {
                             key={i}
                             className={`p-3 rounded-xl border text-[12px] flex items-start gap-2.5 ${
                               f.impact === 'positive'
-                                ? 'bg-[#059669]/10 border-[#4edea3]/30 text-[#dae2fd]'
+                                ? 'bg-success/10 border-primary/30 text-foreground'
                                 : f.impact === 'negative'
-                                  ? 'bg-[#93000a]/15 border-[#ffb4ab]/30 text-[#dae2fd]'
-                                  : 'bg-[#222a3d]/40 border-[#2d3449] text-[#dae2fd]'
+                                  ? 'bg-destructive/15 border-destructive/30 text-foreground'
+                                  : 'bg-muted/40 border-border text-foreground'
                             }`}
                           >
                             <span
                               className={`material-symbols-outlined text-[18px] flex-shrink-0 mt-0.5 ${
-                                f.impact === 'positive' ? 'text-[#4edea3]' : f.impact === 'negative' ? 'text-[#ffb4ab]' : 'text-[#bbcabf]'
+                                f.impact === 'positive' ? 'text-primary' : f.impact === 'negative' ? 'text-destructive' : 'text-muted-foreground'
                               }`}
                             >
                               {f.impact === 'positive' ? 'check_circle' : f.impact === 'negative' ? 'warning' : 'info'}
                             </span>
                             <div>
-                              <span className="font-bold text-[#dae2fd]">{f.factor}:</span>{' '}
-                              <span className="text-[#bbcabf]">{f.explanation}</span>
+                              <span className="font-bold text-foreground">{f.factor}:</span>{' '}
+                              <span className="text-muted-foreground">{f.explanation}</span>
                             </div>
                           </div>
                         ))}
@@ -1436,7 +1440,7 @@ export default function MLPipelineAdminPage() {
                   )}
                 </div>
               ) : (
-                <div className="bg-[#131b2e] border border-[#2d3449] rounded-xl p-12 text-center text-[#bbcabf] text-[13px]">
+                <div className="bg-surface-low border border-border rounded-xl p-12 text-center text-muted-foreground text-[13px]">
                   Fill in the business inputs on the left and click &quot;Predict Feasibility Score&quot; to inspect real-time inference.
                 </div>
               )}

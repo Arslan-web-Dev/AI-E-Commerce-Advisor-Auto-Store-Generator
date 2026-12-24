@@ -72,15 +72,15 @@ export default function CookieConsent() {
         </>
       )}
       {showBanner && (
-        <section role="dialog" aria-modal="false" aria-labelledby="cookie-title" className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-3xl rounded-2xl border border-white/15 bg-[#101a2d] p-5 text-[#dae2fd] shadow-2xl sm:inset-x-6 sm:p-6">
+        <section role="dialog" aria-modal="false" aria-labelledby="cookie-title" className="fixed inset-x-4 bottom-4 z-[100] mx-auto max-w-3xl rounded-2xl border border-border bg-popover p-5 text-foreground shadow-2xl sm:inset-x-6 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="max-w-xl">
               <h2 id="cookie-title" className="text-base font-semibold">Your privacy choices</h2>
-              <p className="mt-2 text-sm leading-6 text-[#c2cde2]">We use essential storage for sign-in and security. Optional analytics helps us understand site usage and stays off unless you agree. Read our <Link className="text-[#6ffbbe] underline underline-offset-2" href="/privacy">Privacy Policy</Link>.</p>
+              <p className="mt-2 text-sm leading-6 text-foreground">We use essential storage for sign-in and security. Optional analytics helps us understand site usage and stays off unless you agree. Read our <Link className="text-primary underline underline-offset-2" href="/privacy">Privacy Policy</Link>.</p>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
-              <button type="button" onClick={() => save(false)} className="min-h-10 rounded-lg border border-white/25 px-4 text-sm font-medium hover:bg-white/10">Essential only</button>
-              <button type="button" onClick={() => save(true)} className="min-h-10 rounded-lg bg-[#4edea3] px-4 text-sm font-semibold text-[#003824] hover:brightness-110">Accept analytics</button>
+              <button type="button" onClick={() => save(false)} className="min-h-10 rounded-lg border border-border px-4 text-sm font-medium hover:bg-muted">Essential only</button>
+              <button type="button" onClick={() => save(true)} className="min-h-10 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:brightness-110">Accept analytics</button>
             </div>
           </div>
         </section>

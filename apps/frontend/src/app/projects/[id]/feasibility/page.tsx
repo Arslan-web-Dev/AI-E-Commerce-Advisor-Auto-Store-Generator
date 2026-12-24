@@ -19,6 +19,7 @@ import { isUsableDemandTrend } from '@/lib/data-processing/trend-validity';
 import { DEFAULT_COMPETITOR_CONCURRENCY, loadCompetitorPages } from '@/lib/visualization/competitor-pagination';
 import type { CompetitorLoadResult } from '@/lib/visualization/competitor-pagination';
 import type { RentMapPayload } from '@/lib/visualization/rent-map';
+import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
 interface FeasibilityRun {
   id?: string;
@@ -324,7 +325,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
 
   if (loading) {
     return (
-      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#dae2fd' }}>
+      <div style={{ minHeight: '80vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--foreground)' }}>
         <p>Loading Feasibility Intelligence...</p>
       </div>
     );
@@ -410,28 +411,29 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
   const matchedRent = rentMap?.matchedRent?.status === 'found' ? rentMap.matchedRent : null;
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#0b1326', color: '#dae2fd', padding: '2rem 1.5rem' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: 'var(--background)', color: 'var(--foreground)', padding: '2rem 1.5rem' }}>
       <div style={{ maxWidth: '1280px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '2rem' }}>
         <PageHero eyebrow="Feasibility analysis" title="Feasibility Report" description="Review market evidence, cost pressure, and risk indicators based on your saved project inputs." imageSrc={project ? getCategoryImage(project.category).src : APP_IMAGES.finance.src} imageAlt={project ? getCategoryImage(project.category).alt : APP_IMAGES.finance.alt} />
         {/* Navigation Breadcrumb */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem' }}>
-            <Link href={`/projects/${projectId}`} style={{ color: '#4edea3', textDecoration: 'none' }}>
+            <Link href={`/projects/${projectId}`} style={{ color: 'var(--primary)', textDecoration: 'none' }}>
               ← Back to Project
             </Link>
             <span style={{ opacity: 0.4 }}>/</span>
             <span style={{ fontWeight: 600 }}>Feasibility Analysis</span>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center', flexWrap: 'wrap' }}>
+            <ThemeSelector />
             <button
               onClick={handleScore}
               disabled={scoring || !latestProcessingRunId}
               title={latestProcessingRunId ? undefined : 'Process the project data first'}
               style={{
-                backgroundColor: '#171f33',
-                border: '1px solid #2d3449',
-                color: '#dae2fd',
+                backgroundColor: 'var(--card)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
                 padding: '0.5rem 1rem',
                 borderRadius: '0.5rem',
                 cursor: scoring || !latestProcessingRunId ? 'not-allowed' : 'pointer',
@@ -445,8 +447,8 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
             <Link
               href={`/projects/${projectId}/advisory`}
               style={{
-                backgroundColor: '#4edea3',
-                color: '#0b1326',
+                backgroundColor: 'var(--primary)',
+                color: 'var(--background)',
                 padding: '0.5rem 1.25rem',
                 borderRadius: '0.5rem',
                 textDecoration: 'none',
@@ -460,7 +462,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {error && (
-          <div style={{ padding: '1rem', backgroundColor: '#ef444422', border: '1px solid #ef4444', borderRadius: '0.5rem', color: '#fca5a5' }}>
+          <div style={{ padding: '1rem', backgroundColor: 'color-mix(in srgb, var(--destructive) 13%, transparent)', border: '1px solid var(--destructive)', borderRadius: '0.5rem', color: 'var(--destructive)' }}>
             {error}
           </div>
         )}
@@ -481,19 +483,19 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
 
         {/* Phase B5: versioned report export/download with explicit disclosures */}
         {projectId && (
-        <div style={{ backgroundColor: '#131b2e', border: '1px solid #2d3449', borderRadius: '1rem', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+        <div style={{ backgroundColor: 'var(--surface-low)', border: '1px solid var(--border)', borderRadius: '1rem', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
             <div>
-              <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#4cd7f6', fontWeight: 700 }}>
+              <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--secondary)', fontWeight: 700 }}>
                 Report exports
               </span>
-              <p style={{ fontSize: '0.8125rem', color: '#bbcabf', margin: '0.25rem 0 0' }}>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--muted-foreground)', margin: '0.25rem 0 0' }}>
                 Download the clearly labelled PRELIMINARY or DETAILED report as JSON, CSV, or print-ready HTML. Exports include immutable inputs and freshness/missing-data disclosures.
               </p>
             </div>
             <Link
               href={`/projects/${projectId}/attempts`}
-              style={{ color: '#4edea3', textDecoration: 'none', fontSize: '0.8125rem', fontWeight: 600 }}
+              style={{ color: 'var(--primary)', textDecoration: 'none', fontSize: '0.8125rem', fontWeight: 600 }}
             >
               Attempt History &amp; Comparison →
             </Link>
@@ -506,12 +508,12 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
         )}
 
         {/* Header / Score Banner */}
-        <div style={{ backgroundColor: '#171f33', border: '1px solid #2d3449', borderRadius: '1rem', padding: '1.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', alignItems: 'center' }}>
+        <div style={{ backgroundColor: 'var(--card)', border: '1px solid var(--border)', borderRadius: '1rem', padding: '1.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', alignItems: 'center' }}>
           <div>
-            <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#4cd7f6', fontWeight: 700 }}>
+            <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--secondary)', fontWeight: 700 }}>
               Location Feasibility Score
             </span>
-            <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0.25rem 0 0.5rem', color: '#dae2fd' }}>
+            <h1 style={{ fontSize: '2rem', fontWeight: 800, margin: '0.25rem 0 0.5rem', color: 'var(--foreground)' }}>
               {project?.title || 'Untitled project'}
             </h1>
             <p style={{ opacity: 0.7, fontSize: '0.875rem', margin: 0 }}>
@@ -520,16 +522,16 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
           </div>
 
           <div style={{ display: 'flex', gap: '1.5rem', alignItems: 'center', justifyContent: 'flex-start', flexWrap: 'wrap' }}>
-            <div style={{ textAlign: 'center', padding: '1rem 1.5rem', backgroundColor: '#0d1829', borderRadius: '0.75rem', border: '1px solid #2d3449' }}>
+            <div style={{ textAlign: 'center', padding: '1rem 1.5rem', backgroundColor: 'var(--surface-lowest)', borderRadius: '0.75rem', border: '1px solid var(--border)' }}>
               <span style={{ fontSize: '0.7rem', opacity: 0.6, textTransform: 'uppercase' }}>Feasibility Index</span>
-              <div style={{ fontSize: '2.25rem', fontWeight: 900, color: hasScore ? '#4edea3' : '#94a3b8', lineHeight: 1.2 }}>
+              <div style={{ fontSize: '2.25rem', fontWeight: 900, color: hasScore ? 'var(--primary)' : 'var(--muted-foreground)', lineHeight: 1.2 }}>
                 {hasScore ? `${Math.round(scoreVal! * 100)}%` : 'N/A'}
               </div>
-              <span style={{ fontSize: '0.75rem', color: hasScore ? '#4edea3' : '#94a3b8', fontWeight: 700 }}>{classification}</span>
+              <span style={{ fontSize: '0.75rem', color: hasScore ? 'var(--primary)' : 'var(--muted-foreground)', fontWeight: 700 }}>{classification}</span>
             </div>
 
             <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', opacity: 0.85 }}>
-              <div>Mode: <strong style={{ color: '#4cd7f6' }}>{modeLabel}</strong></div>
+              <div>Mode: <strong style={{ color: 'var(--secondary)' }}>{modeLabel}</strong></div>
               <div>Report version: <strong>{reportVersionLabel}</strong></div>
               <div>Risk band: <strong>{run?.risk_level ?? 'N/A'}</strong></div>
               <div>Model: <strong>{run?.model_version ?? 'N/A'}</strong></div>
@@ -541,7 +543,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {/* Limited Data Disclaimer */}
-        <div style={{ padding: '0.875rem 1.25rem', backgroundColor: '#f59e0b15', border: '1px solid #f59e0b44', borderRadius: '0.5rem', fontSize: '0.8rem', color: '#f59e0b', lineHeight: 1.5 }}>
+        <div style={{ padding: '0.875rem 1.25rem', backgroundColor: 'color-mix(in srgb, var(--warning) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 27%, transparent)', borderRadius: '0.5rem', fontSize: '0.8rem', color: 'var(--warning)', lineHeight: 1.5 }}>
           ⚠️ <strong>Limited Data Advisory:</strong>{' '}
           <strong>{LIMITED_DATA_DISCLAIMER}</strong>.{' '}
           {run?.disclaimer ?? ''}{' '}
@@ -554,7 +556,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {(featuresStale || featuresPartial || featuresProvenanceUnknown) && (
-          <div role="status" style={{ padding: '0.75rem 1.25rem', backgroundColor: '#f59e0b12', border: '1px solid #f59e0b55', borderRadius: '0.5rem', fontSize: '0.78rem', color: '#fbbf24', lineHeight: 1.5 }}>
+          <div role="status" style={{ padding: '0.75rem 1.25rem', backgroundColor: 'color-mix(in srgb, var(--warning) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 33%, transparent)', borderRadius: '0.5rem', fontSize: '0.78rem', color: 'var(--warning)', lineHeight: 1.5 }}>
             <strong>Feature freshness warning:</strong>{' '}
             {featuresStale
               ? `These features come from a ${snapshotAgeDays}-day-old collection snapshot. Re-collect and re-process before relying on this analysis. `
@@ -572,9 +574,9 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
         {/* Phase B3: report versioning, exact snapshot reference and freshness disclosure */}
         <div
           style={{
-            border: '1px solid #2d3449',
+            border: '1px solid var(--border)',
             borderRadius: '0.75rem',
-            backgroundColor: '#171f33',
+            backgroundColor: 'var(--card)',
             padding: '1.25rem',
             display: 'flex',
             flexDirection: 'column',
@@ -593,8 +595,8 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
                 letterSpacing: '0.05em',
                 padding: '0.15rem 0.5rem',
                 borderRadius: '9999px',
-                border: '1px solid #4cd7f655',
-                color: '#4cd7f6',
+                border: '1px solid color-mix(in srgb, var(--info) 33%, transparent)',
+                color: 'var(--secondary)',
               }}
             >
               Report {reportVersionLabel}
@@ -603,13 +605,13 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.5rem', fontSize: '0.78rem' }}>
             <div>
               Aggregation run:{' '}
-              <code style={{ fontSize: '0.72rem', color: reportAggregationRunId ? '#4edea3' : '#94a3b8' }}>
+              <code style={{ fontSize: '0.72rem', color: reportAggregationRunId ? 'var(--primary)' : 'var(--muted-foreground)' }}>
                 {reportAggregationRunId ?? 'Not recorded (legacy report)'}
               </code>
             </div>
             <div>
               Aggregation snapshot:{' '}
-              <code style={{ fontSize: '0.72rem', color: reportAggregationSnapshotId ? '#4edea3' : '#94a3b8' }}>
+              <code style={{ fontSize: '0.72rem', color: reportAggregationSnapshotId ? 'var(--primary)' : 'var(--muted-foreground)' }}>
                 {reportAggregationSnapshotId ?? 'Not recorded (legacy report)'}
               </code>
             </div>
@@ -641,7 +643,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
             </div>
           )}
           {reportStaleWarning && (
-            <div role="status" style={{ padding: '0.65rem 1rem', backgroundColor: '#f59e0b12', border: '1px solid #f59e0b55', borderRadius: '0.5rem', fontSize: '0.76rem', color: '#fbbf24', lineHeight: 1.5 }}>
+            <div role="status" style={{ padding: '0.65rem 1rem', backgroundColor: 'color-mix(in srgb, var(--warning) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--warning) 33%, transparent)', borderRadius: '0.5rem', fontSize: '0.76rem', color: 'var(--warning)', lineHeight: 1.5 }}>
               <strong>Stale data warning:</strong>{' '}
               {reportHasStaleData
                 ? 'This report was computed from a snapshot that contains stale-cache records. '
@@ -693,7 +695,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
               height="360px"
             />
             {rentMapError && (
-              <p role="status" style={{ fontSize: '0.74rem', color: '#fca5a5', margin: 0, lineHeight: 1.5 }}>
+              <p role="status" style={{ fontSize: '0.74rem', color: 'var(--destructive)', margin: 0, lineHeight: 1.5 }}>
                 Stored rent overlay unavailable: {rentMapError}
               </p>
             )}
@@ -703,7 +705,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
               </p>
             )}
             {rentMap && rentMap.summary.staleCount > 0 && (
-              <p style={{ fontSize: '0.72rem', color: '#f59e0b', margin: 0 }}>
+              <p style={{ fontSize: '0.72rem', color: 'var(--warning)', margin: 0 }}>
                 {rentMap.summary.staleCount} stored rent area(s) are stale; {rentMap.summary.manualEstimateCount} are manual estimates.
               </p>
             )}
@@ -776,7 +778,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
         {/* Competitor Breakdown Table */}
         <div>
           {competitorLoad?.partial && (
-            <p role="status" style={{ margin: '0 0 0.75rem 0', fontSize: '0.76rem', color: '#fca5a5', lineHeight: 1.5 }}>
+            <p role="status" style={{ margin: '0 0 0.75rem 0', fontSize: '0.76rem', color: 'var(--destructive)', lineHeight: 1.5 }}>
               Competitor data is incomplete: {competitorLoad.loadedCount} of{' '}
               {competitorLoad.serverTotal ?? 'an unknown number of'} server-reported competitors were loaded.{' '}
               {competitorLoad.failedPages.length > 0
@@ -791,7 +793,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
         </div>
 
         {/* FR-4.1 engineered feature provenance */}
-        <div style={{ border: '1px solid #2d3449', borderRadius: '0.5rem', backgroundColor: '#171f33', padding: '1.25rem' }}>
+        <div style={{ border: '1px solid var(--border)', borderRadius: '0.5rem', backgroundColor: 'var(--card)', padding: '1.25rem' }}>
           <h2 style={{ fontSize: '1.125rem', fontWeight: 700, margin: '0 0 0.75rem 0' }}>Engineered Features (FR-4.1)</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', fontSize: '0.78rem' }}>
             <div>Competitor density: <strong>{displayMetric(features?.competitor_density_per_km2, 4)} / km²</strong></div>
