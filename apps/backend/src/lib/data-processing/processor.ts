@@ -15,6 +15,18 @@ import { deduplicateCompetitors } from './deduplicator';
 import { cleanAndValidateData } from './cleaner';
 import { engineerFeatures } from './feature-engineer';
 import { isUsableDemandTrend } from './trend-validity';
+import {
+  buildAggregationScope,
+  loadActiveSnapshot,
+} from '@/lib/data-collection/snapshot';
+import type { SnapshotSupabase } from '@/lib/data-collection/snapshot';
+import {
+  asAttemptSupabase,
+  getAttempt,
+  mapAttemptToProject,
+  markAttemptFailed,
+  syncAttemptAfterProcessing,
+} from '@/lib/attempts/feasibility-attempt';
 
 const ELIGIBLE_COLLECTION_STATUSES = ['completed', 'partial'];
 const TRUSTED_TREND_PROVENANCE = new Set(['external_api', 'licensed_dataset', 'manual_estimate']);
@@ -88,23 +100,96 @@ export function selectUsableDemandTrend(
 
 export async function processProjectFeatures(
   supabase: SupabaseClient,
-  project: Project
+  project: Project,
+  options?: { attemptId?: string }
 ): Promise<FeatureProcessingResult> {
   const startedAt = new Date().toISOString();
   const nowMs = Date.now();
 
-  // 1. Bind this processing run to exactly one eligible collection snapshot.
-  //    Failed, pending and running collections are never a valid source.
-  const { data: collectionRun, error: collectionError } = await supabase
-    .from('project_collection_runs')
-    .select('id, project_id, status')
-    .eq('project_id', project.id)
-    .in('status', ELIGIBLE_COLLECTION_STATUSES)
-    .order('started_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  // B4: when an explicit feasibility attempt is supplied its immutable input
+  // snapshot overrides the project container for scope, trends and features.
+  const attemptId: string | null = options?.attemptId ?? null;
+  if (attemptId) {
+    const attemptResult = await getAttempt(asAttemptSupabase(supabase), project.id, attemptId);
+    if (attemptResult.unavailable) {
+      throw new Error('Feasibility attempts are not available on this deployment.');
+    }
+    if (attemptResult.error || !attemptResult.attempt) {
+      throw new Error(attemptResult.error || 'Feasibility attempt not found.');
+    }
+    const attempt = attemptResult.attempt;
+    if (attempt.status === 'failed') {
+      throw new Error('Failed feasibility attempts cannot be re-processed; create a new attempt.');
+    }
+    if (attempt.status === 'completed') {
+      throw new Error('Completed feasibility attempts are immutable; create a new attempt.');
+    }
+    if (attempt.status !== 'submitted' && attempt.status !== 'analyzing') {
+      throw new Error('Feasibility attempt must be confirmed and submitted before feature processing.');
+    }
+    if (attempt.processing_run_id) {
+      throw new Error(
+        'This feasibility attempt is already linked to a processing run. Score the existing run or create a new attempt.'
+      );
+    }
+    project = mapAttemptToProject(
+      attempt,
+      project as unknown as Record<string, unknown>
+    ) as unknown as Project;
+  }
 
-  assertNoError('Failed to read the collection run', collectionError);
+  // 1. Bind this processing run to exactly one eligible collection snapshot.
+  //    Prefer the active aggregation snapshot; fall back to the latest
+  //    completed/partial run only when no snapshot has been activated (legacy
+  //    schema or projects collected before the snapshot ledger existed).
+  const activeSnapshotResult = await loadActiveSnapshot(
+    supabase as unknown as SnapshotSupabase,
+    project.id
+  );
+  assertNoError(
+    'Failed to read the active aggregation snapshot',
+    activeSnapshotResult.error ? { message: activeSnapshotResult.error } : null
+  );
+
+  let collectionRun: { id?: unknown; project_id?: unknown; status?: unknown } | null = null;
+  let aggregationSnapshotId: string | null = null;
+
+  if (activeSnapshotResult.data?.collection_run_id) {
+    aggregationSnapshotId =
+      activeSnapshotResult.data.id != null ? String(activeSnapshotResult.data.id) : null;
+    const activeScopeKey = String(activeSnapshotResult.data.scope_key ?? '');
+    const projectScopeKey = buildAggregationScope(project).scope_key;
+    if (activeScopeKey && activeScopeKey !== projectScopeKey) {
+      throw new Error(
+        'The active aggregation snapshot was collected for a different category or locality. Collect fresh data before processing features.'
+      );
+    }
+    const { data: snapshotRun, error: snapshotRunError } = await supabase
+      .from('project_collection_runs')
+      .select('id, project_id, status')
+      .eq('project_id', project.id)
+      .eq('id', activeSnapshotResult.data.collection_run_id)
+      .maybeSingle();
+    assertNoError('Failed to read the active snapshot collection run', snapshotRunError);
+    if (!snapshotRun?.id || !ELIGIBLE_COLLECTION_STATUSES.includes(String(snapshotRun.status))) {
+      throw new Error(
+        'The active aggregation snapshot does not reference an eligible completed or partial collection run.'
+      );
+    }
+    collectionRun = snapshotRun;
+  } else {
+    const { data: latestRun, error: collectionError } = await supabase
+      .from('project_collection_runs')
+      .select('id, project_id, status')
+      .eq('project_id', project.id)
+      .in('status', ELIGIBLE_COLLECTION_STATUSES)
+      .order('started_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    assertNoError('Failed to read the collection run', collectionError);
+    collectionRun = latestRun;
+  }
+
   if (!collectionRun?.id) {
     throw new Error(
       'No completed or partial collection run is available. Collect project data before engineering features.'
@@ -172,21 +257,29 @@ export async function processProjectFeatures(
   );
 
   // 5. Create initial processing run record in database, explicitly tied to
-  //    the collection snapshot whose rows were read above.
+  //    the collection snapshot whose rows were read above. The originating
+  //    aggregation snapshot id is recorded when one was active.
+  const processingRunInsert: Record<string, unknown> = {
+    project_id: project.id,
+    collection_run_id: collectionRunId,
+    status: 'running',
+    quality_score: cleanedDataset.quality_score,
+    data_completeness: cleanedDataset.data_completeness,
+    imputations_count: cleanedDataset.imputations_count,
+    deduplication_stats: deduplicationStats,
+    domain_completeness: cleanedDataset.domain_completeness,
+    provenance_summary: cleanedDataset.provenance_summary,
+    started_at: startedAt,
+  };
+  if (aggregationSnapshotId) {
+    processingRunInsert.aggregation_snapshot_id = aggregationSnapshotId;
+  }
+  if (attemptId) {
+    processingRunInsert.attempt_id = attemptId;
+  }
   const { data: runRecord, error: runError } = await supabase
     .from('project_processing_runs')
-    .insert({
-      project_id: project.id,
-      collection_run_id: collectionRunId,
-      status: 'running',
-      quality_score: cleanedDataset.quality_score,
-      data_completeness: cleanedDataset.data_completeness,
-      imputations_count: cleanedDataset.imputations_count,
-      deduplication_stats: deduplicationStats,
-      domain_completeness: cleanedDataset.domain_completeness,
-      provenance_summary: cleanedDataset.provenance_summary,
-      started_at: startedAt,
-    })
+    .insert(processingRunInsert)
     .select('*')
     .single();
 
@@ -195,6 +288,17 @@ export async function processProjectFeatures(
   }
 
   try {
+    if (attemptId) {
+      const synced = await syncAttemptAfterProcessing(
+        asAttemptSupabase(supabase),
+        attemptId,
+        { processingRunId: String(runRecord.id) }
+      );
+      if (synced.error && !synced.unavailable) {
+        throw new Error(`Failed to link feasibility attempt: ${synced.error}`);
+      }
+    }
+
     // 6. Engineer Features & deterministic vector for provisional scoring
     const engineeredFeatures = engineerFeatures(project, cleanedDataset, runRecord.id);
 
@@ -269,6 +373,14 @@ export async function processProjectFeatures(
         completed_at: new Date().toISOString(),
       })
       .eq('id', runRecord.id);
+
+    if (attemptId) {
+      try {
+        await markAttemptFailed(asAttemptSupabase(supabase), attemptId, errorMsg);
+      } catch {
+        // Attempt linkage must not mask the original processing failure.
+      }
+    }
 
     throw err;
   }

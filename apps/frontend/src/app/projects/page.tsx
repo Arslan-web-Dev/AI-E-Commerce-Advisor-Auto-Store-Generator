@@ -1,7 +1,7 @@
 'use client';
 import { apiFetch } from '@/lib/api/client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
@@ -17,12 +17,12 @@ export default function ProjectsListPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
-  const showToast = (message: string, type: 'success' | 'error' = 'success') => {
+  const showToast = useCallback((message: string, type: 'success' | 'error' = 'success') => {
     setToast({ message, type });
     setTimeout(() => setToast(null), 4000);
-  };
+  }, []);
 
-  const fetchProjects = async () => {
+  const fetchProjects = useCallback(async () => {
     try {
       setLoading(true);
       const res = await apiFetch('/api/projects');
@@ -41,7 +41,7 @@ export default function ProjectsListPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [router, showToast]);
 
   useEffect(() => {
     let cancelled = false;
@@ -52,7 +52,7 @@ export default function ProjectsListPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [fetchProjects]);
 
   const handleDeleteDraft = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -124,6 +124,12 @@ export default function ProjectsListPage() {
           </Link>
 
           <div className="flex items-center gap-3">
+            <Link
+              href="/dashboard"
+              className="text-[13px] font-semibold text-[#bbcabf] hover:text-[#dae2fd] transition-colors"
+            >
+              Dashboard
+            </Link>
             <Link
               href="/wizard"
               className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold shadow-[0_0_20px_rgba(78,222,163,0.3)] transition-all flex items-center gap-1.5"
@@ -256,6 +262,7 @@ export default function ProjectsListPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                             {filteredProjects.map((project) => {
                 const isDraft = project.status === 'draft';
+                const isPreliminaryReady = project.status === 'preliminary_ready';
                 const currencyPrefix = project.budget_currency === 'PKR' ? 'Rs. ' : '$ ';
                 const catImage = getCategoryImage(project.category);
 
@@ -273,6 +280,8 @@ export default function ProjectsListPage() {
                       <div className="absolute top-3 right-3">
                         {isDraft ? (
                           <span className="bg-[#0b1326]/75 backdrop-blur-sm border border-[#d97706]/30 text-[#f59e0b] text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap">Draft (Step {project.current_step}/3)</span>
+                        ) : isPreliminaryReady ? (
+                          <span className="bg-[#0b1326]/75 backdrop-blur-sm border border-[#4cd7f6]/30 text-[#4cd7f6] text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#4cd7f6] animate-pulse"></span>Preliminary Ready</span>
                         ) : (
                           <span className="bg-[#0b1326]/75 backdrop-blur-sm border border-[#4edea3]/30 text-[#4edea3] text-[10px] font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-[#4edea3] animate-pulse"></span>Submitted</span>
                         )}
@@ -339,13 +348,21 @@ export default function ProjectsListPage() {
                             </Link>
                           </>
                         ) : (
-                          <Link
-                            href={`/projects/${project.id}`}
-                            className="bg-[#171f33] hover:bg-[#222a3d] text-[#4edea3] text-[12px] font-semibold px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1 border border-[#4edea3]/30"
-                          >
-                            <span>View Details</span>
-                            <span className="material-symbols-outlined text-[14px]">visibility</span>
-                          </Link>
+                          <>
+                            <Link
+                              href={`/projects/${project.id}/attempts`}
+                              className="bg-[#171f33] hover:bg-[#222a3d] text-[#bbcabf] text-[12px] font-semibold px-3 py-1.5 rounded-lg transition-all border border-[#2d3449]"
+                            >
+                              Attempts
+                            </Link>
+                            <Link
+                              href={isPreliminaryReady ? `/projects/${project.id}/feasibility` : `/projects/${project.id}`}
+                              className="bg-[#171f33] hover:bg-[#222a3d] text-[#4edea3] text-[12px] font-semibold px-3.5 py-1.5 rounded-lg transition-all flex items-center gap-1 border border-[#4edea3]/30"
+                            >
+                              <span>{isPreliminaryReady ? 'Review Preliminary' : 'View Details'}</span>
+                              <span className="material-symbols-outlined text-[14px]">visibility</span>
+                            </Link>
+                          </>
                         )}
                       </div>
                     </div>

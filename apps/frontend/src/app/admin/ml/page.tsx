@@ -187,7 +187,6 @@ export default function MLPipelineAdminPage() {
   const supabase = useMemo(() => createClient(), []);
 
   const [loading, setLoading] = useState(true);
-  const [isAdmin, setIsAdmin] = useState(false);
   const [activeTab, setActiveTab] = useState<'datasets' | 'training' | 'leaderboard' | 'predict'>('datasets');
 
   // Datasets state
@@ -207,7 +206,7 @@ export default function MLPipelineAdminPage() {
     'extra_trees'
   ]);
   const [cvFolds, setCvFolds] = useState(5);
-  const [testSplit, setTestSplit] = useState(0.2);
+  const [testSplit] = useState(0.2);
   const [trainingInProgress, setTrainingInProgress] = useState(false);
   const [trainingStep, setTrainingStep] = useState('');
   const [trainingProgress, setTrainingProgress] = useState(0);
@@ -283,7 +282,10 @@ export default function MLPipelineAdminPage() {
 
       // No preview fallback: the server enforces admin on every ML route, and
       // the client must not present a privileged UI to a non-admin.
-      setIsAdmin(profile?.role === 'admin');
+      if (profile?.role !== 'admin') {
+        router.push('/account/security?error=unauthorized_admin');
+        return;
+      }
       setLoading(false);
     }
     checkAuth();

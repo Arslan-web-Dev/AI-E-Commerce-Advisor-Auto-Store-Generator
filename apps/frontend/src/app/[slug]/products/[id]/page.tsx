@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import AddToCartButton from './AddToCartButton';
 import { getPublicProduct, getPublicStore } from '@/lib/store-management/public-store';
 import { breadcrumbJsonLd, buildCanonicalUrl, productJsonLd, resolveSeoMetadata, safeSeoKeywords, serializeJsonLd } from '@/lib/store-management/seo';
@@ -81,9 +82,9 @@ export default async function ProductDetailPage({ params }: { params: Promise<Ro
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '2rem' }}>
         <div>
-          <div style={{ aspectRatio: '1', borderRadius: t.radius, overflow: 'hidden', backgroundColor: '#0d1829', marginBottom: '1rem' }}>
+          <div style={{ aspectRatio: '1', borderRadius: t.radius, overflow: 'hidden', backgroundColor: '#0d1829', marginBottom: '1rem', position: 'relative' }}>
             {product.images[0] ? (
-              <img src={product.images[0]} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <Image src={product.images[0]} alt={product.name} fill unoptimized sizes="(max-width: 768px) 100vw, 520px" style={{ objectFit: 'cover' }} />
             ) : (
               <div style={{ height: '100%', display: 'grid', placeItems: 'center', fontSize: '4rem', opacity: 0.3 }}>🛍️</div>
             )}
@@ -91,7 +92,7 @@ export default async function ProductDetailPage({ params }: { params: Promise<Ro
           {product.images.length > 1 && (
             <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
               {product.images.slice(1).map((image, index) => (
-                <img key={image} src={image} alt={`${product.name} ${index + 2}`} style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '0.25rem' }} />
+                <Image key={image} src={image} alt={`${product.name} ${index + 2}`} width={72} height={72} unoptimized style={{ width: '72px', height: '72px', objectFit: 'cover', borderRadius: '0.25rem' }} />
               ))}
             </div>
           )}

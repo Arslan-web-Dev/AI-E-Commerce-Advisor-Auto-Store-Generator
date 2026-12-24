@@ -158,8 +158,8 @@ assert.ok(
 );
 
 assert.ok(
-  submitCode.includes('submit_project_for_feasibility'),
-  'Submit route handler must invoke atomic submit_project_for_feasibility RPC'
+  submitCode.includes('buildPreliminaryAssessment') && submitCode.includes("'preliminary_ready'"),
+  'Submit route must generate the PRELIMINARY assessment and move the project to preliminary_ready'
 );
 
 assert.ok(
@@ -167,10 +167,18 @@ assert.ok(
   'Submit route must be idempotent and return existing report if already submitted'
 );
 
+const confirmRouteCode = fs.readFileSync(
+  path.resolve('apps/backend/src/app/api/projects/[id]/confirm/route.ts'),
+  'utf8'
+);
 assert.ok(
-  submitCode.includes('runDataCollection'),
-  'Submit route must hand off to Module 3 runDataCollection'
+  !submitCode.includes('runDataCollection') && !submitCode.includes('submit_project_for_feasibility'),
+  'Submit route must only generate the PRELIMINARY assessment (no aggregation or RPC before confirmation)'
+);
+assert.ok(
+  confirmRouteCode.includes('confirm_project_for_feasibility') && confirmRouteCode.includes('runDataCollection'),
+  'Confirm route must record explicit confirmation and hand off to Module 3 runDataCollection'
 );
 
-console.log('PASS: Project submission is atomic, row-locked, idempotent, and hands off to Module 3.');
+console.log('PASS: Preliminary assessment submission is separated from the confirmed Module 3 handoff.');
 console.log('\n================ ALL MODULE 2 TESTS PASSED (6/6) ================\n');

@@ -13,6 +13,8 @@ import { cleanAndValidateData } from '@/lib/data-processing/cleaner';
 import { loadScoringThresholds } from '@/lib/scoring/mcda';
 import { simulateBudget, validateSimulationBudget } from '@/lib/advisory/budget-simulation';
 import { resolveLatestEligibleFeasibilityRun } from '@/lib/advisory/run-selection';
+import { resolveActiveSnapshotContext } from '@/lib/data-collection/snapshot';
+import type { SnapshotSupabase } from '@/lib/data-collection/snapshot';
 
 type Context = { params: Promise<{ id: string }> };
 
@@ -75,22 +77,59 @@ export async function POST(request: Request, { params }: Context) {
     );
   }
 
+  // Scope stored rows to the exact aggregation run referenced by the selected
+  // feasibility report (the same snapshot that produced the baseline score).
+  // Legacy reports without a recorded run fall back to the active snapshot.
+  let scopedRunId: string | null =
+    typeof resolved.data.aggregation_run_id === 'string' && resolved.data.aggregation_run_id
+      ? resolved.data.aggregation_run_id
+      : null;
+  if (!scopedRunId) {
+    const snapshotContext = await resolveActiveSnapshotContext(
+      supabase as unknown as SnapshotSupabase,
+      projectId,
+    );
+    if (snapshotContext.error) {
+      return NextResponse.json({ error: snapshotContext.error }, { status: 500 });
+    }
+    scopedRunId = snapshotContext.collection_run_id;
+  }
+  if (!scopedRunId) {
+    return NextResponse.json(
+      { error: 'No stored aggregation snapshot is available for budget simulation.' },
+      { status: 409 },
+    );
+  }
+
   const [
     { data: rawCompetitors, error: competitorsError },
     { data: observations, error: observationsError },
     { data: trend, error: trendError },
     { data: costs, error: costsError },
   ] = await Promise.all([
-    supabase.from('project_competitors').select('*').eq('project_id', projectId),
-    supabase.from('project_market_observations').select('*').eq('project_id', projectId),
+    supabase
+      .from('project_competitors')
+      .select('*')
+      .eq('project_id', projectId)
+      .eq('run_id', scopedRunId),
+    supabase
+      .from('project_market_observations')
+      .select('*')
+      .eq('project_id', projectId)
+      .eq('run_id', scopedRunId),
     supabase
       .from('project_demand_trends')
       .select('*')
       .eq('project_id', projectId)
+      .eq('run_id', scopedRunId)
       .order('retrieved_at', { ascending: false })
       .limit(1)
       .maybeSingle(),
-    supabase.from('project_cost_estimates').select('*').eq('project_id', projectId),
+    supabase
+      .from('project_cost_estimates')
+      .select('*')
+      .eq('project_id', projectId)
+      .eq('run_id', scopedRunId),
   ]);
 
   if (competitorsError || observationsError || trendError || costsError) {

@@ -1,4 +1,4 @@
-export type ProjectStatus = 'draft' | 'submitted' | 'analyzing' | 'completed' | 'failed';
+export type ProjectStatus = 'draft' | 'preliminary_ready' | 'submitted' | 'analyzing' | 'completed' | 'failed';
 export type BusinessScale = 'small' | 'medium' | 'large';
 export type BusinessModel = 'd2c' | 'hybrid' | 'physical';
 export type StorefrontFootprint = 'kiosk' | 'boutique' | 'commercial' | 'flagship';
@@ -47,6 +47,9 @@ export interface Project {
   metadata: Record<string, unknown>;
   status: ProjectStatus;
   report_id: string | null;
+  preliminary_assessment_id?: string | null;
+  preliminary_confirmed_at?: string | null;
+  preliminary_confirmed_category?: string | null;
   created_at: string;
   updated_at: string;
   submitted_at: string | null;

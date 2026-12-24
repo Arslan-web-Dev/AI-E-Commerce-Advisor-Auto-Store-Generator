@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { getPublicStore } from '@/lib/store-management/public-store';
 import { resolveSeoMetadata, safeSeoKeywords, serializeJsonLd, storeJsonLd } from '@/lib/store-management/seo';
 import { PRODUCT_GRID_COLUMNS, themeCssVariables } from '@/lib/store-management/theme';
@@ -118,7 +119,7 @@ export default async function StoreLayout({
           >
             <a href={`/${slug}`} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', textDecoration: 'none', color: t.onSurface, fontWeight: 700 }}>
               {t.logoUrl ? (
-                <img src={t.logoUrl} alt={t.storeName} style={{ height: '40px', maxWidth: '160px', objectFit: 'contain' }} />
+                <Image src={t.logoUrl} alt={t.storeName} width={160} height={40} unoptimized style={{ height: '40px', width: 'auto', maxWidth: '160px', objectFit: 'contain' }} />
               ) : (
                 <span style={{ fontSize: '1.25rem', color: t.primary }}>{t.storeName}</span>
               )}

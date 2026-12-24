@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { headers } from 'next/headers';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import { getPublicStore, listPublicProducts } from '@/lib/store-management/public-store';
 import { breadcrumbJsonLd, buildCanonicalUrl, resolveSeoMetadata, safeSeoKeywords, serializeJsonLd } from '@/lib/store-management/seo';
 import { tenantConfigFromEnv } from '@/lib/store-management/tenant';
@@ -97,9 +98,9 @@ export default async function StorefrontHomePage({ params }: { params: Promise<{
             {products.map((product) => (
               <a key={product.id} href={`/${slug}/products/${product.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
                 <article style={{ border: `1px solid ${t.primary}22`, borderRadius: t.radius, overflow: 'hidden', backgroundColor: `${t.surface}99` }}>
-                  <div style={{ aspectRatio: '4/3', backgroundColor: '#0d1829' }}>
+                  <div style={{ aspectRatio: '4/3', backgroundColor: '#0d1829', position: 'relative' }}>
                     {product.images[0] ? (
-                      <img src={product.images[0]} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                      <Image src={product.images[0]} alt={product.name} fill unoptimized loading="lazy" sizes="(max-width: 768px) 100vw, 260px" style={{ objectFit: 'cover' }} />
                     ) : (
                       <div style={{ height: '100%', display: 'grid', placeItems: 'center', fontSize: '2rem', opacity: 0.3 }}>🛍️</div>
                     )}

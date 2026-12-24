@@ -8,6 +8,7 @@ import {
   DemandTrendRecord,
   CostEstimateRecord,
   CollectionRun,
+  ProviderStatusDetail,
 } from '@/types/data-collection';
 
 interface MarketDataPanelProps {
@@ -15,10 +16,35 @@ interface MarketDataPanelProps {
   isSubmitted: boolean;
 }
 
+interface ActiveSnapshotMeta {
+  id: string;
+  status: string;
+  validation_status: string | null;
+  collection_run_id?: string | null;
+  scope_key?: string | null;
+  freshness_summary?: Record<string, number>;
+  missing_data?: string[];
+  warnings?: string[];
+  has_stale_data?: boolean;
+  failure_reason?: string | null;
+  activated_at?: string | null;
+  expires_at?: string | null;
+}
+
+interface LatestAttemptInfo {
+  id?: string;
+  status?: string;
+  failure_reason?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+}
+
 export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPanelProps) {
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [collecting, setCollecting] = useState(false);
   const [latestRun, setLatestRun] = useState<CollectionRun | null>(null);
+  const [activeSnapshot, setActiveSnapshot] = useState<ActiveSnapshotMeta | null>(null);
+  const [latestAttempt, setLatestAttempt] = useState<LatestAttemptInfo | null>(null);
   const [competitors, setCompetitors] = useState<CompetitorRecord[]>([]);
   const [observations, setObservations] = useState<MarketObservation[]>([]);
   const [demandTrend, setDemandTrend] = useState<DemandTrendRecord | null>(null);
@@ -46,6 +72,8 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
       if (statusRes.ok) {
         const statusData = await statusRes.json();
         setLatestRun(statusData.latest_run);
+        setActiveSnapshot(statusData.active_snapshot ?? null);
+        setLatestAttempt(statusData.latest_attempt ?? null);
       }
 
       // 2. Fetch competitors
@@ -99,6 +127,15 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
       const data = await res.json();
       if (!res.ok) {
         showToast(data.error || data.message || 'Data collection failed', 'error');
+      } else if (data.reused_snapshot) {
+        showToast('Fresh aggregation snapshot reused; providers were not called again.', 'success');
+        await loadData();
+      } else if (data.snapshot_status === 'previous_preserved') {
+        showToast(
+          data.failure_reason || 'Refresh was incomplete; the previous active snapshot was preserved.',
+          'warning'
+        );
+        await loadData();
       } else if (data.status === 'partial') {
         showToast(data.message || 'Data collection completed with partial coverage', 'warning');
         await loadData();
@@ -119,10 +156,36 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
   const isDemo = competitors.some((c) => c.provenance === 'synthetic_demo') || latestRun?.providers_status?.competitors?.provenance === 'synthetic_demo';
   // `_system` is orchestrator telemetry, not a provider outcome; counting it
   // would falsely change live/manual coverage badges.
-  const providerStatuses = Object.entries(latestRun?.providers_status ?? {})
-    .filter(([key]) => key !== '_system')
-    .map(([, status]) => status);
+  const providerStatuses: ProviderStatusDetail[] = Object.entries(latestRun?.providers_status ?? {})
+    .filter(([key, status]) => key !== '_system' && key !== '_snapshot' && Boolean(status))
+    .map(([, status]) => status as ProviderStatusDetail);
   const systemStatus = latestRun?.providers_status?._system;
+  const snapshotTelemetry = latestRun?.providers_status?._snapshot;
+  const snapshotHasStale =
+    activeSnapshot?.has_stale_data === true || snapshotTelemetry?.has_stale_data === true;
+  const snapshotMissingData = activeSnapshot?.missing_data ?? snapshotTelemetry?.missing_data ?? [];
+  const snapshotWarnings = activeSnapshot?.warnings ?? snapshotTelemetry?.warnings ?? [];
+  const snapshotValidation =
+    activeSnapshot?.validation_status ?? snapshotTelemetry?.validation_status ?? null;
+  const snapshotActivatedAt =
+    activeSnapshot?.activated_at ?? snapshotTelemetry?.activated_at ?? null;
+  const snapshotExpiresAt = activeSnapshot?.expires_at ?? snapshotTelemetry?.expires_at ?? null;
+  const snapshotFreshness =
+    activeSnapshot?.freshness_summary &&
+    Object.keys(activeSnapshot.freshness_summary).length > 0
+      ? activeSnapshot.freshness_summary
+      : null;
+  const attemptFailedPreserved =
+    Boolean(latestAttempt?.id) &&
+    latestAttempt?.status === 'failed' &&
+    latestAttempt?.id !== activeSnapshot?.collection_run_id;
+  const previousPreserved =
+    snapshotTelemetry?.snapshot_status === 'previous_preserved' || attemptFailedPreserved;
+  const snapshotReused = snapshotTelemetry?.snapshot_status === 'reused';
+  const snapshotStaleWarning =
+    snapshotHasStale ||
+    (previousPreserved && Boolean(activeSnapshot?.id)) ||
+    snapshotValidation === 'partial';
   const hasLiveObservation = providerStatuses.some((s) => s?.freshness === 'live');
   const hasManualEstimate = providerStatuses.some(
     (s) => s?.freshness === 'manual_estimate' || s?.provenance === 'manual_estimate'
@@ -370,6 +433,103 @@ export default function MarketDataPanel({ projectId, isSubmitted }: MarketDataPa
             </div>
             <span className="text-[10px] text-[#86948a] font-mono">Rent cache only (no live scrape)</span>
           </div>
+        </div>
+      )}
+
+      {/* Snapshot Freshness, Stale-Data & Missing-Data Disclosure */}
+      {(activeSnapshot || snapshotTelemetry) && (
+        <div className="rounded-xl border border-[#2d3449] bg-[#171f33] p-4 flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="material-symbols-outlined text-[18px] text-[#4cd7f6]">layers</span>
+              <span className="text-[12px] font-bold text-[#dae2fd] uppercase tracking-wide">
+                Aggregation snapshot
+              </span>
+              {snapshotValidation && (
+                <span
+                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                    snapshotValidation === 'valid'
+                      ? 'bg-[#4edea3]/20 text-[#4edea3] border border-[#4edea3]/30'
+                      : 'bg-[#d97706]/20 text-[#d97706] border border-[#d97706]/30'
+                  }`}
+                >
+                  {snapshotValidation}
+                </span>
+              )}
+              {snapshotReused && (
+                <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#4cd7f6]/15 text-[#4cd7f6] border border-[#4cd7f6]/30">
+                  Reused snapshot
+                </span>
+              )}
+            </div>
+            {activeSnapshot?.id && (
+              <span className="text-[10px] font-mono text-[#86948a]">
+                snapshot {activeSnapshot.id.slice(0, 8)}…
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#bbcabf]">
+            {snapshotActivatedAt && (
+              <span>Activated: {new Date(snapshotActivatedAt).toLocaleString()}</span>
+            )}
+            {snapshotExpiresAt && (
+              <span>Fresh until: {new Date(snapshotExpiresAt).toLocaleString()}</span>
+            )}
+            {snapshotFreshness &&
+              Object.entries(snapshotFreshness).map(([key, value]) => (
+                <span key={key} className="font-mono">
+                  {key.replace(/_/g, ' ')}: {value}
+                </span>
+              ))}
+          </div>
+          {snapshotStaleWarning && (
+            <div className="p-2.5 rounded-lg border border-[#d97706]/40 bg-[#d97706]/10 text-[11px] text-[#d97706]">
+              <span className="font-bold">Stale data warning: </span>
+              {previousPreserved
+                ? 'The latest refresh did not replace the active snapshot; data shown may be stale.'
+                : snapshotHasStale
+                  ? 'Some records in this snapshot came from a stale cache.'
+                  : 'This snapshot only has partial coverage.'}
+            </div>
+          )}
+          {previousPreserved && (
+            <div className="p-2.5 rounded-lg border border-[#d97706]/40 bg-[#d97706]/10 text-[11px] text-[#d97706]">
+              <span className="font-bold">Previous active snapshot preserved. </span>
+              {snapshotTelemetry?.failure_reason ||
+                latestAttempt?.failure_reason ||
+                'The last refresh failed or returned no usable data.'}
+            </div>
+          )}
+          {latestAttempt?.status === 'failed' &&
+            latestAttempt?.id !== activeSnapshot?.collection_run_id &&
+            latestAttempt?.failure_reason && (
+              <div className="text-[11px] text-[#ffb4ab]">
+                Latest refresh failed: {latestAttempt.failure_reason}
+              </div>
+            )}
+          {snapshotMissingData.length > 0 && (
+            <div>
+              <div className="text-[11px] font-semibold text-[#dae2fd] mb-1">Missing data</div>
+              <ul className="list-disc pl-5 text-[11px] text-[#bbcabf] space-y-0.5">
+                {snapshotMissingData.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {snapshotWarnings.filter((warning) => !snapshotMissingData.includes(warning)).length >
+            0 && (
+            <div>
+              <div className="text-[11px] font-semibold text-[#dae2fd] mb-1">Snapshot warnings</div>
+              <ul className="list-disc pl-5 text-[11px] text-[#bbcabf] space-y-0.5">
+                {snapshotWarnings
+                  .filter((warning) => !snapshotMissingData.includes(warning))
+                  .map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 

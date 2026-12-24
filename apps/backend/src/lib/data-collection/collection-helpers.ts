@@ -81,8 +81,8 @@ export function assertCollectionEligible(project: {
   lng: number | string | null;
   radius_km: number | string | null;
 }): void {
-  if (project.status === 'draft') {
-    throw new CollectionInputError('Project must be submitted before data collection can start.');
+  if (project.status === 'draft' || project.status === 'preliminary_ready') {
+    throw new CollectionInputError('Project must be confirmed and submitted before data collection can start.');
   }
   if (!project.city || !project.city.trim()) {
     throw new CollectionInputError('A Pakistan city is required before data collection can start.');

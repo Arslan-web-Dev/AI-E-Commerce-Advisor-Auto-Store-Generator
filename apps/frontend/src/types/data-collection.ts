@@ -180,6 +180,20 @@ export interface TypedProviderResult<T> {
   data: T | null;
 }
 
+export interface SnapshotTelemetry {
+  snapshot_id: string | null;
+  snapshot_status: 'reused' | 'activated' | 'previous_preserved' | 'failed' | 'unavailable';
+  validation_status: 'pending' | 'valid' | 'partial' | 'empty' | 'invalid' | null;
+  scope_key: string | null;
+  preserved_previous_snapshot_id: string | null;
+  has_stale_data: boolean;
+  missing_data: string[];
+  warnings: string[];
+  failure_reason: string | null;
+  activated_at: string | null;
+  expires_at: string | null;
+}
+
 export interface CollectionRun {
   id: string;
   project_id: string;
@@ -191,7 +205,10 @@ export interface CollectionRun {
     costs?: ProviderStatusDetail;
     /** Internal orchestration marker; never counted as a provider outcome. */
     _system?: ProviderStatusDetail;
+    /** Snapshot staging/activation telemetry; never counted as a provider outcome. */
+    _snapshot?: SnapshotTelemetry;
   };
+  failure_reason?: string | null;
   started_at: string;
   completed_at?: string;
   created_at: string;

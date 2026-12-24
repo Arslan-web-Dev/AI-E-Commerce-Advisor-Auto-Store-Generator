@@ -154,7 +154,7 @@ test('SEO-1 and SEO-4 are wired on every public route, including client pages', 
     assert.ok(source.includes('resolveSeoMetadata'), `${route} must validate metadata`);
     assert.ok(source.includes('alternates: { canonical'), `${route} must set its own canonical URL`);
   }
-  const theme = read('apps/backend/src/lib/store-management/theme.ts');
+  const theme = read('packages/shared/src/lib/store-management/theme.ts');
   assert.ok(theme.includes('--store-grid-columns'));
   assert.ok(theme.includes('--store-hero-align'));
   assert.ok(theme.includes('--store-navbar-justify'));

@@ -2,6 +2,7 @@
 
 import { randomUUID } from 'node:crypto';
 import { sanitizeUntrustedText } from '@/lib/ai/prompt-hygiene';
+import { isProjectStatusEligibleForStoreProvisioning } from '@/lib/store-management/project-store';
 import {
   answersEqual,
   assertValidAnswerDraft,
@@ -46,7 +47,7 @@ export type ThemeHistoryEntry = {
 };
 
 export type ThemeState = {
-  project: { id: string; name: string; category: string };
+  project: { id: string; name: string; category: string; status?: string | null };
   draft: { answers: Partial<ThemeAnswers> | null; step: number };
   configuration: ThemeConfiguration | null;
   store: { id: string; name: string; status: string; version: number } | null;
@@ -68,7 +69,11 @@ export type SupabaseLike = {
 
 function throwDatabase(table: string, error: DBError): never {
   if (error?.code === '23505') {
-    throw new ThemePersistenceError('conflict', `A unique ${table} record already exists.`, 409);
+    const detail = String(error.message ?? '');
+    const message = /one_storefront|owner_id/i.test(detail)
+      ? 'Only one independent storefront per entrepreneur is allowed.'
+      : `A unique ${table} record already exists.`;
+    throw new ThemePersistenceError('conflict', message, 409);
   }
   const message = sanitizeUntrustedText(error?.message, 160) || `The ${table} query failed.`;
   throw new ThemePersistenceError('database', message, 500);
@@ -100,10 +105,10 @@ async function assertProjectOwnership(
   supabase: SupabaseLike,
   projectId: string,
   ownerId: string,
-): Promise<{ id: string; name: string; category: string }> {
+): Promise<{ id: string; name: string; category: string; status: string | null }> {
   const { data, error } = await supabase
     .from('projects')
-    .select('id, title, category, custom_category, owner_id')
+    .select('id, title, category, custom_category, owner_id, status')
     .eq('id', projectId)
     .maybeSingle();
 
@@ -121,6 +126,22 @@ async function assertProjectOwnership(
     id: String(data.id),
     name: normalizeLabel(data.title, category),
     category,
+    status: typeof data.status === 'string' ? data.status : null,
+  };
+}
+
+async function listOwnerStores(
+  supabase: SupabaseLike,
+  ownerId: string,
+): Promise<{ rows: DatabaseRow[]; error: DBError }> {
+  const { data, error } = await supabase
+    .from('stores')
+    .select('id, project_id, owner_id, name, slug, status')
+    .eq('owner_id', ownerId)
+    .limit(2);
+  return {
+    rows: Array.isArray(data) ? (data as DatabaseRow[]) : [],
+    error: (error as DBError) ?? null,
   };
 }
 
@@ -348,10 +369,42 @@ export async function saveThemeConfiguration(
 
   const project = await assertProjectOwnership(supabase, projectId, ownerId);
   const existingStore = await findStore(supabase, projectId, ownerId);
-  if (existingStore && String(existingStore.status) === 'published') {
-    throw new ThemePersistenceError('conflict', 'A published store cannot be silently replaced.', 409);
+  let store: DatabaseRow;
+  if (existingStore) {
+    if (String(existingStore.status) === 'published') {
+      throw new ThemePersistenceError('conflict', 'A published store cannot be silently replaced.', 409);
+    }
+    store = existingStore;
+  } else {
+    // One storefront per entrepreneur (BR-03): never create a second one.
+    const ownerStores = await listOwnerStores(supabase, ownerId);
+    if (ownerStores.error) throwDatabase('store', ownerStores.error);
+    if (ownerStores.rows.length > 1) {
+      throw new ThemePersistenceError(
+        'conflict',
+        'Multiple storefronts already exist for this owner. Manual resolution is required; ' +
+          'no existing storefront was automatically selected, merged or modified.',
+        409,
+      );
+    }
+    if (ownerStores.rows.length === 1) {
+      throw new ThemePersistenceError(
+        'conflict',
+        'You already own a storefront. Only one independent storefront per entrepreneur is allowed; ' +
+          'edit your existing storefront instead.',
+        409,
+      );
+    }
+    if (!isProjectStatusEligibleForStoreProvisioning(project.status)) {
+      throw new ThemePersistenceError(
+        'conflict',
+        'Storefront cannot be provisioned until the project has been confirmed and submitted ' +
+          'for feasibility analysis.',
+        409,
+      );
+    }
+    store = await createStore(supabase, project, ownerId);
   }
-  const store = existingStore ?? await createStore(supabase, project, ownerId);
 
   const previous = store?.theme_config;
   const hasPrevious = previous && typeof previous === 'object' && Object.keys(previous).length > 0;

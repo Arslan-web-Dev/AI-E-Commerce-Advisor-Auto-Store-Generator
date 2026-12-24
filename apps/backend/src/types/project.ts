@@ -1,4 +1,4 @@
-export type ProjectStatus = 'draft' | 'submitted' | 'analyzing' | 'completed' | 'failed';
+export type ProjectStatus = 'draft' | 'preliminary_ready' | 'submitted' | 'analyzing' | 'completed' | 'failed';
 export type BusinessScale = 'small' | 'medium' | 'large';
 export type BusinessModel = 'd2c' | 'hybrid' | 'physical';
 export type StorefrontFootprint = 'kiosk' | 'boutique' | 'commercial' | 'flagship';

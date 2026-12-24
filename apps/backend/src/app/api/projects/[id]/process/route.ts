@@ -44,7 +44,24 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
 
     // Execute feature engineering pipeline
-    const result = await processProjectFeatures(supabase, projectData as Project);
+    let attemptId: string | undefined;
+    try {
+      const body = await request.json();
+      if (body && typeof body === 'object') {
+        const rawAttemptId = (body as { attempt_id?: unknown }).attempt_id;
+        if (typeof rawAttemptId === 'string' && rawAttemptId.trim()) {
+          attemptId = rawAttemptId.trim();
+        }
+      }
+    } catch {
+      // Request body is optional for backwards compatibility.
+    }
+
+    const result = await processProjectFeatures(
+      supabase,
+      projectData as Project,
+      attemptId ? { attemptId } : undefined
+    );
 
     return NextResponse.json({
       success: true,

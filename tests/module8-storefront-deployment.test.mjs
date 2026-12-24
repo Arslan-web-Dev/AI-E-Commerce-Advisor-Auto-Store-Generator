@@ -264,7 +264,7 @@ test('project to store resolution is keyed by project_id and checked against the
 
   const created = await resolveProjectStore(
     fakeSupabase({
-      project: { id: 'p1', owner_id: 'owner', title: 'Boutique' },
+      project: { id: 'p1', owner_id: 'owner', title: 'Boutique', status: 'submitted' },
       existing: null,
     }),
     'p1', 'owner', false,

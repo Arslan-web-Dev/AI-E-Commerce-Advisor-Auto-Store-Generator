@@ -112,7 +112,8 @@ export default function ProjectDetailPage() {
     );
   }
 
-  const isSubmitted = project.status !== 'draft';
+  const isPreliminaryReady = project.status === 'preliminary_ready';
+  const isSubmitted = project.status !== 'draft' && !isPreliminaryReady;
   const currencyPrefix = project.budget_currency === 'PKR' ? 'Rs. ' : '$ ';
   const budgetNum = Number(project.budget_amount) || 0;
   const categoryMeta = PREDEFINED_CATEGORIES.find((c) => c.name === project.category);
@@ -140,7 +141,15 @@ export default function ProjectDetailPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            {isSubmitted ? (
+            {isPreliminaryReady ? (
+              <Link
+                href={`/projects/${project.id}/feasibility`}
+                className="bg-[#4cd7f6]/15 text-[#4cd7f6] border border-[#4cd7f6]/30 px-3 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5"
+              >
+                <span className="w-2 h-2 rounded-full bg-[#4cd7f6] animate-pulse"></span>
+                <span>PRELIMINARY - Confirmation Required</span>
+              </Link>
+            ) : isSubmitted ? (
               <span className="bg-[#4edea3]/15 text-[#4edea3] border border-[#4edea3]/30 px-3 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-[#4edea3] animate-pulse"></span>
                 <span>Submitted • Ready for Feasibility Engine</span>
@@ -164,10 +173,10 @@ export default function ProjectDetailPage() {
           <PageHero
             eyebrow="Project overview"
             title={project.title || `${project.category} Project`}
-            description={isSubmitted ? 'Review your submitted business details, market inputs, and feasibility outputs in one place.' : 'This draft is saved. Continue the wizard when you are ready to submit for analysis.'}
+            description={isPreliminaryReady ? 'Review your PRELIMINARY feasibility assessment and explicitly confirm the business category before detailed data aggregation starts.' : isSubmitted ? 'Review your submitted business details, market inputs, and feasibility outputs in one place.' : 'This draft is saved. Continue the wizard when you are ready to generate a preliminary assessment.'}
             imageSrc={getCategoryImage(project.category).src}
             imageAlt={getCategoryImage(project.category).alt}
-            actions={!isSubmitted ? (<Link href={`/wizard/${project.id}`} className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold">Continue Wizard</Link>) : (<Link href={`/projects/${project.id}/feasibility`} className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold">View Feasibility</Link>)}
+            actions={isPreliminaryReady ? (<Link href={`/projects/${project.id}/feasibility`} className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold">Review Preliminary Assessment</Link>) : !isSubmitted ? (<Link href={`/wizard/${project.id}`} className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold">Continue Wizard</Link>) : (<Link href={`/projects/${project.id}/feasibility`} className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-4 py-2 rounded-xl text-[13px] font-bold">View Feasibility</Link>)}
           />
           {/* Submission Confirmation Hero Banner */}
           {isSubmitted ? (
@@ -203,6 +212,13 @@ export default function ProjectDetailPage() {
 
               <div className="flex flex-col gap-2 shrink-0">
                 <Link
+                  href={`/projects/${project.id}/attempts`}
+                  className="bg-[#222a3d] hover:bg-[#2d3449] text-[#dae2fd] px-5 py-2.5 rounded-xl text-[13px] font-semibold text-center border border-[#2d3449] transition-all flex items-center justify-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[16px]">history</span>
+                  Attempt History &amp; Reports
+                </Link>
+                <Link
                   href="/projects"
                   className="bg-[#222a3d] hover:bg-[#2d3449] text-[#dae2fd] px-5 py-2.5 rounded-xl text-[13px] font-semibold text-center border border-[#2d3449] transition-all"
                 >
@@ -229,6 +245,26 @@ export default function ProjectDetailPage() {
                   + New Business Idea
                 </Link>
               </div>
+            </div>
+          ) : isPreliminaryReady ? (
+            <div className="w-full bg-[#131b2e] border border-[#4cd7f6]/40 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-xl bg-[#4cd7f6]/20 text-[#4cd7f6] flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[28px]">fact_check</span>
+                </div>
+                <div>
+                  <h1 className="text-[20px] font-bold text-[#dae2fd]">PRELIMINARY Assessment Ready</h1>
+                  <p className="text-[13px] text-[#bbcabf] max-w-2xl">
+                    A clearly labelled PRELIMINARY feasibility assessment has been generated. No market data has been collected yet. Review it and explicitly confirm the business category to start Smart Data Aggregation.
+                  </p>
+                </div>
+              </div>
+              <Link
+                href={`/projects/${project.id}/feasibility`}
+                className="bg-[#4edea3] hover:bg-[#6ffbbe] text-[#003824] px-5 py-2.5 rounded-xl text-[13px] font-bold whitespace-nowrap"
+              >
+                Review &amp; Confirm Preliminary
+              </Link>
             </div>
           ) : (
             <div className="w-full bg-[#131b2e] border border-[#d97706]/40 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">

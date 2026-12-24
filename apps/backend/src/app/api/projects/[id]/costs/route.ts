@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { resolveActiveSnapshotContext } from '@/lib/data-collection/snapshot';
+import type { SnapshotSupabase } from '@/lib/data-collection/snapshot';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -40,10 +42,22 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: 'Access denied' }, { status: 403 });
     }
 
+    const snapshotContext = await resolveActiveSnapshotContext(
+      supabase as unknown as SnapshotSupabase,
+      id
+    );
+    if (snapshotContext.error) {
+      return NextResponse.json({ error: snapshotContext.error }, { status: 500 });
+    }
+    if (!snapshotContext.collection_run_id) {
+      return NextResponse.json({ costs: [] });
+    }
+
     const { data: costs, error: costError } = await supabase
       .from('project_cost_estimates')
       .select('*')
       .eq('project_id', id)
+      .eq('run_id', snapshotContext.collection_run_id)
       .order('amount_min', { ascending: false });
 
     if (costError) {

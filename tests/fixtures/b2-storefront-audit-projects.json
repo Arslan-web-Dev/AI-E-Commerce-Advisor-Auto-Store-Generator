@@ -1,0 +1,38 @@
+[
+  {
+    "id": "p1",
+    "owner_id": "owner-a",
+    "status": "submitted",
+    "title": "Shop A Idea"
+  },
+  {
+    "id": "p2",
+    "owner_id": "owner-b",
+    "status": "completed",
+    "title": "Shop B Idea"
+  },
+  {
+    "id": "p3",
+    "owner_id": "owner-x",
+    "status": "submitted",
+    "title": "Shop C Idea (foreign project)"
+  },
+  {
+    "id": "p4",
+    "owner_id": "owner-e",
+    "status": "submitted",
+    "title": "Shop E Idea One"
+  },
+  {
+    "id": "p5",
+    "owner_id": "owner-e",
+    "status": "analyzing",
+    "title": "Shop E Idea Two"
+  },
+  {
+    "id": "p6",
+    "owner_id": "owner-f",
+    "status": "draft",
+    "title": "Shop F Draft Idea"
+  }
+]

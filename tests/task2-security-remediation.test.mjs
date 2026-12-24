@@ -51,27 +51,34 @@ console.log('PASS: RPC derives identity from auth.uid(), rejects NULL, and is lo
 // 2. Submit route has no non-atomic fallback
 console.log('\n[2/6] Verifying submit route contains no non-atomic fallback...');
 const submitCode = fs.readFileSync(path.resolve('apps/backend/src/app/api/projects/[id]/submit/route.ts'), 'utf8');
+const confirmCode = fs.readFileSync(path.resolve('apps/backend/src/app/api/projects/[id]/confirm/route.ts'), 'utf8');
 assert.ok(
-  submitCode.includes('submit_project_for_feasibility') && submitCode.includes('p_project_id: id'),
-  'Submit route must call the RPC with the project ID only'
+  confirmCode.includes('confirm_project_for_feasibility') &&
+  confirmCode.includes('p_project_id: id') &&
+  confirmCode.includes('p_confirmed_category: confirmedCategory'),
+  'Confirm route must call the confirmation RPC with the project ID and confirmed category'
 );
 assert.ok(
-  !submitCode.includes('p_user_id'),
-  'Submit route must not pass a caller-supplied user id to the RPC'
+  !confirmCode.includes('p_user_id'),
+  'Confirm route must not pass a caller-supplied user id to the RPC'
 );
 assert.ok(
-  !submitCode.includes('feasibility_reports'),
-  'Submit route must not create a report directly (no fallback path)'
+  !submitCode.includes('feasibility_reports') && !submitCode.includes('submit_project_for_feasibility'),
+  'Submit route must not create a report or start detailed analysis before confirmation'
 );
 assert.ok(
-  submitCode.includes('runDataCollection'),
-  'Submit route must preserve the Module 3 handoff'
+  !submitCode.includes('runDataCollection'),
+  'Submit route must not trigger full data aggregation before explicit confirmation'
+);
+assert.ok(
+  confirmCode.includes('runDataCollection'),
+  'Confirm route must preserve the Module 3 handoff after confirmation'
 );
 assert.ok(
   submitCode.includes('already_submitted: true') && submitCode.includes('already been submitted'),
   'Submit route must preserve idempotent response behavior'
 );
-console.log('PASS: Only the atomic RPC submits; no fallback report/status write remains.');
+console.log('PASS: Only the confirmation RPC starts detailed analysis; no fallback report/status write remains.');
 
 // 3. One-shot combined schema bucket is private
 console.log('\n[3/6] Verifying combined_schema.sql private attachments bucket...');

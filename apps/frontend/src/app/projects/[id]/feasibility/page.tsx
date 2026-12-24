@@ -10,6 +10,8 @@ import RentBudgetGauge from '@/components/feasibility/RentBudgetGauge';
 import SaturationMeter from '@/components/feasibility/SaturationMeter';
 import TrendChart from '@/components/feasibility/TrendChart';
 import CompetitorTable from '@/components/feasibility/CompetitorTable';
+import PreliminaryAssessmentPanel, { type PreliminaryRecord } from '@/components/feasibility/PreliminaryAssessmentPanel';
+import ReportExportButtons from '@/components/reports/ReportExportButtons';
 import { Project } from '@/types/project';
 import { DemandTrendPoint, DemandTrendRecord } from '@/types/data-collection';
 import { getRegion } from '@/lib/geo/pakistan-geography';
@@ -29,6 +31,22 @@ interface FeasibilityRun {
   disclaimer?: string | null;
   evaluation_metrics?: { status?: string; reason?: string } | null;
   training_provenance?: Record<string, unknown> | null;
+  report_version?: number | null;
+  aggregation_run_id?: string | null;
+  aggregation_snapshot_id?: string | null;
+  report_metadata?: {
+    aggregation_run_id?: string | null;
+    aggregation_snapshot_id?: string | null;
+    snapshot_scope_key?: string | null;
+    snapshot_validation_status?: string | null;
+    snapshot_activated_at?: string | null;
+    snapshot_expires_at?: string | null;
+    snapshot_freshness_summary?: Record<string, number>;
+    snapshot_missing_data?: string[];
+    snapshot_warnings?: string[];
+    has_stale_data?: boolean;
+    generated_at?: string;
+  } | null;
 }
 
 interface CollectionRunSummary {
@@ -36,6 +54,21 @@ interface CollectionRunSummary {
   status?: string;
   started_at?: string | null;
   completed_at?: string | null;
+  failure_reason?: string | null;
+}
+
+interface AggregationSnapshotSummary {
+  id?: string;
+  validation_status?: string | null;
+  scope_key?: string | null;
+  collection_run_id?: string | null;
+  freshness_summary?: Record<string, number>;
+  missing_data?: string[];
+  warnings?: string[];
+  has_stale_data?: boolean;
+  activated_at?: string | null;
+  expires_at?: string | null;
+  failure_reason?: string | null;
 }
 
 interface ProjectFeatures {
@@ -75,11 +108,14 @@ function displayMetric(value: number | null | undefined, digits = 2, prefix = ''
 export default function FeasibilityPage({ params }: { params: Promise<{ id: string }> }) {
   const [projectId, setProjectId] = useState<string | null>(null);
   const [project, setProject] = useState<Project | null>(null);
+  const [preliminary, setPreliminary] = useState<PreliminaryRecord | null>(null);
   const [run, setRun] = useState<FeasibilityRun | null>(null);
   const [features, setFeatures] = useState<ProjectFeatures | null>(null);
   const [latestProcessingRunId, setLatestProcessingRunId] = useState<string | null>(null);
   const [processingRunStatus, setProcessingRunStatus] = useState<string | null>(null);
   const [collectionRun, setCollectionRun] = useState<CollectionRunSummary | null>(null);
+  const [aggregationSnapshot, setAggregationSnapshot] =
+    useState<AggregationSnapshotSummary | null>(null);
   // Captured in an effect so render stays pure; it anchors snapshot-age copy.
   const [snapshotEvaluatedAt, setSnapshotEvaluatedAt] = useState<number | null>(null);
   const [competitors, setCompetitors] = useState<FeasibilityCompetitor[]>([]);
@@ -106,90 +142,134 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
     async function loadFeasibilityData() {
       try {
         setLoading(true);
-        // 1. Fetch project info through the ownership-checked project API.
-        let resolvedProject: Project | null = null;
-        const projRes = await apiFetch(`/api/projects/${projectId}`);
-        if (projRes.ok) {
-          const projData = await projRes.json();
-          resolvedProject = projData.project || projData;
-          setProject(resolvedProject);
-        }
+        const pageSize = 50;
 
-        // 2. Fetch latest feasibility run (null when the project has not been scored).
-        const res = await apiFetch(`/api/projects/${projectId}/feasibility`);
-        if (res.ok) {
-          const data = await res.json();
-          setRun(data.data || null);
+        // Every read is independent and ownership-scoped, so issue them
+        // concurrently instead of serialising seven round trips.
+        const [
+          resolvedProject,
+          preliminaryRecord,
+          runResult,
+          featureResult,
+          marketTrend,
+          competitorResult,
+          rentResult,
+        ] = await Promise.all([
+          // 1. Fetch project info through the ownership-checked project API.
+          apiFetch(`/api/projects/${projectId}`).then(async (projRes) => {
+            if (!projRes.ok) return null;
+            const projData = await projRes.json();
+            return (projData.project || projData) as Project;
+          }),
+          // 1b. Fetch the PRELIMINARY feasibility assessment (BR-04). A null value
+          //     simply means no preliminary assessment has been generated yet.
+          apiFetch(`/api/projects/${projectId}/preliminary`).then(async (prelimRes) => {
+            if (!prelimRes.ok) return null;
+            const prelimData = await prelimRes.json();
+            return (prelimData.preliminary || null) as PreliminaryRecord | null;
+          }),
+          // 2. Fetch latest feasibility run (null when the project has not been scored).
+          apiFetch(`/api/projects/${projectId}/feasibility`).then(async (res) => {
+            if (res.ok) {
+              const data = await res.json();
+              return { ok: true as const, data: data.data || null };
+            }
+            const failure = await res.json().catch(() => ({}));
+            return {
+              ok: false as const,
+              error: failure.error || 'Feasibility run could not be loaded.',
+            };
+          }),
+          // 3. Fetch engineered features together with the processing run and
+          //    collection snapshot they were derived from. Unavailable sources
+          //    stay N/A; a provenance mismatch is reported by the API.
+          apiFetch(`/api/projects/${projectId}/features`).then(async (featRes) => {
+            if (featRes.ok) {
+              const featData = await featRes.json();
+              // Captured after an asynchronous fetch, not during render/effect setup.
+              return { ok: true as const, data: featData, evaluatedAt: Date.now() };
+            }
+            const failure = await featRes.json().catch(() => ({}));
+            return {
+              ok: false as const,
+              error: failure.error || 'Feature provenance could not be loaded.',
+            };
+          }),
+          // 4. Fetch real demand trend observations when present. No embedded
+          //    Lahore/Punjab sample is ever used as a stand-in for project data.
+          apiFetch(`/api/projects/${projectId}/market-data`).then(async (marketRes) => {
+            if (!marketRes.ok) return null;
+            const marketData = await marketRes.json();
+            return (marketData.demand_trend ?? null) as DemandTrendRecord | null;
+          }),
+          // 5. Fetch every stored competitor page with bounded concurrency.
+          //    Filtering, sorting and table pagination use the real stored set,
+          //    and a failed page is reported instead of being called complete.
+          loadCompetitorPages<FeasibilityCompetitor>(
+            async (page) => {
+              const res = await apiFetch(`/api/projects/${projectId}/competitors?page=${page}&limit=${pageSize}`);
+              if (!res.ok) throw new Error(`Competitor page ${page} could not be loaded.`);
+              return res.json();
+            },
+            { concurrency: DEFAULT_COMPETITOR_CONCURRENCY },
+          ),
+          // 6. Read the stored rent-cache overlay through the owner-protected
+          //    route. No live rent provider is called from this page.
+          apiFetch(`/api/projects/${projectId}/rent-map`).then(async (rentRes) => {
+            if (rentRes.ok) {
+              return { ok: true as const, data: (await rentRes.json()) as RentMapPayload };
+            }
+            const rentError = await rentRes.json().catch(() => ({}));
+            return {
+              ok: false as const,
+              error: rentError.error || 'Stored rent overlay could not be loaded.',
+            };
+          }),
+        ]);
+
+        if (resolvedProject) setProject(resolvedProject);
+        setPreliminary(preliminaryRecord);
+
+        if (runResult.ok) {
+          setRun(runResult.data);
         } else {
-          const failure = await res.json().catch(() => ({}));
-          setError(failure.error || 'Feasibility run could not be loaded.');
+          setError(runResult.error);
         }
 
-        // 3. Fetch engineered features together with the processing run and
-        //    collection snapshot they were derived from. Unavailable sources
-        //    stay N/A; a provenance mismatch is reported by the API.
-        const featRes = await apiFetch(`/api/projects/${projectId}/features`);
-        if (featRes.ok) {
-          const featData = await featRes.json();
+        if (featureResult.ok) {
+          const featData = featureResult.data;
           setFeatures(featData.features || null);
           setLatestProcessingRunId(featData.latest_run?.id ?? null);
           setProcessingRunStatus(featData.latest_run?.status ?? null);
           setCollectionRun(featData.collection_run ?? featData.latest_run?.collection_run ?? null);
-          // Captured after an asynchronous fetch, not during render/effect setup.
-          setSnapshotEvaluatedAt(Date.now());
+          setAggregationSnapshot(featData.aggregation_snapshot ?? null);
+          setSnapshotEvaluatedAt(featureResult.evaluatedAt);
         } else {
-          const failure = await featRes.json().catch(() => ({}));
-          setError(failure.error || 'Feature provenance could not be loaded.');
+          setError(featureResult.error);
         }
 
-        // 4. Fetch real demand trend observations when present. No embedded
-        //    Lahore/Punjab sample is ever used as a stand-in for project data.
-        const marketRes = await apiFetch(`/api/projects/${projectId}/market-data`);
-        if (marketRes.ok) {
-          const marketData = await marketRes.json();
-          const trend: DemandTrendRecord | null = marketData.demand_trend ?? null;
-          setDemandTrend(trend);
-          // Stale or cross-region observations are kept in storage for audit,
-          // but are never displayed as project-local demand evidence.
-          const usable = isUsableDemandTrend(trend, resolvedProject);
-          setTrendSeries(usable && Array.isArray(trend?.trend_series) ? trend!.trend_series : []);
-          setTrendProvenance(
-            usable && trend
-              ? `${trend.provider ?? 'unknown'} · ${trend.actual_geo_scope ?? 'scope unknown'}`
-              : null
-          );
-        } else {
-          setDemandTrend(null);
-          setTrendSeries([]);
-          setTrendProvenance(null);
-        }
-
-        // 5. Fetch every stored competitor page with bounded concurrency.
-        //    Filtering, sorting and table pagination use the real stored set,
-        //    and a failed page is reported instead of being called complete.
-        const pageSize = 50;
-        const competitorResult = await loadCompetitorPages<FeasibilityCompetitor>(
-          async (page) => {
-            const res = await apiFetch(`/api/projects/${projectId}/competitors?page=${page}&limit=${pageSize}`);
-            if (!res.ok) throw new Error(`Competitor page ${page} could not be loaded.`);
-            return res.json();
-          },
-          { concurrency: DEFAULT_COMPETITOR_CONCURRENCY }
+        const trend = marketTrend;
+        setDemandTrend(trend);
+        // Stale or cross-region observations are kept in storage for audit,
+        // but are never displayed as project-local demand evidence.
+        const usable = isUsableDemandTrend(trend, resolvedProject);
+        setTrendSeries(usable && Array.isArray(trend?.trend_series) ? trend!.trend_series : []);
+        setTrendProvenance(
+          usable && trend
+            ? `${trend.provider ?? 'unknown'} · ${trend.actual_geo_scope ?? 'scope unknown'}`
+            : null,
         );
+
         setCompetitors(competitorResult.competitors);
         setCompetitorTotal(competitorResult.serverTotal ?? competitorResult.loadedCount);
         setCompetitorLoad(competitorResult);
 
-        // 6. Read the stored rent-cache overlay through the owner-protected
-        //    route. No live rent provider is called from this page.
-        const rentRes = await apiFetch(`/api/projects/${projectId}/rent-map`);
-        if (rentRes.ok) {
-          setRentMap(await rentRes.json());
+        if (rentResult.ok) {
+          setRentMap(rentResult.data);
           setRentMapError('');
         } else {
-          const rentError = await rentRes.json().catch(() => ({}));
           setRentMap(null);
-          setRentMapError(rentError.error || 'Stored rent overlay could not be loaded.');
+          setRentMapError(rentResult.error);
         }
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Failed to load feasibility details.');
@@ -261,6 +341,36 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
   const featuresStale = snapshotAgeDays != null && snapshotAgeDays > 30;
   const featuresPartial = collectionRun?.status === 'partial';
   const featuresProvenanceUnknown = Boolean(features) && !collectionRun;
+
+  // Phase B3 / BR-02 / BR-06: every detailed report references the exact
+  // aggregation run and snapshot it used and discloses freshness, stale data
+  // and missing-data information recorded on that snapshot.
+  const reportMetadata = run?.report_metadata ?? {};
+  const reportAggregationRunId =
+    run?.aggregation_run_id ?? reportMetadata.aggregation_run_id ?? null;
+  const reportAggregationSnapshotId =
+    run?.aggregation_snapshot_id ?? reportMetadata.aggregation_snapshot_id ?? null;
+  const reportFreshnessSummary =
+    reportMetadata.snapshot_freshness_summary ?? aggregationSnapshot?.freshness_summary ?? {};
+  const reportMissingData =
+    reportMetadata.snapshot_missing_data ?? aggregationSnapshot?.missing_data ?? [];
+  const reportWarnings =
+    reportMetadata.snapshot_warnings ?? aggregationSnapshot?.warnings ?? [];
+  const reportHasStaleData =
+    reportMetadata.has_stale_data === true || aggregationSnapshot?.has_stale_data === true;
+  const reportSnapshotValidation =
+    reportMetadata.snapshot_validation_status ?? aggregationSnapshot?.validation_status ?? null;
+  const reportSnapshotActivatedAt =
+    reportMetadata.snapshot_activated_at ?? aggregationSnapshot?.activated_at ?? null;
+  const reportSnapshotExpiresAt =
+    reportMetadata.snapshot_expires_at ?? aggregationSnapshot?.expires_at ?? null;
+  const reportVersionNumber = Number(run?.report_version);
+  const reportVersionLabel =
+    Number.isFinite(reportVersionNumber) && reportVersionNumber >= 1
+      ? `v${Math.floor(reportVersionNumber)}`
+      : 'v1 (unversioned/legacy)';
+  const reportStaleWarning =
+    reportHasStaleData || reportSnapshotValidation === 'partial' || featuresStale;
 
   // No synthetic fallback: an unscored project explicitly shows N/A.
   const hasScore = run?.score_value != null && Number.isFinite(Number(run.score_value));
@@ -355,6 +465,46 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
           </div>
         )}
 
+        {/* Phase B1 / BR-04: PRELIMINARY assessment + explicit confirmation gate */}
+        {projectId && project && preliminary && (
+          <PreliminaryAssessmentPanel
+            key={`${projectId}:${preliminary.id ?? ''}:${preliminary.assessment_version ?? ''}`}
+            projectId={projectId}
+            project={project}
+            preliminary={preliminary}
+            onConfirmed={() => {
+              // Reload after confirmation so detailed analysis state is fetched.
+              if (typeof window !== 'undefined') window.location.reload();
+            }}
+          />
+        )}
+
+        {/* Phase B5: versioned report export/download with explicit disclosures */}
+        {projectId && (
+        <div style={{ backgroundColor: '#131b2e', border: '1px solid #2d3449', borderRadius: '1rem', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <div>
+              <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#4cd7f6', fontWeight: 700 }}>
+                Report exports
+              </span>
+              <p style={{ fontSize: '0.8125rem', color: '#bbcabf', margin: '0.25rem 0 0' }}>
+                Download the clearly labelled PRELIMINARY or DETAILED report as JSON, CSV, or print-ready HTML. Exports include immutable inputs and freshness/missing-data disclosures.
+              </p>
+            </div>
+            <Link
+              href={`/projects/${projectId}/attempts`}
+              style={{ color: '#4edea3', textDecoration: 'none', fontSize: '0.8125rem', fontWeight: 600 }}
+            >
+              Attempt History &amp; Comparison →
+            </Link>
+          </div>
+          <ReportExportButtons
+            projectId={projectId}
+            available={{ preliminary: Boolean(preliminary), detailed: Boolean(hasScore) }}
+          />
+        </div>
+        )}
+
         {/* Header / Score Banner */}
         <div style={{ backgroundColor: '#171f33', border: '1px solid #2d3449', borderRadius: '1rem', padding: '1.75rem', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', alignItems: 'center' }}>
           <div>
@@ -380,6 +530,7 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
 
             <div style={{ fontSize: '0.8rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', opacity: 0.85 }}>
               <div>Mode: <strong style={{ color: '#4cd7f6' }}>{modeLabel}</strong></div>
+              <div>Report version: <strong>{reportVersionLabel}</strong></div>
               <div>Risk band: <strong>{run?.risk_level ?? 'N/A'}</strong></div>
               <div>Model: <strong>{run?.model_version ?? 'N/A'}</strong></div>
               <div>Thresholds: <strong>{run?.threshold_version ?? 'N/A'}</strong></div>
@@ -417,6 +568,116 @@ export default function FeasibilityPage({ params }: { params: Promise<{ id: stri
             No value is substituted for a missing or out-of-scope source.
           </div>
         )}
+
+        {/* Phase B3: report versioning, exact snapshot reference and freshness disclosure */}
+        <div
+          style={{
+            border: '1px solid #2d3449',
+            borderRadius: '0.75rem',
+            backgroundColor: '#171f33',
+            padding: '1.25rem',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem',
+          }}
+        >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.75rem' }}>
+            <h2 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0 }}>
+              Report Provenance &amp; Aggregation Snapshot
+            </h2>
+            <span
+              style={{
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                textTransform: 'uppercase',
+                letterSpacing: '0.05em',
+                padding: '0.15rem 0.5rem',
+                borderRadius: '9999px',
+                border: '1px solid #4cd7f655',
+                color: '#4cd7f6',
+              }}
+            >
+              Report {reportVersionLabel}
+            </span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '0.5rem', fontSize: '0.78rem' }}>
+            <div>
+              Aggregation run:{' '}
+              <code style={{ fontSize: '0.72rem', color: reportAggregationRunId ? '#4edea3' : '#94a3b8' }}>
+                {reportAggregationRunId ?? 'Not recorded (legacy report)'}
+              </code>
+            </div>
+            <div>
+              Aggregation snapshot:{' '}
+              <code style={{ fontSize: '0.72rem', color: reportAggregationSnapshotId ? '#4edea3' : '#94a3b8' }}>
+                {reportAggregationSnapshotId ?? 'Not recorded (legacy report)'}
+              </code>
+            </div>
+            <div>
+              Snapshot validation:{' '}
+              <strong>{reportSnapshotValidation ?? 'Unknown'}</strong>
+            </div>
+            <div>
+              Snapshot activated:{' '}
+              <strong>
+                {reportSnapshotActivatedAt ? new Date(reportSnapshotActivatedAt).toLocaleString() : 'N/A'}
+              </strong>
+            </div>
+            <div>
+              Snapshot fresh until:{' '}
+              <strong>
+                {reportSnapshotExpiresAt ? new Date(reportSnapshotExpiresAt).toLocaleString() : 'N/A'}
+              </strong>
+            </div>
+          </div>
+          {Object.keys(reportFreshnessSummary).length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem 1rem', fontSize: '0.74rem', opacity: 0.85 }}>
+              <span style={{ fontWeight: 700 }}>Freshness:</span>
+              {Object.entries(reportFreshnessSummary).map(([key, value]) => (
+                <span key={key}>
+                  {key.replace(/_/g, ' ')}: <strong>{value}</strong>
+                </span>
+              ))}
+            </div>
+          )}
+          {reportStaleWarning && (
+            <div role="status" style={{ padding: '0.65rem 1rem', backgroundColor: '#f59e0b12', border: '1px solid #f59e0b55', borderRadius: '0.5rem', fontSize: '0.76rem', color: '#fbbf24', lineHeight: 1.5 }}>
+              <strong>Stale data warning:</strong>{' '}
+              {reportHasStaleData
+                ? 'This report was computed from a snapshot that contains stale-cache records. '
+                : ''}
+              {reportSnapshotValidation === 'partial'
+                ? 'The snapshot used for this report has partial coverage; unavailable domains remain N/A. '
+                : ''}
+              {featuresStale
+                ? `The underlying collection snapshot is over 30 days old (${snapshotAgeDays} days). `
+                : ''}
+              Refresh the aggregation and regenerate the report before relying on it.
+            </div>
+          )}
+          {reportMissingData.length > 0 && (
+            <div style={{ fontSize: '0.76rem' }}>
+              <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>Missing data in this snapshot</div>
+              <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.15rem', opacity: 0.85 }}>
+                {reportMissingData.map((item, index) => (
+                  <li key={index}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {reportWarnings.filter((warning) => !reportMissingData.includes(warning)).length > 0 && (
+            <div style={{ fontSize: '0.76rem' }}>
+              <div style={{ fontWeight: 700, marginBottom: '0.25rem' }}>Snapshot warnings</div>
+              <ul style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.15rem', opacity: 0.85 }}>
+                {reportWarnings
+                  .filter((warning) => !reportMissingData.includes(warning))
+                  .map((item, index) => (
+                    <li key={index}>{item}</li>
+                  ))}
+              </ul>
+            </div>
+          )}
+        </div>
 
         {/* 2-Column Analytics Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))', gap: '1.5rem' }}>

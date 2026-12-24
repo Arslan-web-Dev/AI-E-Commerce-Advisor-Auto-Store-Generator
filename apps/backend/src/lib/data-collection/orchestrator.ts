@@ -22,6 +22,26 @@ import {
   assertCollectionEligible,
   freshnessFromProvenance,
 } from '@/lib/data-collection/collection-helpers';
+import {
+  buildAggregationScope,
+  finalizeAggregationSnapshot,
+  isSnapshotReusable,
+  loadActiveSnapshot,
+  snapshotReuseOutcome,
+  validateAggregationPayload,
+} from '@/lib/data-collection/snapshot';
+import type {
+  FinalizeSnapshotResult,
+  SnapshotSupabase,
+} from '@/lib/data-collection/snapshot';
+import type { SnapshotTelemetry } from '@/types/data-collection';
+import {
+  asAttemptSupabase,
+  getAttempt,
+  mapAttemptToProject,
+  syncAttemptAfterCollection,
+  type AttemptCollectionSyncInput,
+} from '@/lib/attempts/feasibility-attempt';
 
 export { CollectionInputError } from '@/lib/data-collection/collection-helpers';
 
@@ -39,6 +59,15 @@ export interface OrchestrationResult {
     cost_estimate_count: number;
   };
   error?: string;
+  snapshot_id?: string | null;
+  snapshot_status?: SnapshotTelemetry['snapshot_status'];
+  reused_snapshot?: boolean;
+  validation_status?: SnapshotTelemetry['validation_status'];
+  freshness?: Record<string, number>;
+  missing_data?: string[];
+  warnings?: string[];
+  stale_data?: boolean;
+  failure_reason?: string | null;
 }
 
 function asStatusDetail(partial: ProviderStatusDetail): ProviderStatusDetail {
@@ -60,28 +89,148 @@ function withTimeout<T>(label: string, work: Promise<T>, timeoutMs = PROVIDER_TI
 export async function runDataCollection(
   projectId: string,
   userId: string,
-  options?: { forceDemo?: boolean; isAdmin?: boolean }
+  options?: { forceDemo?: boolean; isAdmin?: boolean; attemptId?: string }
 ): Promise<OrchestrationResult> {
   const supabase = await createClient();
 
   // 1. Fetch project and verify ownership
-  const { data: project, error: projectError } = await supabase
+  const { data: projectRow, error: projectError } = await supabase
     .from('projects')
     .select('*')
     .eq('id', projectId)
     .maybeSingle();
 
-  if (projectError || !project) {
+  if (projectError || !projectRow) {
     throw new Error(projectError?.message || 'Project not found');
   }
+  let project = projectRow;
 
   if (project.owner_id !== userId && !options?.isAdmin) {
     throw new Error('Access denied: You do not own this project');
   }
 
+  // B4: an explicit feasibility attempt drives this run. Its immutable input
+  // snapshot overrides the mutable project container fields used for scope.
+  const attemptId: string | null = options?.attemptId ?? null;
+  if (attemptId) {
+    const attemptResult = await getAttempt(asAttemptSupabase(supabase), projectId, attemptId);
+    if (attemptResult.unavailable) {
+      throw new Error('Feasibility attempts are not available on this deployment.');
+    }
+    if (attemptResult.error || !attemptResult.attempt) {
+      throw new Error(attemptResult.error || 'Feasibility attempt not found.');
+    }
+    const attempt = attemptResult.attempt;
+    if (attempt.status === 'failed') {
+      throw new Error('Failed feasibility attempts cannot be re-analyzed; create a new attempt.');
+    }
+    if (attempt.status === 'completed') {
+      throw new Error('Completed feasibility attempts are immutable; create a new attempt.');
+    }
+    if (attempt.status !== 'submitted' && attempt.status !== 'analyzing') {
+      throw new Error('Feasibility attempt must be confirmed and submitted before data collection.');
+    }
+    // The attempt lifecycle gate is authoritative; the project container may
+    // still read preliminary_ready while its attempt is being analyzed.
+    project = {
+      ...mapAttemptToProject(attempt, project),
+      status: 'submitted',
+    } as typeof project;
+  }
+
   assertCollectionEligible(project);
 
-  // 2. Concurrency / idempotency: claim one run atomically. A live run is never
+  const syncAttemptCollection = async (outcome: AttemptCollectionSyncInput) => {
+    if (!attemptId) return;
+    const synced = await syncAttemptAfterCollection(
+      asAttemptSupabase(supabase),
+      attemptId,
+      outcome
+    );
+    if (synced.unavailable) return;
+    if (synced.error) {
+      console.warn(`Feasibility attempt linkage notice: ${synced.error}`);
+    }
+  };
+
+  // 2. Snapshot reuse (BR-06 / D-03): a fresh active snapshot for the same
+  //    category + locality + parameters is reused without calling providers or
+  //    creating a new run. Expired snapshots, changed scopes and forceDemo fall
+  //    through to a new collection run.
+  const snapshotLedger = await loadActiveSnapshot(
+    supabase as unknown as SnapshotSupabase,
+    projectId
+  );
+  const snapshotLedgerAvailable = !snapshotLedger.unavailable;
+  if (snapshotLedger.error) {
+    console.warn(`Aggregation snapshot ledger read failed: ${snapshotLedger.error}`);
+  }
+  const scope = buildAggregationScope(project);
+  if (
+    !options?.forceDemo &&
+    snapshotLedger.data &&
+    isSnapshotReusable(snapshotLedger.data, scope.scope_key)
+  ) {
+    const reused = snapshotReuseOutcome(snapshotLedger.data);
+    const reusedTelemetry: SnapshotTelemetry = {
+      snapshot_id: reused.snapshot_id || null,
+      snapshot_status: 'reused',
+      validation_status:
+        String(snapshotLedger.data.validation_status ?? '') === 'valid' ? 'valid' : 'partial',
+      scope_key: scope.scope_key,
+      preserved_previous_snapshot_id: null,
+      has_stale_data: reused.has_stale_data,
+      missing_data: reused.missing_data,
+      warnings: reused.warnings,
+      failure_reason: null,
+      activated_at: reused.activated_at,
+      expires_at: reused.expires_at,
+    };
+    const reusedProvidersStatus: CollectionRun['providers_status'] = {
+      ...(reused.providers_status as CollectionRun['providers_status']),
+      _snapshot: reusedTelemetry,
+    };
+    await syncAttemptCollection({
+      status: 'analyzing',
+      aggregation_run_id: reused.collection_run_id,
+      aggregation_snapshot_id: reused.snapshot_id || null,
+      freshness: {
+        snapshot_scope_key: scope.scope_key,
+        snapshot_validation_status: reusedTelemetry.validation_status,
+        snapshot_activated_at: reused.activated_at,
+        snapshot_expires_at: reused.expires_at,
+        snapshot_freshness_summary: reused.freshness_summary,
+        has_stale_data: reused.has_stale_data,
+      },
+      missing_data: reused.missing_data,
+      provenance: {
+        collection: {
+          source: 'snapshot_reuse',
+          collection_run_id: reused.collection_run_id,
+          aggregation_snapshot_id: reused.snapshot_id || null,
+          reused: true,
+          recorded_at: new Date().toISOString(),
+        },
+      },
+    });
+    return {
+      success: true,
+      run_id: reused.collection_run_id,
+      status: reused.status,
+      providers_status: reusedProvidersStatus,
+      summary: reused.summary,
+      snapshot_id: reused.snapshot_id,
+      snapshot_status: 'reused',
+      reused_snapshot: true,
+      validation_status: reusedTelemetry.validation_status,
+      freshness: reused.freshness_summary,
+      missing_data: reused.missing_data,
+      warnings: reused.warnings,
+      stale_data: reused.has_stale_data,
+    };
+  }
+
+  // 3. Concurrency / idempotency: claim one run atomically. A live run is never
   //    stolen; only a pending or verified stuck run may be acquired.
   const acquired = await acquireCollectionRun(
     supabase as unknown as CollectionSupabase,
@@ -115,6 +264,20 @@ export async function runDataCollection(
     throw new Error(acquired.error || 'Failed to acquire a collection run');
   }
   const runId = acquired.runId;
+
+  if (attemptId) {
+    try {
+      const { error: attemptLinkError } = await supabase
+        .from('project_collection_runs')
+        .update({ attempt_id: attemptId })
+        .eq('id', runId);
+      if (attemptLinkError && !/attempt_id/i.test(String(attemptLinkError.message ?? ''))) {
+        console.warn(`Collection run attempt linkage failed: ${attemptLinkError.message}`);
+      }
+    } catch (linkErr) {
+      console.warn('Collection run attempt linkage failed:', linkErr);
+    }
+  }
 
   const providers = getProviderBundle(options?.forceDemo);
 
@@ -530,6 +693,14 @@ export async function runDataCollection(
   // 5. Persist successful provider data independently. A persistence failure
   //    is a real failure: never report collected data that was not stored.
   const persistenceErrors: string[] = [];
+  const validation = validateAggregationPayload({
+    competitors,
+    marketObservations,
+    demandTrend,
+    costEstimates,
+    providersStatus,
+  });
+  let snapshotOutcome: FinalizeSnapshotResult | null = null;
   try {
     const replaceRunRows = async (table: string, rows: unknown[]) => {
       const { error: deleteError } = await supabase.from(table).delete().eq('run_id', runId);
@@ -548,52 +719,47 @@ export async function runDataCollection(
     await replaceRunRows('project_demand_trends', demandTrend ? [demandTrend] : []);
     await replaceRunRows('project_cost_estimates', costEstimates);
 
-    // Consumers read by project_id, so a completed rerun must retire rows from
-    // earlier runs. This happens only after the new snapshot inserted cleanly.
-    for (const table of [
-      'project_competitors',
-      'project_market_observations',
-      'project_demand_trends',
-      'project_cost_estimates',
-    ]) {
-      const { error: cleanupError } = await supabase
-        .from(table)
-        .delete()
-        .eq('project_id', projectId)
-        // Legacy rows may have no run_id; `neq` alone does not match NULL.
-        .or(`run_id.is.null,run_id.neq.${runId}`);
-      if (cleanupError) {
-        throw new Error(`${table} previous-run cleanup failed: ${cleanupError.message}`);
+    // Rows from earlier runs (including legacy rows where run_id.is.null) are
+    // never deleted or overwritten here. Historical snapshots must stay intact
+    // so every report can reference the exact aggregation run it used; reads
+    // resolve the active snapshot's collection_run_id instead.
+
+    // 6. Stage the new snapshot, validate it, and activate atomically only on
+    //    success. Empty, failed or incomplete same-scope refreshes leave the
+    //    previous active snapshot untouched and record explicit failure facts.
+    snapshotOutcome = await finalizeAggregationSnapshot(
+      supabase as unknown as SnapshotSupabase,
+      {
+        projectId,
+        ownerId: String(project.owner_id ?? userId),
+        collectionRunId: runId,
+        project,
+        validation,
+        providersStatus,
+        attemptId,
       }
-    }
-
-    if (project.report_id) {
-      const qualityScore =
-        (competitors.length > 0 ? 0.35 : 0) +
-        (marketObservations.length > 0 ? 0.25 : 0) +
-        (demandTrend ? 0.25 : 0) +
-        (costEstimates.some((c) => c.cost_type === 'rent_monthly' && c.freshness !== 'unavailable')
-          ? 0.15
-          : 0);
-
-      // A fully empty partial run must not erase the last non-empty snapshot.
-      if (qualityScore > 0) {
-        const { error: reportError } = await supabase
-          .from('feasibility_reports')
-          .update({
-            competitors: competitors.slice(0, 30),
-            trend_series: demandTrend ? demandTrend.trend_series : [],
-            data_quality: Math.round(qualityScore * 100) / 100,
-          })
-          .eq('id', project.report_id);
-
-        if (reportError) {
-          persistenceErrors.push(`feasibility_reports update failed: ${reportError.message}`);
-        }
-      }
+    );
+    if (snapshotOutcome.error) {
+      persistenceErrors.push(`aggregation_snapshot finalization failed: ${snapshotOutcome.error}`);
     }
   } catch (persistErr) {
     persistenceErrors.push(persistErr instanceof Error ? persistErr.message : String(persistErr));
+  }
+
+  if (snapshotOutcome && snapshotOutcome.snapshot_available) {
+    providersStatus._snapshot = {
+      snapshot_id: snapshotOutcome.snapshot_id,
+      snapshot_status: snapshotOutcome.snapshot_status,
+      validation_status: snapshotOutcome.validation_status,
+      scope_key: snapshotOutcome.scope_key,
+      preserved_previous_snapshot_id: snapshotOutcome.preserved_previous_snapshot_id,
+      has_stale_data: validation.has_stale_data,
+      missing_data: validation.missing_data,
+      warnings: snapshotOutcome.warnings,
+      failure_reason: snapshotOutcome.failure_reason,
+      activated_at: snapshotOutcome.activated_at,
+      expires_at: snapshotOutcome.expires_at,
+    };
   }
 
   const summary = {
@@ -616,17 +782,41 @@ export async function runDataCollection(
         error,
       },
     };
+    const failedRunPatch: Record<string, unknown> = {
+      status: 'failed',
+      providers_status: systemStatus,
+      completed_at: new Date().toISOString(),
+    };
+    if (snapshotLedgerAvailable) {
+      failedRunPatch.failure_reason = error;
+    }
     const { data: failedRun } = await supabase
       .from('project_collection_runs')
-      .update({
-        status: 'failed',
-        providers_status: systemStatus,
-        completed_at: new Date().toISOString(),
-      })
+      .update(failedRunPatch)
       .eq('id', runId)
       .eq('status', 'running')
       .select('id')
       .maybeSingle();
+
+    await syncAttemptCollection({
+      status: 'failed',
+      aggregation_run_id: runId,
+      aggregation_snapshot_id: snapshotOutcome?.snapshot_available ? snapshotOutcome.snapshot_id : null,
+      freshness: {
+        snapshot_freshness_summary: validation.freshness_summary,
+        has_stale_data: validation.has_stale_data,
+      },
+      missing_data: validation.missing_data,
+      failure_reason: error,
+      provenance: {
+        collection: {
+          source: 'collection_run',
+          collection_run_id: runId,
+          failed: true,
+          recorded_at: new Date().toISOString(),
+        },
+      },
+    });
 
     return {
       success: false,
@@ -635,6 +825,17 @@ export async function runDataCollection(
       providers_status: systemStatus,
       summary,
       error: failedRun?.id ? error : `${error} (run finalization conflict)`,
+      snapshot_id: snapshotOutcome?.snapshot_available ? snapshotOutcome.snapshot_id : null,
+      snapshot_status: snapshotOutcome?.snapshot_available
+        ? snapshotOutcome.snapshot_status
+        : 'unavailable',
+      reused_snapshot: false,
+      validation_status: validation.validation_status,
+      freshness: validation.freshness_summary,
+      missing_data: validation.missing_data,
+      warnings: validation.warnings,
+      stale_data: validation.has_stale_data,
+      failure_reason: error,
     };
   }
 
@@ -649,25 +850,88 @@ export async function runDataCollection(
   const usableCount = providerOutcomes.filter((s) => s === 'completed' || s === 'partial').length;
 
   // Preserve successful provider data even when another provider is unavailable/failed.
-  const runOutcome: 'completed' | 'partial' | 'failed' =
+  let runOutcome: 'completed' | 'partial' | 'failed' =
     completedCount === 4 ? 'completed' : usableCount > 0 ? 'partial' : 'failed';
+  let runFailureReason: string | null = null;
+
+  // Snapshot activation is authoritative whenever the snapshot ledger exists:
+  // empty/invalid refreshes fail without touching the previous active snapshot,
+  // incomplete same-scope refreshes preserve the previous active snapshot.
+  if (snapshotOutcome && snapshotOutcome.snapshot_available) {
+    if (snapshotOutcome.snapshot_status === 'activated') {
+      runOutcome =
+        completedCount === 4 && validation.validation_status === 'valid'
+          ? 'completed'
+          : 'partial';
+      runFailureReason = null;
+    } else if (snapshotOutcome.snapshot_status === 'previous_preserved') {
+      runOutcome = 'partial';
+      runFailureReason = snapshotOutcome.failure_reason;
+    } else if (snapshotOutcome.snapshot_status === 'failed') {
+      runOutcome = 'failed';
+      runFailureReason =
+        snapshotOutcome.failure_reason ||
+        validation.failure_reason ||
+        'Aggregation snapshot failed validation.';
+    }
+  }
+
+  const finalizePatch: Record<string, unknown> = {
+    status: runOutcome,
+    providers_status: providersStatus,
+    completed_at: new Date().toISOString(),
+  };
+  if (snapshotLedgerAvailable) {
+    finalizePatch.failure_reason = runFailureReason;
+  }
 
   const { data: finalized, error: finalizeError } = await supabase
     .from('project_collection_runs')
-    .update({
-      status: runOutcome,
-      providers_status: providersStatus,
-      completed_at: new Date().toISOString(),
-    })
+    .update(finalizePatch)
     .eq('id', runId)
     .eq('status', 'running')
     .select('id')
     .maybeSingle();
 
+  const snapshotResultFields = {
+    snapshot_id: snapshotOutcome?.snapshot_available ? snapshotOutcome.snapshot_id : null,
+    snapshot_status: snapshotOutcome?.snapshot_available
+      ? snapshotOutcome.snapshot_status
+      : ('unavailable' as const),
+    reused_snapshot: false,
+    validation_status: validation.validation_status,
+    freshness: validation.freshness_summary,
+    missing_data: validation.missing_data,
+    warnings:
+      snapshotOutcome?.snapshot_available && snapshotOutcome.warnings.length > 0
+        ? snapshotOutcome.warnings
+        : validation.warnings,
+    stale_data: validation.has_stale_data,
+  };
+
   // Supabase reports no error when zero rows match. Treat that as a conflict
   // instead of returning success while the stored run says otherwise.
   if (finalizeError || !finalized?.id) {
     const error = `Failed to finalize collection run: ${finalizeError?.message || 'run is no longer active'}`;
+    await syncAttemptCollection({
+      status: 'failed',
+      aggregation_run_id: runId,
+      aggregation_snapshot_id: snapshotResultFields.snapshot_id,
+      freshness: {
+        snapshot_freshness_summary: validation.freshness_summary,
+        has_stale_data: validation.has_stale_data,
+      },
+      missing_data: validation.missing_data,
+      failure_reason: error,
+      provenance: {
+        collection: {
+          source: 'collection_run',
+          collection_run_id: runId,
+          failed: true,
+          recorded_at: new Date().toISOString(),
+        },
+      },
+    });
     return {
       success: false,
       run_id: runId,
@@ -675,8 +939,34 @@ export async function runDataCollection(
       providers_status: providersStatus,
       summary,
       error,
+      ...snapshotResultFields,
+      failure_reason: error,
     };
   }
+
+  await syncAttemptCollection({
+    status: runOutcome === 'failed' ? 'failed' : 'analyzing',
+    aggregation_run_id: runId,
+    aggregation_snapshot_id: snapshotResultFields.snapshot_id,
+    freshness: {
+      snapshot_validation_status: validation.validation_status,
+      snapshot_freshness_summary: validation.freshness_summary,
+      snapshot_missing_data: validation.missing_data,
+      has_stale_data: validation.has_stale_data,
+    },
+    missing_data: validation.missing_data,
+    failure_reason: runFailureReason,
+    provenance: {
+      collection: {
+        source: 'collection_run',
+        collection_run_id: runId,
+        aggregation_snapshot_id: snapshotResultFields.snapshot_id,
+        snapshot_status: snapshotResultFields.snapshot_status,
+        reused: false,
+        recorded_at: new Date().toISOString(),
+      },
+    },
+  });
 
   return {
     success: runOutcome !== 'failed',
@@ -684,5 +974,7 @@ export async function runDataCollection(
     status: runOutcome,
     providers_status: providersStatus,
     summary,
+    ...snapshotResultFields,
+    failure_reason: runFailureReason,
   };
 }

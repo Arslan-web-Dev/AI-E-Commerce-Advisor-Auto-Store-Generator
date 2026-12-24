@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { resolveActiveSnapshotContext } from '@/lib/data-collection/snapshot';
+import type { SnapshotSupabase } from '@/lib/data-collection/snapshot';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
@@ -46,10 +48,27 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const limit = Math.min(50, Math.max(1, parseInt(url.searchParams.get('limit') || '20', 10)));
     const offset = (page - 1) * limit;
 
+    // Reads only ever return rows from the active aggregation snapshot's
+    // collection run; historical/failed runs are never mixed in.
+    const snapshotContext = await resolveActiveSnapshotContext(
+      supabase as unknown as SnapshotSupabase,
+      id
+    );
+    if (snapshotContext.error) {
+      return NextResponse.json({ error: snapshotContext.error }, { status: 500 });
+    }
+    if (!snapshotContext.collection_run_id) {
+      return NextResponse.json({
+        competitors: [],
+        pagination: { page, limit, total: 0, total_pages: 0 },
+      });
+    }
+
     const { data: competitors, count, error } = await supabase
       .from('project_competitors')
       .select('*', { count: 'exact' })
       .eq('project_id', id)
+      .eq('run_id', snapshotContext.collection_run_id)
       .order('distance_km', { ascending: true })
       .range(offset, offset + limit - 1);
 

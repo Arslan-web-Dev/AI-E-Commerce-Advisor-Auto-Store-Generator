@@ -315,6 +315,13 @@ export default function AdminCommandCenterPage() {
               <span>ML Pipeline</span>
             </Link>
             <Link
+              href="/admin/feasibility"
+              className="px-3 py-1.5 rounded-xl bg-[#171f33] hover:bg-[#222a3d] border border-[#2d3449] text-[12px] font-semibold text-[#f59e0b] flex items-center gap-1.5 transition-all"
+            >
+              <span className="material-symbols-outlined text-[16px]">fact_check</span>
+              <span>Feasibility Inspection</span>
+            </Link>
+            <Link
               href="/market-intelligence"
               className="px-3 py-1.5 rounded-xl bg-[#171f33] hover:bg-[#222a3d] border border-[#2d3449] text-[12px] font-semibold text-[#4cd7f6] flex items-center gap-1.5 transition-all"
             >

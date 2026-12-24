@@ -108,7 +108,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
         const data = await res.json();
         const p: Project = data.project;
 
-        if (p.status !== 'draft') {
+        if (p.status !== 'draft' && p.status !== 'preliminary_ready') {
           showToast('This project was already submitted. Viewing submission details.', 'success');
           router.push(`/projects/${p.id}`);
           return;
@@ -370,9 +370,9 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
         return;
       }
 
-      showToast('🎉 Project submitted successfully! Redirecting to report...', 'success');
+      showToast('Preliminary assessment ready! Review and confirm to start detailed analysis.', 'success');
       setTimeout(() => {
-        router.push(`/projects/${currentProjId}`);
+        router.push(`/projects/${currentProjId}/feasibility`);
       }, 1200);
     } catch {
       showToast('A network error occurred while submitting. Please try again.', 'error');
@@ -1591,7 +1591,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                   Review your business idea before feasibility submission
                 </h2>
                 <p className="text-[15px] text-[#bbcabf] max-w-3xl leading-relaxed">
-                  Verify all entered details. Submitting this project creates a verified record in PostgreSQL and launches the Module 3 data collection pipeline.
+                  Verify all entered details. Generating the preliminary assessment validates your inputs and produces a clearly labelled PRELIMINARY result. Detailed Smart Data Aggregation runs only after you explicitly confirm the preliminary assessment and business category.
                 </p>
               </div>
 
@@ -1774,7 +1774,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     Atomic Submission &amp; Feasibility Ingestion Handshake
                   </span>
                   <p className="text-[13px] text-[#bbcabf] leading-relaxed">
-                    By submitting this project, your inputs will be recorded in PostgreSQL with status <code className="text-[#4edea3]">submitted</code>, and an associated <code className="text-[#4edea3]">feasibility_reports</code> record with status <code className="text-[#4edea3]">pending</code> will be initialized. Real OpenStreetMap POI aggregation and Google Trends fetching will start automatically.
+                    By submitting this project, your inputs will be recorded in PostgreSQL with status <code className="text-[#4edea3]">preliminary_ready</code> and a clearly labelled PRELIMINARY feasibility assessment will be generated. No market data collection starts yet. Full OpenStreetMap POI aggregation and market data sourcing begin only after you explicitly confirm the preliminary assessment and business category.
                   </p>
                 </div>
               </div>
@@ -1850,11 +1850,11 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
               {submitting ? (
                 <>
                   <div className="w-4 h-4 border-2 border-[#003824] border-t-transparent rounded-full animate-spin"></div>
-                  <span>Submitting Idea...</span>
+                  <span>Generating Preliminary Assessment...</span>
                 </>
               ) : currentStep === 3 ? (
                 <>
-                  <span>Submit Business Idea for Analysis</span>
+                  <span>Generate Preliminary Assessment</span>
                   <span className="material-symbols-outlined text-[20px]">send</span>
                 </>
               ) : (

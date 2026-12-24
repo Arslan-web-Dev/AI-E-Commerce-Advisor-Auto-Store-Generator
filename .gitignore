@@ -15,6 +15,12 @@ apps/**/node_modules/
 /coverage
 .pytest_cache/
 
+# playwright
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
 # next.js
 /.next/
 /out/

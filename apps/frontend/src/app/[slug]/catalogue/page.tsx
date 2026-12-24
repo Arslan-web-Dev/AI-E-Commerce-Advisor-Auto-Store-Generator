@@ -2,6 +2,7 @@
 import { apiFetch } from '@/lib/api/client';
 
 import { useState, useEffect } from 'react';
+import Image from 'next/image';
 import { useParams, useSearchParams } from 'next/navigation';
 
 interface Product {
@@ -70,7 +71,7 @@ export default function CataloguePage() {
   return (
     <div>
       <div className="relative overflow-hidden rounded-2xl border mb-8 min-h-[120px]" style={{ borderColor: 'var(--border, #2d3449)', background: 'var(--surface, #131b2e)' }}>
-        <img src="/images/store-ecommerce.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-15" />
+        <Image src="/images/store-ecommerce.jpg" alt="" fill sizes="100vw" className="object-cover opacity-15" />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(11,19,38,0.92) 20%, rgba(11,19,38,0.55) 100%)' }} />
         <div className="relative p-6 md:p-8">
           <p className="text-[11px] uppercase tracking-widest font-semibold" style={{ color: 'var(--primary, #4edea3)' }}>Storefront</p>
@@ -125,9 +126,9 @@ export default function CataloguePage() {
           {paginated.map((p) => (
             <a key={p.id} href={`/${slug}/products/${p.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
               <div style={{ border: '1px solid var(--store-primary, #4edea3)22', borderRadius: radius, overflow: 'hidden', backgroundColor: '#171f33', height: '100%' }}>
-                <div style={{ aspectRatio: '4/3', overflow: 'hidden', backgroundColor: '#0d1829' }}>
+                <div style={{ aspectRatio: '4/3', overflow: 'hidden', backgroundColor: '#0d1829', position: 'relative' }}>
                   {p.images?.[0] ? (
-                    <img src={p.images[0]} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} loading="lazy" />
+                    <Image src={p.images[0]} alt={p.name} fill unoptimized sizes="(max-width: 768px) 100vw, 260px" style={{ objectFit: 'cover' }} loading="lazy" />
                   ) : (
                     <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.3, fontSize: '2.5rem' }}>🛍️</div>
                   )}

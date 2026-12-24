@@ -2,13 +2,25 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { validateCompleteProject } from '@/lib/validation/project';
 import { convertUsdToPkr } from '@/lib/currency/exchange-rate';
-import { runDataCollection } from '@/lib/data-collection/orchestrator';
 import { PAKISTAN_BOUNDS } from '@/lib/geo/pakistan-geography';
+import { buildPreliminaryAssessment } from '@/lib/feasibility/preliminary';
+import {
+  asAttemptSupabase,
+  ensureAttemptForProject,
+} from '@/lib/attempts/feasibility-attempt';
 
 interface RouteContext {
   params: Promise<{ id: string }>;
 }
 
+/**
+ * Stage A of BR-04 — generate and persist a PRELIMINARY feasibility assessment.
+ *
+ * This route deliberately does NOT invoke the detailed submission RPC and does
+ * NOT start Smart Data Aggregation. Detailed analysis begins only after the
+ * entrepreneur explicitly confirms the preliminary assessment and category via
+ * POST /api/projects/[id]/confirm.
+ */
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
@@ -41,7 +53,29 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: 'Access denied: You do not own this project' }, { status: 403 });
     }
 
-    // Idempotent safeguard: if already submitted, return the existing submitted project
+    // Idempotent: a preliminary assessment is already awaiting confirmation.
+    if (project.status === 'preliminary_ready') {
+      const { data: existingAssessment } = project.preliminary_assessment_id
+        ? await supabase
+            .from('preliminary_assessments')
+            .select('*')
+            .eq('id', project.preliminary_assessment_id)
+            .eq('owner_id', user.id)
+            .maybeSingle()
+        : { data: null };
+      return NextResponse.json({
+        message: 'Preliminary assessment already generated. Explicit confirmation is required before detailed analysis.',
+        stage: 'preliminary',
+        status: 'preliminary_ready',
+        preliminary: existingAssessment,
+        preliminary_assessment_id: project.preliminary_assessment_id,
+        project,
+        already_preliminary: true,
+        collection_started: false,
+      });
+    }
+
+    // Idempotent safeguard: if detailed analysis was already requested, return the existing state.
     if (project.status === 'submitted' || project.status === 'analyzing' || project.status === 'completed') {
       return NextResponse.json({
         message: 'Project has already been submitted for feasibility analysis',
@@ -51,12 +85,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
       });
     }
 
-    // Server-side validation of the complete project before submission
+    // Server-side validation of the complete project before generating the preliminary assessment
     const validation = validateCompleteProject(project);
     if (!validation.valid) {
       return NextResponse.json(
         {
-          error: 'Cannot submit project: required fields are missing or invalid',
+          error: 'Cannot generate preliminary assessment: required fields are missing or invalid',
           details: validation.errors,
         },
         { status: 400 }
@@ -75,7 +109,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return NextResponse.json(
         {
           error:
-            'Valid Pakistan coordinates are required for feasibility submission ' +
+            'Valid Pakistan coordinates are required for feasibility assessment ' +
             `(Lat: ${PAKISTAN_BOUNDS.minLat}–${PAKISTAN_BOUNDS.maxLat}, Lng: ${PAKISTAN_BOUNDS.minLng}–${PAKISTAN_BOUNDS.maxLng}).`,
         },
         { status: 400 }
@@ -120,10 +154,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
-    // Persist the canonical PKR budget on the owned draft project so the atomic
-    // RPC reads the correct value. This is a draft normalization only — it does
-    // not create a report or change submission status, so no partial submission
-    // can result.
+    // Persist the canonical PKR budget on the owned draft project so the
+    // preliminary assessment and later confirmation RPC read the correct value.
+    let normalizedProject = project;
     if (Number(project.budget_pkr) !== budgetPkr) {
       const { error: budgetSyncError } = await supabase
         .from('projects')
@@ -132,67 +165,133 @@ export async function POST(request: NextRequest, context: RouteContext) {
         .eq('owner_id', user.id);
 
       if (budgetSyncError) {
-        console.error('[Submit Project] Failed to normalize canonical PKR budget:', budgetSyncError.message);
+        console.error('[Preliminary Assessment] Failed to normalize canonical PKR budget:', budgetSyncError.message);
         return NextResponse.json(
-          { error: 'Failed to finalize project budget before submission. Please retry.' },
+          { error: 'Failed to finalize project budget before assessment. Please retry.' },
           { status: 500 }
         );
       }
+      normalizedProject = { ...project, budget_pkr: budgetPkr };
     }
 
-    // Atomic & idempotent submission via the secure RPC. Identity is derived
-    // from auth.uid() inside PostgreSQL; the caller supplies only the project
-    // ID. There is deliberately no non-atomic fallback path: if the RPC fails,
-    // no report is created and the project status is left unchanged.
-    let reportId: string | null = null;
-    let finalProject: typeof project | null = null;
+    // Deterministic preliminary assessment (no market data, no ML, no fabrication).
+    const assessment = buildPreliminaryAssessment(normalizedProject);
 
-    const { data: rpcData, error: rpcError } = await supabase.rpc('submit_project_for_feasibility', {
-      p_project_id: id,
-    });
+    // Persist the immutable preliminary assessment row (owner-scoped RLS).
+    const { data: assessmentRow, error: insertError } = await supabase
+      .from('preliminary_assessments')
+      .insert({
+        project_id: id,
+        owner_id: user.id,
+        assessment_version: assessment.assessment_version,
+        engine_version: assessment.engine_version,
+        stage: assessment.stage,
+        label: assessment.label,
+        score: assessment.score,
+        score_kind: assessment.score_kind,
+        score_method: assessment.score_method,
+        category_id: assessment.category_id,
+        category_name: assessment.category_name,
+        verified_information: assessment.verified_information,
+        missing_information: assessment.missing_information,
+        user_assumptions: assessment.user_assumptions,
+        deterministic_estimates: assessment.deterministic_estimates,
+        preliminary_risks: assessment.preliminary_risks,
+        limitations: assessment.limitations,
+        recommendations: assessment.recommendations,
+        financial_result: assessment.financial_result,
+        provenance: assessment.provenance,
+      })
+      .select('*')
+      .single();
 
-    if (rpcError || !rpcData?.success) {
-      console.error(
-        '[Submit Project] Atomic submission RPC failed:',
-        rpcError?.message || 'RPC returned an unsuccessful result'
-      );
+    if (insertError || !assessmentRow) {
+      console.error('[Preliminary Assessment] Failed to persist assessment:', insertError?.message);
       return NextResponse.json(
-        { error: 'Failed to submit project for feasibility analysis. Please retry.' },
+        { error: 'Failed to persist preliminary assessment. Please retry.' },
         { status: 500 }
       );
     }
 
-    reportId = rpcData.report_id;
-    const { data: refreshedProj } = await supabase
+    // Move the project to the preliminary gate state. Guarded on status='draft'
+    // so a concurrent confirmation/submission cannot be overwritten.
+    const { data: updatedProject, error: updateError } = await supabase
       .from('projects')
-      .select('*')
+      .update({
+        status: 'preliminary_ready',
+        preliminary_assessment_id: assessmentRow.id,
+        current_step: 3,
+      })
       .eq('id', id)
-      .single();
-    finalProject = refreshedProj;
+      .eq('owner_id', user.id)
+      .eq('status', 'draft')
+      .select('*');
 
-    // 3. Initiate Module 3 Data Collection only for a new submission. The
-    //    idempotent RPC reports repeat submissions; rerunning collection here
-    //    would create duplicate active runs and duplicate observation rows.
-    let collectionResult = null;
-    if (rpcData.already_submitted === true) {
-      collectionResult = {
-        success: true,
-        status: 'partial',
-        error: 'Project was already submitted; no duplicate collection run was created.',
-      };
-    } else {
-      try {
-        collectionResult = await runDataCollection(id, user.id);
-      } catch (collErr) {
-        console.warn('Initial data collection handoff notice:', collErr);
+    if (updateError) {
+      console.error('[Preliminary Assessment] Failed to update project status:', updateError.message);
+      return NextResponse.json(
+        { error: 'Failed to update project with preliminary assessment. Please retry.' },
+        { status: 500 }
+      );
+    }
+
+    if (!Array.isArray(updatedProject) || updatedProject.length === 0) {
+      return NextResponse.json(
+        { error: 'Project state changed concurrently. Reload the project and try again.' },
+        { status: 409 }
+      );
+    }
+
+    // B4: create (or reuse) the separate feasibility attempt entity for this
+    // preliminary assessment. The attempt snapshots inputs immutably; the
+    // project remains the business-idea container. Pre-B4 deployments skip.
+    let linkedAttemptId: string | null = null;
+    try {
+      const attemptLink = await ensureAttemptForProject(
+        asAttemptSupabase(supabase),
+        id,
+        normalizedProject,
+        {
+          assessmentId: String(assessmentRow.id),
+          result: {
+            assessment_id: assessmentRow.id,
+            stage: assessment.stage,
+            label: assessment.label,
+            score: assessment.score,
+            score_kind: assessment.score_kind,
+            score_method: assessment.score_method,
+            assessment_version: assessment.assessment_version,
+            engine_version: assessment.engine_version,
+            category_id: assessment.category_id,
+            category_name: assessment.category_name,
+            verified_information: assessment.verified_information,
+            missing_information: assessment.missing_information,
+            user_assumptions: assessment.user_assumptions,
+            deterministic_estimates: assessment.deterministic_estimates,
+            preliminary_risks: assessment.preliminary_risks,
+            limitations: assessment.limitations,
+            recommendations: assessment.recommendations,
+          },
+        }
+      );
+      if (!attemptLink.unavailable && attemptLink.attempt?.id) {
+        linkedAttemptId = attemptLink.attempt.id;
       }
+    } catch (attemptErr) {
+      console.warn('[Preliminary Assessment] Feasibility attempt linkage skipped:', attemptErr);
     }
 
     return NextResponse.json({
-      message: 'Project submitted successfully for feasibility analysis',
-      project: finalProject || project,
-      report_id: reportId,
-      collection: collectionResult,
+      message:
+        'Preliminary feasibility assessment generated (PRELIMINARY). Review it and explicitly confirm ' +
+        'the business category before Smart Data Aggregation starts.',
+      stage: 'preliminary',
+      status: 'preliminary_ready',
+      preliminary_assessment_id: assessmentRow.id,
+      preliminary: assessmentRow,
+      project: updatedProject[0],
+      attempt_id: linkedAttemptId,
+      collection_started: false,
     });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Internal Server Error';

@@ -3,6 +3,7 @@ import { apiFetch } from '@/lib/api/client';
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import PageHero from '@/components/ui/PageHero';
 import { APP_IMAGES } from '@/lib/visual-assets';
 import { useParams, useRouter } from 'next/navigation';
@@ -846,9 +847,12 @@ export default function StoreManagementPage() {
                           <tr key={p.id} className="hover:bg-[#171f33]/60">
                             <td className="py-3 px-4 flex items-center gap-3">
                               {p.images[0] ? (
-                                <img
+                                <Image
                                   src={p.images[0]}
                                   alt={p.name}
+                                  width={40}
+                                  height={40}
+                                  unoptimized
                                   className="w-10 h-10 object-cover rounded-lg border border-[#2d3449]"
                                 />
                               ) : (

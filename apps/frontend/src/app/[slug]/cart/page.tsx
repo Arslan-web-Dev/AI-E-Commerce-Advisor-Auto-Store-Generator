@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { apiFetch } from '@/lib/api/client';
 import {
@@ -113,7 +114,7 @@ export default function CartPage() {
   return (
     <div>
       <div className="relative overflow-hidden rounded-2xl border mb-8 min-h-[120px]" style={{ borderColor: 'var(--border, #2d3449)', background: 'var(--surface, #131b2e)' }}>
-        <img src="/images/store-ecommerce.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-15" />
+        <Image src="/images/store-ecommerce.jpg" alt="" fill sizes="100vw" className="object-cover opacity-15" />
         <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(11,19,38,0.92) 20%, rgba(11,19,38,0.55) 100%)' }} />
         <div className="relative p-6 md:p-8">
           <p className="text-[11px] uppercase tracking-widest font-semibold" style={{ color: 'var(--primary, #4edea3)' }}>Storefront</p>
@@ -156,9 +157,9 @@ export default function CartPage() {
                     flexWrap: 'wrap',
                   }}
                 >
-                  <div style={{ width: '72px', height: '72px', borderRadius: '0.375rem', overflow: 'hidden', backgroundColor: '#0d1829', flexShrink: 0 }}>
+                  <div style={{ width: '72px', height: '72px', borderRadius: '0.375rem', overflow: 'hidden', backgroundColor: '#0d1829', flexShrink: 0, position: 'relative' }}>
                     {item.images?.[0] ? (
-                      <img src={item.images[0]} alt={item.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <Image src={item.images[0]} alt={item.name} fill unoptimized sizes="72px" style={{ objectFit: 'cover' }} />
                     ) : (
                       <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: 0.4 }}>🛍️</div>
                     )}

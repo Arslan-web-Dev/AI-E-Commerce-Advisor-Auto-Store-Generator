@@ -1,6 +1,7 @@
 /** Testable route handler for guest COD order creation. */
 
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit';
 import {
   createIdempotencyKey,
   placeGuestOrder,
@@ -9,6 +10,9 @@ import {
 import { isValidStoreSlug } from './tenant';
 
 export type GuestSupabaseClient = Parameters<typeof placeGuestOrder>[0];
+
+/** Per-process, per-IP + per-store limiter mirroring the DB RPC budget (10/min). */
+export const GUEST_ORDER_RATE_LIMIT = { limit: 10, windowMs: 60_000 } as const;
 
 export interface GuestOrderRouteDeps {
   createClient: () => Promise<GuestSupabaseClient>;
@@ -35,6 +39,20 @@ export async function handleGuestOrderPost(
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   const parsed = validateGuestCheckout(body);
   if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+
+  // Best-effort edge limiter keyed by the caller's real IP. The SQL RPC also
+  // enforces a per-store rate limit, but its `request.headers` view comes from
+  // the service-to-service call and cannot reliably identify the shopper.
+  const rate = checkRateLimit(
+    `guest-order:${getClientIp(req)}:${slug}`,
+    GUEST_ORDER_RATE_LIMIT,
+  );
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: 'Too many orders. Please try again later.' },
+      { status: 429, headers: { 'Retry-After': String(rate.retryAfterSeconds) } },
+    );
+  }
 
   const createKey = deps.createKey ?? createIdempotencyKey;
   const idempotencyKey = createKey(req.headers.get('idempotency-key') ?? body?.idempotency_key);

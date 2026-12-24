@@ -113,10 +113,25 @@ export async function GET(request: NextRequest, context: RouteContext) {
       return mismatch('the linked collection snapshot is not completed or partial.');
     }
 
+    // When the processing run was bound to an activated aggregation snapshot,
+    // return its freshness/missing-data metadata with the features.
+    let aggregationSnapshot = null;
+    if (processingRun.aggregation_snapshot_id) {
+      const { data: snapshotRow } = await supabase
+        .from('aggregation_snapshots')
+        .select(
+          'id, status, validation_status, collection_run_id, scope_key, freshness_summary, missing_data, warnings, has_stale_data, activated_at, expires_at, staged_at, failure_reason'
+        )
+        .eq('id', processingRun.aggregation_snapshot_id)
+        .maybeSingle();
+      aggregationSnapshot = snapshotRow || null;
+    }
+
     return NextResponse.json({
       features,
       latest_run: { ...processingRun, collection_run: collectionRun },
       collection_run: collectionRun,
+      aggregation_snapshot: aggregationSnapshot,
       has_features: true,
     });
   } catch (err: unknown) {

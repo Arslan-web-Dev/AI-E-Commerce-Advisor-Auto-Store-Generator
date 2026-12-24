@@ -9,6 +9,13 @@ import { containsUrduScript, delimitUntrustedText, numbersAreGrounded } from '@/
 import { DEFAULT_RISK_THRESHOLDS, classifyRisk } from '@/lib/ml/scoring-contract';
 import { evaluateRisk, type RiskLevel } from './risk-engine';
 import { buildActionMatrix } from './action-matrix';
+import {
+  asAttemptSupabase,
+  getAttempt,
+  isMissingAttemptColumnError,
+  syncAttemptAfterAdvisory,
+  type FeasibilityAttempt,
+} from '@/lib/attempts/feasibility-attempt';
 
 export interface BudgetAllocation {
   inventory: number;
@@ -113,6 +120,60 @@ export async function generateAdvisoryReport(
   }
 
   const processingRunId = feasibility.processing_run_id;
+
+  // B4: attach the advisory report to its feasibility attempt when known.
+  const linkedAttemptId =
+    feasibility.attempt_id != null
+      ? String(feasibility.attempt_id)
+      : feasibility.project_processing_runs?.attempt_id != null
+        ? String(feasibility.project_processing_runs.attempt_id)
+        : null;
+  let attemptRecord: FeasibilityAttempt | null = null;
+  if (linkedAttemptId) {
+    const fetchedAttempt = await getAttempt(
+      asAttemptSupabase(supabase),
+      projectId,
+      linkedAttemptId
+    );
+    if (!fetchedAttempt.unavailable) {
+      if (fetchedAttempt.error || !fetchedAttempt.attempt) {
+        return {
+          error: fetchedAttempt.error || 'Feasibility attempt not found.',
+          status: fetchedAttempt.status ?? 404,
+        };
+      }
+      const attempt = fetchedAttempt.attempt;
+      if (attempt.status === 'failed') {
+        return {
+          error: 'Failed feasibility attempts cannot receive advisory reports; create a new attempt.',
+          status: 409,
+        };
+      }
+      if (attempt.feasibility_report_id && attempt.feasibility_report_id !== feasibilityRunId) {
+        return {
+          error: 'Advisory report must be generated from the attempt linked feasibility report.',
+          status: 409,
+        };
+      }
+      if (attempt.advisory_report_id) {
+        const { data: existingAdvisory, error: existingAdvisoryError } = await supabase
+          .from('project_advisory_reports')
+          .select('*')
+          .eq('id', attempt.advisory_report_id)
+          .maybeSingle();
+        if (!existingAdvisoryError && existingAdvisory) {
+          return { data: existingAdvisory };
+        }
+        return {
+          error: 'Attempt is already linked to a different advisory report.',
+          status: 409,
+        };
+      }
+      attemptRecord = attempt;
+    }
+  }
+
+
   const { data: features, error: featErr } = await supabase
     .from('project_features')
     .select('*')
@@ -343,7 +404,7 @@ export async function generateAdvisoryReport(
     ur_roman: aiProvider.ur_roman === 'rule_fallback',
   };
 
-  const payload = {
+  const payload: Record<string, unknown> = {
     project_id: projectId,
     feasibility_run_id: feasibilityRunId,
     processing_run_id: processingRunId,
@@ -371,15 +432,55 @@ export async function generateAdvisoryReport(
       simulation_scope: 'stored_analysis_only',
     },
   };
+  if (attemptRecord) {
+    payload.attempt_id = attemptRecord.id;
+  }
 
-  const { data: report, error: saveErr } = await supabase
+  let { data: report, error: saveErr } = await supabase
     .from('project_advisory_reports')
     .insert(payload)
     .select()
     .single();
 
+  // Pre-B4 deployed schema may lack the attempt_id linkage column; retry
+  // without the optional link rather than losing the advisory report.
+  if (saveErr && attemptRecord && isMissingAttemptColumnError(saveErr)) {
+    const legacyPayload: Record<string, unknown> = { ...payload };
+    delete legacyPayload.attempt_id;
+    ({ data: report, error: saveErr } = await supabase
+      .from('project_advisory_reports')
+      .insert(legacyPayload)
+      .select()
+      .single());
+  }
+
   if (saveErr) {
     return { error: 'Unable to save the advisory report.', status: 500 };
+  }
+
+  if (attemptRecord && report?.id) {
+    const synced = await syncAttemptAfterAdvisory(
+      asAttemptSupabase(supabase),
+      attemptRecord.id,
+      {
+        id: String(report.id),
+        advisory_version:
+          (report.advisory_version as string | null | undefined) ??
+          (payload.advisory_version as string | undefined) ??
+          null,
+        metadata:
+          (report.metadata as Record<string, unknown> | undefined) ??
+          (payload.metadata as Record<string, unknown>),
+        insights:
+          (report.insights as Record<string, unknown> | undefined) ??
+          (payload.insights as Record<string, unknown>),
+        location_recommendations:
+          report.location_recommendations ?? payload.location_recommendations,
+      }
+    );
+    if (synced.error && !synced.unavailable) {
+      return { error: synced.error, status: synced.status ?? 500 };
+    }
   }
 
   return { data: report };

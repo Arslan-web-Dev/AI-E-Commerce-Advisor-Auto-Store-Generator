@@ -10,6 +10,11 @@ import {
   riskThresholdsFromConfig,
   roundFeasibilityScore,
 } from '@/lib/ml/scoring-contract';
+import {
+  asAttemptSupabase,
+  getAttempt,
+  syncAttemptAfterFeasibility,
+} from '@/lib/attempts/feasibility-attempt';
 
 export const DEFAULT_MCDA_CONFIG = {
   version: 'v1.0-mcda',
@@ -199,12 +204,21 @@ function buildUnavailableReport(
   processingRunId: string,
   thresholds: RiskThresholds,
   reason: string,
-  missingDrivers: string[] = []
+  missingDrivers: string[] = [],
+  references?: {
+    aggregation_run_id: string | null;
+    aggregation_snapshot_id: string | null;
+    report_metadata: Record<string, unknown>;
+    snapshot_disclosures: Record<string, unknown>;
+  }
 ) {
   const disclaimer = reportDisclaimer();
   return {
     project_id: projectId,
     processing_run_id: processingRunId,
+    aggregation_run_id: references?.aggregation_run_id ?? null,
+    aggregation_snapshot_id: references?.aggregation_snapshot_id ?? null,
+    report_metadata: references?.report_metadata ?? {},
     scoring_mode: 'unavailable',
     score_value: null,
     classification: null,
@@ -231,8 +245,133 @@ function buildUnavailableReport(
       risk_label: null,
       disclaimer,
       label_approval_status: 'BLOCKED',
+      aggregation_run_id: references?.aggregation_run_id ?? null,
+      aggregation_snapshot_id: references?.aggregation_snapshot_id ?? null,
+      snapshot_disclosures: references?.snapshot_disclosures ?? {},
     },
   };
+}
+
+/** Snapshot metadata used to version and disclose each detailed report. */
+async function loadAggregationSnapshotMeta(
+  supabase: SupabaseClient,
+  snapshotId: string | null
+): Promise<{ snapshot: Record<string, unknown> | null }> {
+  if (!snapshotId) return { snapshot: null };
+  try {
+    const { data, error } = await supabase
+      .from('aggregation_snapshots')
+      .select('*')
+      .eq('id', snapshotId)
+      .maybeSingle();
+    if (error) return { snapshot: null };
+    return { snapshot: (data as Record<string, unknown> | null) ?? null };
+  } catch {
+    // Pre-B3 schema (or a non-ledger test double): version metadata still
+    // carries the exact run/snapshot ids recorded on the processing run.
+    return { snapshot: null };
+  }
+}
+
+function buildReportReferences(input: {
+  aggregationRunId: string | null;
+  aggregationSnapshotId: string | null;
+  snapshot: Record<string, unknown> | null;
+}): {
+  aggregation_run_id: string | null;
+  aggregation_snapshot_id: string | null;
+  report_metadata: Record<string, unknown>;
+  snapshot_disclosures: Record<string, unknown>;
+} {
+  const snapshot = input.snapshot;
+  const freshnessSummary =
+    snapshot && snapshot.freshness_summary && typeof snapshot.freshness_summary === 'object'
+      ? (snapshot.freshness_summary as Record<string, unknown>)
+      : {};
+  const missingData = Array.isArray(snapshot?.missing_data)
+    ? (snapshot?.missing_data as unknown[]).map(String)
+    : [];
+  const warnings = Array.isArray(snapshot?.warnings)
+    ? (snapshot?.warnings as unknown[]).map(String)
+    : [];
+  const hasStaleData = snapshot?.has_stale_data === true;
+  const reportMetadata = {
+    aggregation_run_id: input.aggregationRunId,
+    aggregation_snapshot_id: input.aggregationSnapshotId,
+    snapshot_scope_key: typeof snapshot?.scope_key === 'string' ? snapshot.scope_key : null,
+    snapshot_validation_status:
+      typeof snapshot?.validation_status === 'string' ? snapshot.validation_status : null,
+    snapshot_activated_at:
+      typeof snapshot?.activated_at === 'string' ? snapshot.activated_at : null,
+    snapshot_expires_at:
+      typeof snapshot?.expires_at === 'string' ? snapshot.expires_at : null,
+    snapshot_freshness_summary: freshnessSummary,
+    snapshot_missing_data: missingData,
+    snapshot_warnings: warnings,
+    has_stale_data: hasStaleData,
+    generated_at: new Date().toISOString(),
+  };
+  const snapshotDisclosures = {
+    aggregation_run_id: input.aggregationRunId,
+    aggregation_snapshot_id: input.aggregationSnapshotId,
+    freshness_summary: freshnessSummary,
+    missing_data: missingData,
+    warnings,
+    has_stale_data: hasStaleData,
+    validation_status:
+      typeof snapshot?.validation_status === 'string' ? snapshot.validation_status : null,
+    activated_at: typeof snapshot?.activated_at === 'string' ? snapshot.activated_at : null,
+    expires_at: typeof snapshot?.expires_at === 'string' ? snapshot.expires_at : null,
+  };
+  return {
+    aggregation_run_id: input.aggregationRunId,
+    aggregation_snapshot_id: input.aggregationSnapshotId,
+    report_metadata: reportMetadata,
+    snapshot_disclosures: snapshotDisclosures,
+  };
+}
+
+function isMissingVersioningColumnError(
+  error: { message?: string; code?: string } | null | undefined
+): boolean {
+  if (!error) return false;
+  if (error.code === '42703' || error.code === 'PGRST204') return true;
+  return /report_version|aggregation_run_id|aggregation_snapshot_id|report_metadata|attempt_id|column .* does not exist|could not find the .* column|schema cache/i.test(
+    String(error.message ?? '')
+  );
+}
+
+async function nextReportVersion(
+  supabase: SupabaseClient,
+  projectId: string
+): Promise<{ version: number; degraded: boolean; error?: string; status?: number }> {
+  try {
+    const { data, error } = await supabase
+      .from('project_feasibility_runs')
+      .select('report_version')
+      .eq('project_id', projectId)
+      .order('report_version', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) {
+      if (isMissingVersioningColumnError(error)) {
+        return { version: 1, degraded: true };
+      }
+      return {
+        version: 1,
+        degraded: false,
+        error: `Failed to resolve the next report version: ${error.message}`,
+        status: 500,
+      };
+    }
+    const current = Number((data as { report_version?: unknown } | null)?.report_version);
+    return {
+      version: Number.isFinite(current) && current > 0 ? Math.floor(current) + 1 : 1,
+      degraded: false,
+    };
+  } catch {
+    return { version: 1, degraded: true };
+  }
 }
 
 function hasEssentialScoringDrivers(vector: EngineeredVector): boolean {
@@ -273,7 +412,8 @@ async function persistFeasibilityReport(
   supabase: SupabaseClient,
   result: Record<string, unknown>,
   projectId: string,
-  processingRunId: string
+  processingRunId: string,
+  attemptId?: string | null
 ) {
   const existing = await findCompletedReport(supabase, projectId, processingRunId);
   if (existing.error) {
@@ -281,11 +421,48 @@ async function persistFeasibilityReport(
   }
   if (existing.data) return { data: existing.data, error: null };
 
-  const { data, error } = await supabase
+  // Reports are append-only versions per project: a new aggregation run or
+  // processing run creates a new report_version and never overwrites a
+  // previous report. Older reports stay linked to their own run/snapshot.
+  const versionResult = await nextReportVersion(supabase, projectId);
+  if (versionResult.error) {
+    return { data: null, error: versionResult.error, status: versionResult.status ?? 500 };
+  }
+  const versionedResult: Record<string, unknown> = versionResult.degraded
+    ? { ...result }
+    : {
+        ...result,
+        report_version: versionResult.version,
+        aggregation_run_id: result.aggregation_run_id ?? null,
+        aggregation_snapshot_id: result.aggregation_snapshot_id ?? null,
+        report_metadata: result.report_metadata ?? {},
+      };
+  if (attemptId) {
+    versionedResult.attempt_id = attemptId;
+  }
+
+  let { data, error } = await supabase
     .from('project_feasibility_runs')
-    .insert(result)
+    .insert(versionedResult)
     .select()
     .single();
+
+  // A pre-B3 deployed schema lacks the versioning columns; retry with the
+  // legacy shape rather than losing the report. The read route still exposes
+  // the exact aggregation run recorded on the processing run.
+  if (error && isMissingVersioningColumnError(error)) {
+    const legacyResult: Record<string, unknown> = { ...versionedResult };
+    delete legacyResult.report_version;
+    delete legacyResult.aggregation_run_id;
+    delete legacyResult.aggregation_snapshot_id;
+    delete legacyResult.report_metadata;
+    delete legacyResult.attempt_id;
+    ({ data, error } = await supabase
+      .from('project_feasibility_runs')
+      .insert(legacyResult)
+      .select()
+      .single());
+  }
 
   // A future/already-deployed unique constraint may reject a racing insert.
   // Return the winning row rather than deleting anyone's report.
@@ -300,7 +477,8 @@ async function persistFeasibilityReport(
 export async function processFeasibility(
   supabase: SupabaseClient,
   projectId: string,
-  processingRunId: string
+  processingRunId: string,
+  options?: { attemptId?: string }
 ) {
   // 1. Fetch processing run and features. An owner of two projects must not be
   // able to attach a run from project A to a score row for project B.
@@ -321,6 +499,53 @@ export async function processFeasibility(
     return { error: 'Processing run is not ready for scoring.', status: 400 };
   }
 
+  // B4: link the detailed report to its feasibility attempt when one is known
+  // from the explicit option or the processing run's immutable linkage.
+  const requestedAttemptId =
+    options?.attemptId ?? (run.attempt_id != null ? String(run.attempt_id) : null);
+  let attemptId: string | null = requestedAttemptId;
+  if (requestedAttemptId) {
+    const fetched = await getAttempt(asAttemptSupabase(supabase), projectId, requestedAttemptId);
+    if (fetched.unavailable) {
+      attemptId = null;
+    } else if (fetched.error || !fetched.attempt) {
+      return {
+        error: fetched.error || 'Feasibility attempt not found.',
+        status: fetched.status ?? 404,
+      };
+    } else {
+      const attempt = fetched.attempt;
+      if (attempt.status === 'failed') {
+        return {
+          error: 'Failed feasibility attempts cannot be scored; create a new attempt.',
+          status: 409,
+        };
+      }
+      if (attempt.feasibility_report_id) {
+        const { data: existingAttemptReport, error: existingAttemptError } = await supabase
+          .from('project_feasibility_runs')
+          .select('*')
+          .eq('id', attempt.feasibility_report_id)
+          .eq('project_id', projectId)
+          .maybeSingle();
+        if (!existingAttemptError && existingAttemptReport) {
+          if (String(existingAttemptReport.processing_run_id) === String(processingRunId)) {
+            return { data: existingAttemptReport, error: null };
+          }
+          return {
+            error: 'Attempt is already linked to a report from a different processing run.',
+            status: 409,
+          };
+        }
+        return {
+          error: 'Attempt is already linked to a different detailed feasibility report.',
+          status: 409,
+        };
+      }
+      attemptId = attempt.id;
+    }
+  }
+
   const { data: features, error: featErr } = await supabase
     .from('project_features')
     .select('*')
@@ -338,15 +563,55 @@ export async function processFeasibility(
   }
   const thresholds = thresholdResult.thresholds;
 
+  // Exact aggregation provenance for every detailed report (BR-02 / BR-06):
+  // the collection run and the activated aggregation snapshot this processing
+  // run was bound to, plus snapshot freshness/missing-data disclosures.
+  const aggregationRunId =
+    run.collection_run_id != null ? String(run.collection_run_id) : null;
+  const aggregationSnapshotId =
+    run.aggregation_snapshot_id != null ? String(run.aggregation_snapshot_id) : null;
+  const { snapshot: aggregationSnapshot } = await loadAggregationSnapshotMeta(
+    supabase,
+    aggregationSnapshotId
+  );
+  const references = buildReportReferences({
+    aggregationRunId,
+    aggregationSnapshotId,
+    snapshot: aggregationSnapshot,
+  });
+
+  const persistAttemptReport = async (result: Record<string, unknown>) => {
+    const persisted = await persistFeasibilityReport(
+      supabase,
+      result,
+      projectId,
+      processingRunId,
+      attemptId
+    );
+    if (attemptId && !persisted.error && persisted.data?.id) {
+      const synced = await syncAttemptAfterFeasibility(
+        asAttemptSupabase(supabase),
+        attemptId,
+        persisted.data as unknown as Record<string, unknown>
+      );
+      if (synced.error && !synced.unavailable) {
+        return { data: null, error: synced.error, status: synced.status ?? 500 };
+      }
+    }
+    return persisted;
+  };
+
   // 2. Evaluate if data is sufficient for ANY score.
   if (run.data_completeness === 'unavailable' || run.quality_score < 40) {
     const result = buildUnavailableReport(
       projectId,
       processingRunId,
       thresholds,
-      'Data quality is too poor or essential features are unavailable.'
+      'Data quality is too poor or essential features are unavailable.',
+      [],
+      references
     );
-    return await persistFeasibilityReport(supabase, result, projectId, processingRunId);
+    return await persistAttemptReport(result);
   }
 
   // OI-6 is open: supervised feasibility inference is intentionally disabled.
@@ -370,9 +635,10 @@ export async function processFeasibility(
       processingRunId,
       thresholds,
       'Essential budget or in-scope demand drivers are unavailable; no score was computed.',
-      missing
+      missing,
+      references
     );
-    return await persistFeasibilityReport(supabase, result, projectId, processingRunId);
+    return await persistAttemptReport(result);
   }
 
   const roundedScore = roundFeasibilityScore(score);
@@ -382,6 +648,9 @@ export async function processFeasibility(
   const result = {
     project_id: projectId,
     processing_run_id: processingRunId,
+    aggregation_run_id: references.aggregation_run_id,
+    aggregation_snapshot_id: references.aggregation_snapshot_id,
+    report_metadata: references.report_metadata,
     scoring_mode: mode,
     score_value: roundedScore,
     classification,
@@ -411,8 +680,11 @@ export async function processFeasibility(
       disclaimer: reportDisclaimer(),
       label_approval_status: 'BLOCKED',
       oi_id: 'OI-6',
+      aggregation_run_id: references.aggregation_run_id,
+      aggregation_snapshot_id: references.aggregation_snapshot_id,
+      snapshot_disclosures: references.snapshot_disclosures,
     },
   };
 
-  return await persistFeasibilityReport(supabase, result, projectId, processingRunId);
+  return await persistAttemptReport(result);
 }

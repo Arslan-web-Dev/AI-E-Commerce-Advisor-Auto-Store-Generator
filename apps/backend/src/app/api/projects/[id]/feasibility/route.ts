@@ -86,6 +86,12 @@ export async function POST(request: Request, { params }: RouteContext) {
     if (typeof processingRunId !== 'string' || !processingRunId.trim()) {
       return NextResponse.json({ error: 'processing_run_id is required' }, { status: 400 });
     }
+    const rawAttemptId =
+      body && typeof body === 'object'
+        ? (body as { attempt_id?: unknown }).attempt_id
+        : undefined;
+    const attemptId =
+      typeof rawAttemptId === 'string' && rawAttemptId.trim() ? rawAttemptId.trim() : undefined;
 
     // Validate the requested run before scoring it. processFeasibility repeats
     // these checks for callers that use the library directly.
@@ -111,7 +117,12 @@ export async function POST(request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: 'Processing run is not ready for scoring.' }, { status: 400 });
     }
 
-    const result = await processFeasibility(supabase, projectId, processingRunId);
+    const result = await processFeasibility(
+      supabase,
+      projectId,
+      processingRunId,
+      attemptId ? { attemptId } : undefined
+    );
     if (result.error) {
       return NextResponse.json({ error: result.error }, { status: result.status || 500 });
     }

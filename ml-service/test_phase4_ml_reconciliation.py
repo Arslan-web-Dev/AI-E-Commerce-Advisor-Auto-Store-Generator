@@ -414,9 +414,13 @@ def test_fastapi_35cat_policy_governance_predict_and_rollback():
     orig_dir = main.ARTIFACTS_DIR
     orig_active = main.ACTIVE_MODEL_ID
     orig_prev = main.PREVIOUS_ACTIVE_MODEL_ID
+    orig_state_path = main.ACTIVE_MODEL_STATE_PATH
     try:
         with tempfile.TemporaryDirectory() as tmp:
             main.ARTIFACTS_DIR = Path(tmp)
+            # Activation/rollback persist sandbox state; never write the shared
+            # committed active_model.json from a test.
+            main.ACTIVE_MODEL_STATE_PATH = Path(tmp) / "active_model.json"
             for mid, ver in (("model-v1", "v1"), ("model-v2", "v2")):
                 bundle = {
                     "model_id": mid,
@@ -483,6 +487,7 @@ def test_fastapi_35cat_policy_governance_predict_and_rollback():
         main.ARTIFACTS_DIR = orig_dir
         main.ACTIVE_MODEL_ID = orig_active
         main.PREVIOUS_ACTIVE_MODEL_ID = orig_prev
+        main.ACTIVE_MODEL_STATE_PATH = orig_state_path
 
 
 def test_representative_scale_streaming_and_colab_artifacts():

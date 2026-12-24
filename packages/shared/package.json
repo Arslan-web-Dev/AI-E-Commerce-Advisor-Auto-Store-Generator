@@ -1,0 +1,9 @@
+{
+  "name": "@app/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Single-source shared libraries consumed by apps/frontend and apps/backend (Phase B6 / D-07).",
+  "exports": {
+    "./*": "./src/*"
+  }
+}

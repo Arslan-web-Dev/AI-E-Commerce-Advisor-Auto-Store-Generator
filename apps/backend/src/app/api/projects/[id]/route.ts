@@ -103,10 +103,14 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       return NextResponse.json({ error: 'Access denied: You do not own this project' }, { status: 403 });
     }
 
-    // Prevent modifying submitted projects
-    if (existingProject.status !== 'draft' && !isAdmin) {
+    // Prevent modifying projects once detailed analysis has started. Drafts and
+    // projects awaiting preliminary confirmation may still be edited; editing a
+    // preliminary_ready project resets it to draft (invalidating confirmation).
+    const canOwnerEdit =
+      existingProject.status === 'draft' || existingProject.status === 'preliminary_ready';
+    if (!canOwnerEdit && !isAdmin) {
       return NextResponse.json(
-        { error: 'Cannot modify a project that has already been submitted for analysis' },
+        { error: 'Cannot modify a project that has already been submitted for detailed analysis' },
         { status: 400 }
       );
     }
@@ -232,6 +236,17 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     // Never allow updating owner_id from request body
     delete updates.owner_id;
+
+    // Any owner edit to a preliminary_ready project invalidates the pending
+    // preliminary review and returns the project to draft. The previous
+    // preliminary assessment row is preserved in append-only history.
+    if (!isAdmin && existingProject.status === 'preliminary_ready') {
+      updates.status = 'draft';
+      updates.preliminary_assessment_id = null;
+      updates.preliminary_confirmed_at = null;
+      updates.preliminary_confirmed_by = null;
+      updates.preliminary_confirmed_category = null;
+    }
 
     const { data: updatedProject, error: updateError } = await supabase
       .from('projects')

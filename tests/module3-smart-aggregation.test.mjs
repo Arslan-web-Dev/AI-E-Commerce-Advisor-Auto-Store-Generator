@@ -73,6 +73,7 @@ const panelSrc = read('apps/frontend/src/components/data-collection/MarketDataPa
 const benchmarkSrc = read('apps/backend/src/lib/providers/costs/benchmark.ts');
 const adminSyncSrc = read('apps/backend/src/lib/store-management/admin-sync.ts');
 const submitSrc = read('apps/backend/src/app/api/projects/[id]/submit/route.ts');
+const confirmSrc = read('apps/backend/src/app/api/projects/[id]/confirm/route.ts');
 
 const COMPETITOR_INPUT = {
   category: 'Restaurants / Cafes',
@@ -676,7 +677,11 @@ assertIncludes(orchSrc, 'replaceRunRows', 'Reruns must replace rows instead of d
 assertIncludes(orchSrc, 'persistenceErrors', 'Persistence failures must not be reported as success');
 assertIncludes(orchSrc, "status: 'running'", 'In-progress runs must be reported honestly');
 assertIncludes(orchSrc, 'usableCount', 'Partial collection outcome required');
-assertIncludes(submitSrc, 'rpcData.already_submitted', 'Repeat submissions must not trigger duplicate collection');
+assertIncludes(confirmSrc, 'rpcData.already_submitted', 'Repeat confirmations must not trigger duplicate collection');
+assert.ok(
+  !submitSrc.includes('runDataCollection') && !submitSrc.includes('submit_project_for_feasibility'),
+  'Preliminary submit must not start Smart Data Aggregation before explicit confirmation'
+);
 assertIncludes(panelSrc, 'Live observation', 'UI must label live observations');
 assertIncludes(panelSrc, 'Cached (fresh)', 'UI must label fresh cache');
 assertIncludes(panelSrc, 'Stale cache', 'UI must label stale cache');

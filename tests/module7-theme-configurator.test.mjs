@@ -152,6 +152,7 @@ function createFakeSupabase(seed = {}) {
       title: 'Lahore Studio',
       category: 'fashion',
       custom_category: null,
+      status: 'submitted',
     }],
     stores: seed.stores ?? [],
     store_wizard_sessions: seed.sessions ?? [],
