@@ -862,3 +862,194 @@ test('frontend API proxy refuses to loop back into the frontend deployment', asy
     assert.equal(body.code, 'backend_loop');
   });
 });
+
+test('frontend API proxy converts Vercel Deployment Protection redirects into JSON 502 without forwarding SSO location/cookies', async () => {
+  const { NextRequest, mod } = await loadProxyRoute();
+  const originalFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async () =>
+      new Response(
+        'Protected by Vercel Authentication\n\nTo access this deployment with an authenticated Vercel CLI, run: vercel curl <deployment-url>',
+        {
+          status: 302,
+          headers: {
+            location:
+              'https://vercel.com/sso-api?url=https%3A%2F%2Fbackend.example%2Fapi%2Fprojects&nonce=abc',
+            'set-cookie':
+              '_vercel_sso_nonce=abc; Max-Age=3600; Path=/; Secure; HttpOnly; SameSite=Lax',
+            'content-type': 'text/plain',
+          },
+        }
+      );
+
+    await withEnv(
+      {
+        NODE_ENV: 'production',
+        BACKEND_API_ORIGIN: 'https://backend.example',
+        VERCEL_AUTOMATION_BYPASS_SECRET: undefined,
+        VERCEL_PROTECTION_BYPASS: undefined,
+      },
+      async () => {
+        const req = new NextRequest('https://frontend.example/api/projects', {
+          method: 'GET',
+          headers: { host: 'frontend.example', 'x-forwarded-proto': 'https' },
+        });
+        const res = await mod.GET(req, { params: Promise.resolve({ path: ['projects'] }) });
+        assert.equal(res.status, 502);
+        assert.equal(res.headers.get('location'), null, 'must not redirect the browser to Vercel SSO');
+        assert.equal(res.headers.get('set-cookie'), null, 'must not forward the SSO nonce cookie');
+        const body = await res.json();
+        assert.equal(body.code, 'backend_protection');
+        assert.equal(body.reason, 'vercel_protection');
+        assertIncludes(body.error, 'Vercel Authentication');
+        assertIncludes(body.error, 'VERCEL_AUTOMATION_BYPASS_SECRET');
+        assert.equal(body.project, undefined, 'must never fabricate success');
+      }
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('frontend API proxy attaches the server-only protection bypass secret and ignores client-supplied bypass headers', async () => {
+  const { NextRequest, mod } = await loadProxyRoute();
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  try {
+    globalThis.fetch = async (url, init) => {
+      calls.push({ url, init });
+      return new Response(JSON.stringify({ ok: true }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    };
+
+    await withEnv(
+      {
+        NODE_ENV: 'production',
+        BACKEND_API_ORIGIN: 'https://backend.example',
+        VERCEL_AUTOMATION_BYPASS_SECRET: 'bypass-secret-123',
+        VERCEL_PROTECTION_BYPASS: undefined,
+      },
+      async () => {
+        const req = new NextRequest('https://frontend.example/api/projects', {
+          method: 'GET',
+          headers: {
+            host: 'frontend.example',
+            'x-forwarded-proto': 'https',
+            'x-vercel-protection-bypass': 'client-forged',
+          },
+        });
+        const res = await mod.GET(req, { params: Promise.resolve({ path: ['projects'] }) });
+        assert.equal(res.status, 200);
+        assert.equal(
+          calls[0].init.headers.get('x-vercel-protection-bypass'),
+          'bypass-secret-123',
+          'server-only secret must override any client-supplied bypass header'
+        );
+      }
+    );
+
+    calls.length = 0;
+    await withEnv(
+      {
+        NODE_ENV: 'production',
+        BACKEND_API_ORIGIN: 'https://backend.example',
+        VERCEL_AUTOMATION_BYPASS_SECRET: undefined,
+        VERCEL_PROTECTION_BYPASS: undefined,
+      },
+      async () => {
+        const req = new NextRequest('https://frontend.example/api/projects', {
+          method: 'GET',
+          headers: {
+            host: 'frontend.example',
+            'x-forwarded-proto': 'https',
+            'x-vercel-protection-bypass': 'client-forged',
+          },
+        });
+        const res = await mod.GET(req, { params: Promise.resolve({ path: ['projects'] }) });
+        assert.equal(res.status, 200);
+        assert.equal(
+          calls[0].init.headers.get('x-vercel-protection-bypass'),
+          null,
+          'client-supplied bypass header must never reach the backend'
+        );
+      }
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('frontend API proxy handles no-body statuses (204) and forwards content-disposition', async () => {
+  const { NextRequest, mod } = await loadProxyRoute();
+  const originalFetch = globalThis.fetch;
+  let call = 0;
+  try {
+    globalThis.fetch = async () => {
+      call += 1;
+      if (call === 1) return new Response(null, { status: 204 });
+      return new Response('file-content', {
+        status: 200,
+        headers: {
+          'content-type': 'application/octet-stream',
+          'content-disposition': 'attachment; filename="spec.pdf"',
+        },
+      });
+    };
+
+    await withEnv(
+      { NODE_ENV: 'production', BACKEND_API_ORIGIN: 'https://backend.example' },
+      async () => {
+        const opt = new NextRequest('https://frontend.example/api/projects', { method: 'OPTIONS' });
+        const res204 = await mod.OPTIONS(opt, { params: Promise.resolve({ path: ['projects'] }) });
+        assert.equal(res204.status, 204);
+        assert.equal(await res204.text(), '');
+
+        const req = new NextRequest('https://frontend.example/api/files/1', { method: 'GET' });
+        const resFile = await mod.GET(req, { params: Promise.resolve({ path: ['files', '1'] }) });
+        assert.equal(resFile.status, 200);
+        assert.equal(
+          resFile.headers.get('content-disposition'),
+          'attachment; filename="spec.pdf"'
+        );
+      }
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test('wizard surfaces persistent save errors with retry and recovers browser backups on thrown load failures', () => {
+  const wizard = read('apps/frontend/src/components/wizard/BusinessIdeaWizard.tsx');
+  assertIncludes(wizard, 'const recoverLocalBackupInPlace');
+  assertIncludes(wizard, 'if (recoverLocalBackupInPlace(message))');
+  assertIncludes(wizard, 'Recovered unsaved draft from this browser. Retrying save...');
+  assertIncludes(wizard, 'role="alert"');
+  assertIncludes(wizard, 'Retry save');
+  assertIncludes(wizard, '>{autosaveError}</span>');
+
+  const patchBlockStart = wizard.indexOf('Never submit stale database state');
+  const submitBlockStart = wizard.indexOf('Execute atomic preliminary submission');
+  assert.ok(patchBlockStart > 0 && submitBlockStart > patchBlockStart, 'expected pre-submit save block');
+  const patchBlock = wizard.slice(patchBlockStart, submitBlockStart);
+  assertIncludes(patchBlock, 'classifySaveResponseError(');
+  assertIncludes(patchBlock, 'Failed to save the latest draft before submission');
+  assertIncludes(patchBlock, "saveRes.headers.get('retry-after')");
+});
+
+test('save error classifier surfaces a backend_protection 502 as a retryable server failure', () => {
+  const failure = classifySaveResponseError(
+    502,
+    {
+      error:
+        'The API backend deployment is protected by Vercel Authentication, so requests from this site are being blocked (HTTP 502).',
+      code: 'backend_protection',
+    },
+    null
+  );
+  assert.equal(failure.kind, 'server');
+  assert.equal(failure.retryable, true);
+  assertIncludes(failure.message, 'Vercel Authentication');
+  assertIncludes(failure.message, 'HTTP 502');
+});

@@ -327,6 +327,28 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       setProjectId(initialProjectId);
     }
 
+    // Backend unreachable (HTTP error or thrown network failure): restore the
+    // latest browser backup in place so edits are never lost and the autosave
+    // effect can push them back to PostgreSQL once the API is reachable.
+    const recoverLocalBackupInPlace = (failureMessage?: string): boolean => {
+      if (!initialProjectId) return false;
+      const storage = getBrowserStorage();
+      const backup = readLocalDraftBackup(storage, initialProjectId);
+      if (!backup || !hasMeaningfulDraftData(backup.formData)) return false;
+      const restoredForm = normalizeBackupForm(backup.formData, formDataRef.current);
+      const restoredStep =
+        backup.currentStep >= 1 && backup.currentStep <= 3 ? backup.currentStep : 1;
+      if (backup.idempotencyKey) idempotencyKeyRef.current = backup.idempotencyKey;
+      formDataRef.current = restoredForm;
+      currentStepRef.current = restoredStep;
+      lastSavedSnapshotRef.current = null;
+      setFormData(restoredForm);
+      setCurrentStep(restoredStep);
+      if (restoredForm.product_file_name) setUploadedFileName(restoredForm.product_file_name);
+      if (failureMessage) setAutosaveError(failureMessage);
+      return true;
+    };
+
     async function fetchProject() {
       if (!initialProjectId) return;
       try {
@@ -348,17 +370,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
             return;
           }
           // Backend temporarily unreachable: recover unsynced browser backup in place.
-          const storage = getBrowserStorage();
-          const backup = readLocalDraftBackup(storage, initialProjectId || null);
-          if (backup && hasMeaningfulDraftData(backup.formData)) {
-            const restoredForm = normalizeBackupForm(backup.formData, formDataRef.current);
-            formDataRef.current = restoredForm;
-            currentStepRef.current = backup.currentStep;
-            lastSavedSnapshotRef.current = null;
-            setFormData(restoredForm);
-            setCurrentStep(backup.currentStep);
-            setAutosaveError(failure.message);
-          }
+          recoverLocalBackupInPlace(failure.message);
           return;
         }
 
@@ -410,7 +422,12 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       } catch (err) {
         if (cancelled) return;
         const failure = classifySaveException(err);
-        showToast(failure.message || 'Error connecting to project service', 'error');
+        const message = failure.message || 'Error connecting to project service';
+        showToast(message, 'error');
+        // Thrown network/timeout failures must recover local backups too.
+        if (recoverLocalBackupInPlace(message)) {
+          showToast('Recovered unsaved draft from this browser. Retrying save...', 'success');
+        }
       } finally {
         if (!cancelled) {
           loadingRef.current = false;
@@ -845,8 +862,12 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
         });
         const saveParsed = await readApiResponseJson(saveRes);
         if (!saveRes.ok) {
-          const err = (saveParsed.data || {}) as { error?: string };
-          const message = err.error || 'Failed to save the latest draft before submission';
+          const failure = classifySaveResponseError(
+            saveRes.status,
+            saveParsed.data,
+            saveRes.headers.get('retry-after')
+          );
+          const message = failure.message || 'Failed to save the latest draft before submission';
           setAutosaveError(message);
           showToast(message, 'error');
           submittingRef.current = false;
@@ -1234,6 +1255,23 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                 </div>
               </div>
             </div>
+
+            {autosaveError && (
+              <div
+                role="alert"
+                className="flex items-start justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-[12px] text-destructive"
+              >
+                <span className="leading-relaxed break-words">{autosaveError}</span>
+                <button
+                  type="button"
+                  onClick={() => void saveDraft(currentStep, false)}
+                  disabled={savingDraft}
+                  className="shrink-0 underline font-semibold hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Retry save
+                </button>
+              </div>
+            )}
 
             {/* Stepper Tabs (3 Unified Logical Steps) */}
             <nav aria-label="Wizard Steps" className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-2">
