@@ -1,7 +1,7 @@
 'use client';
 import { apiFetch } from '@/lib/api/client';
 
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -231,6 +231,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
   const retryAttemptRef = useRef(0);
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveSeqRef = useRef(0);
+  const saveQueueRef = useRef<DraftSaveQueue<DraftSnapshot, PersistSuccessResult> | null>(null);
   const runSaveRef = useRef<
     (step: number, options: { silent: boolean; isRetry?: boolean }) => Promise<boolean>
   >(async () => false);
@@ -590,10 +591,16 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
     [markLocalBackupSynced]
   );
 
-  const saveQueue = useMemo(
-    () => new DraftSaveQueue<DraftSnapshot, PersistSuccessResult>(persistSnapshot),
-    [persistSnapshot]
-  );
+  // The single-flight queue is created lazily on first use (never during render).
+  // `persistSnapshot` reads refs at call time, so constructing the queue while
+  // rendering would be flagged by react-hooks/refs. One queue instance is kept
+  // for the lifetime of the component in `saveQueueRef`.
+  const ensureSaveQueue = useCallback((): DraftSaveQueue<DraftSnapshot, PersistSuccessResult> => {
+    if (!saveQueueRef.current) {
+      saveQueueRef.current = new DraftSaveQueue<DraftSnapshot, PersistSuccessResult>(persistSnapshot);
+    }
+    return saveQueueRef.current;
+  }, [persistSnapshot]);
 
   const scheduleRetry = useCallback((retryAfterMs?: number) => {
     if (retryTimerRef.current) return;
@@ -624,6 +631,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       const seq = ++saveSeqRef.current;
       if (mountedRef.current) setSavingDraft(true);
 
+      const saveQueue = ensureSaveQueue();
       const outcome = await saveQueue.enqueue(snapshot);
       await saveQueue.whenIdle();
 
@@ -667,10 +675,16 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       }
       return false;
     },
-    [clearRetryTimer, markLocalBackupPending, saveQueue, scheduleRetry, showToast]
+    [clearRetryTimer, ensureSaveQueue, markLocalBackupPending, scheduleRetry, showToast]
   );
 
-  runSaveRef.current = runSave;
+  // Keep timer callbacks (debounced autosave, retry backoff) pointed at the
+  // latest save runner without mutating refs during render (react-hooks/refs).
+  // runSave only depends on stable callbacks, so this syncs once per identity
+  // change and never resets pending timers.
+  useEffect(() => {
+    runSaveRef.current = runSave;
+  }, [runSave]);
 
   // 2b. Save Draft Action (debounced autosave, manual save, Save & Exit, Retry)
   // `silent` suppresses only the success toast: every failure is persisted in the
@@ -791,6 +805,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
       }
       clearRetryTimer();
       retryAttemptRef.current = 0;
+      const saveQueue = ensureSaveQueue();
       await saveQueue.whenIdle();
 
       // Ensure draft exists and contains the latest form state before submitting.

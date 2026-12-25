@@ -302,6 +302,68 @@ test('wizard autosave wiring uses debounce, single-flight queue, backup, bounded
   assertNotIncludes(wizard, "if (!silent) showToast(err.error || 'Failed to save draft', 'error')");
 });
 
+test('wizard creates the save queue lazily and syncs runSaveRef in an effect (no refs during render)', () => {
+  const wizard = read('apps/frontend/src/components/wizard/BusinessIdeaWizard.tsx');
+
+  // Regression: constructing DraftSaveQueue in useMemo (passing the ref-reading
+  // persistSnapshot callback during render) and assigning runSaveRef in the
+  // render body both violated react-hooks/refs and failed CI frontend lint.
+  assertNotIncludes(
+    wizard,
+    'useMemo',
+    'save queue must not be constructed during render (useMemo removed)'
+  );
+  assert.equal(
+    wizard.split('new DraftSaveQueue').length - 1,
+    1,
+    'exactly one DraftSaveQueue must be constructed'
+  );
+
+  const ensureIdx = wizard.indexOf('const ensureSaveQueue = useCallback(');
+  const ensureEndIdx = wizard.indexOf('}, [persistSnapshot]);', ensureIdx);
+  const ctorIdx = wizard.indexOf('new DraftSaveQueue');
+  assert.ok(ensureIdx > 0, 'ensureSaveQueue callback must exist');
+  assert.ok(ensureEndIdx > ensureIdx, 'ensureSaveQueue must depend on persistSnapshot');
+  assert.ok(
+    ctorIdx > ensureIdx && ctorIdx < ensureEndIdx,
+    'DraftSaveQueue must only be constructed inside ensureSaveQueue, never during render'
+  );
+  assertIncludes(
+    wizard,
+    'const saveQueueRef = useRef<DraftSaveQueue<DraftSnapshot, PersistSuccessResult> | null>(null);'
+  );
+  assertIncludes(wizard, 'if (!saveQueueRef.current) {');
+  assertIncludes(
+    wizard,
+    'saveQueueRef.current = new DraftSaveQueue<DraftSnapshot, PersistSuccessResult>(persistSnapshot);'
+  );
+
+  // runSaveRef must be mutated only inside an effect, never in the render body.
+  const syncEffect = [
+    'useEffect(() => {',
+    '    runSaveRef.current = runSave;',
+    '  }, [runSave]);',
+  ].join('\n');
+  assertIncludes(wizard, syncEffect, 'runSaveRef must be synced inside useEffect([runSave])');
+  assert.equal(
+    wizard.split('runSaveRef.current =').length - 1,
+    1,
+    'runSaveRef.current must only be assigned once, inside the sync effect'
+  );
+
+  // Debounced autosave and retry backoff still reach the latest runner via the ref.
+  assertIncludes(wizard, 'void runSaveRef.current(latestStep, { silent: true });');
+  assertIncludes(wizard, 'void runSaveRef.current(latestStep, { silent: true, isRetry: true });');
+
+  // Both the autosave runner and submit path resolve the lazily created queue so
+  // snapshot ordering stays single-flight across every caller.
+  assertIncludes(
+    wizard,
+    'const saveQueue = ensureSaveQueue();\n      const outcome = await saveQueue.enqueue(snapshot);'
+  );
+  assertIncludes(wizard, 'const saveQueue = ensureSaveQueue();\n      await saveQueue.whenIdle();');
+});
+
 test('autosave constants match the documented contract', () => {
   assert.equal(AUTOSAVE_DEBOUNCE_MS, 1500);
   assert.equal(AUTOSAVE_MAX_RETRIES, 3);
@@ -600,6 +662,54 @@ test('DraftSaveQueue executes sequential saves strictly in enqueue order when id
   assert.equal(first.result, 'one');
   assert.equal(second.result, 'two');
   assert.deepEqual(order, ['one', 'two']);
+});
+
+test('lazily initialised DraftSaveQueue stays single-flight across enqueue, retry and submit-idle callers', async () => {
+  const saved = [];
+  let releaseSlow;
+  const slowGate = new Promise((resolve) => {
+    releaseSlow = resolve;
+  });
+  let queueRef = null;
+  const ensureSaveQueue = () => {
+    if (!queueRef) {
+      queueRef = new DraftSaveQueue(async (snapshot) => {
+        if (snapshot === 'slow') await slowGate;
+        saved.push(snapshot);
+        return { ok: true, status: 200, result: snapshot };
+      });
+    }
+    return queueRef;
+  };
+
+  // Submit path can call ensureSaveQueue() before any autosave has created the queue.
+  const initialQueue = ensureSaveQueue();
+  assert.equal(initialQueue.busy, false);
+  await initialQueue.whenIdle();
+  assert.equal(ensureSaveQueue(), initialQueue, 'lazy getter must reuse one queue instance');
+
+  let idleResolved = false;
+  const slow = initialQueue.enqueue('slow');
+  const latest = initialQueue.enqueue('latest');
+  const submitWait = initialQueue.whenIdle().then(() => {
+    idleResolved = true;
+  });
+  await Promise.resolve();
+  assert.equal(initialQueue.busy, true);
+  assert.equal(idleResolved, false, 'whenIdle must wait for in-flight and pending saves');
+
+  releaseSlow();
+  const [slowOutcome, latestOutcome] = await Promise.all([slow, latest]);
+  await submitWait;
+  assert.equal(idleResolved, true);
+  assert.equal(slowOutcome.result, 'slow');
+  assert.equal(latestOutcome.result, 'latest');
+  assert.deepEqual(
+    saved,
+    ['slow', 'latest'],
+    'superseded snapshots are dropped and only the latest pending one persists'
+  );
+  assert.equal(initialQueue.busy, false);
 });
 
 /* -------------------------------------------------------------------------- */
