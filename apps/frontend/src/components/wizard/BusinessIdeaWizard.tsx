@@ -29,6 +29,14 @@ import {
 } from '@/lib/geo/pakistan-geography';
 import type { CommercialHubPreset } from '@/lib/geo/pakistan-geography';
 import { validateProjectStep, validateCompleteProject } from '@/lib/validation/project';
+import {
+  FINANCIAL_INPUT_KEYS,
+  countProvidedFinancialInputs,
+  normalizeFinancialInputsFromUnknown,
+  type FinancialInputKey,
+  type FinancialInputs,
+} from '@/lib/finance/financial-inputs';
+import FinancialInputsSection from '@/components/wizard/FinancialInputsSection';
 import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 import {
   buildDraftPayload,
@@ -86,6 +94,11 @@ function mapProjectToForm(p: Project): ProjectFormData {
     product_file_url: p.product_file_url || undefined,
     product_file_name: p.product_file_name || undefined,
     product_file_size: p.product_file_size || undefined,
+    financial_inputs: normalizeFinancialInputsFromUnknown(
+      p.metadata && typeof p.metadata === 'object'
+        ? (p.metadata as Record<string, unknown>).financial_inputs
+        : undefined
+    ),
     current_step: step,
   };
 }
@@ -122,6 +135,10 @@ function normalizeBackupForm(
     raw.storefront_footprint === 'flagship'
       ? raw.storefront_footprint
       : fallback.storefront_footprint;
+  const financialInputs =
+    raw.financial_inputs !== undefined
+      ? normalizeFinancialInputsFromUnknown(raw.financial_inputs)
+      : fallback.financial_inputs ?? {};
   return {
     title: str(raw.title, fallback.title),
     category: str(raw.category, fallback.category),
@@ -161,6 +178,7 @@ function normalizeBackupForm(
       typeof raw.product_file_size === 'number' && Number.isFinite(raw.product_file_size)
         ? raw.product_file_size
         : undefined,
+    financial_inputs: financialInputs,
     current_step: Math.min(3, Math.max(1, Math.round(num(raw.current_step, fallback.current_step)))),
   };
 }
@@ -209,6 +227,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
     storefront_footprint: 'boutique',
     product_description: '',
     product_types: [],
+    financial_inputs: {},
     current_step: 1,
   });
 
@@ -1039,6 +1058,47 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
     }));
   };
 
+  // Itemized financial inputs (14 fields). Blank input clears the value (unset);
+  // "Mark unavailable" stores an explicit null. Neither is ever coerced to zero.
+  const handleFinancialInputChange = (key: FinancialInputKey, rawValue: string) => {
+    setFormData((prev) => {
+      const next: FinancialInputs = { ...(prev.financial_inputs ?? {}) };
+      if (rawValue === '') {
+        delete next[key];
+      } else {
+        const parsed = Number(rawValue);
+        if (Number.isFinite(parsed)) {
+          next[key] = parsed;
+        } else {
+          delete next[key];
+        }
+      }
+      return { ...prev, financial_inputs: next };
+    });
+    setErrors((prev) => {
+      const copy = { ...prev };
+      delete copy[`financial_inputs.${key}`];
+      return copy;
+    });
+  };
+
+  const handleToggleFinancialUnavailable = (key: FinancialInputKey) => {
+    setFormData((prev) => {
+      const next: FinancialInputs = { ...(prev.financial_inputs ?? {}) };
+      if (next[key] === null) {
+        delete next[key];
+      } else {
+        next[key] = null;
+      }
+      return { ...prev, financial_inputs: next };
+    });
+    setErrors((prev) => {
+      const copy = { ...prev };
+      delete copy[`financial_inputs.${key}`];
+      return copy;
+    });
+  };
+
   const appendKeyword = (keyword: string) => {
     const cur = formData.product_description || '';
     if (cur.length + keyword.length < 1500) {
@@ -1135,6 +1195,7 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
   const allocRent = Math.round(budgetNum * 0.25);
   const allocMkt = Math.round(budgetNum * 0.18);
   const allocBuf = Math.round(budgetNum * 0.12);
+  const financialInputsProvidedCount = countProvidedFinancialInputs(formData.financial_inputs);
 
   if (loading) {
     return (
@@ -2027,6 +2088,15 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                 )}
               </div>
 
+              {/* Itemized Financial & Operational Inputs (14 fields) */}
+              <FinancialInputsSection
+                category={formData.category}
+                values={formData.financial_inputs ?? {}}
+                errors={errors}
+                onChange={handleFinancialInputChange}
+                onToggleUnavailable={handleToggleFinancialUnavailable}
+              />
+
               {/* Operational Scope & Audience Profiling */}
               <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
                 {/* Business Scale */}
@@ -2360,6 +2430,12 @@ export default function BusinessIdeaWizard({ initialProjectId }: BusinessIdeaWiz
                     <div>
                       <span className="text-muted-foreground">Rent Reserve (25%): </span>
                       <span className="text-foreground font-mono">{currencyPrefix}{allocRent.toLocaleString()}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Itemized Financial Inputs: </span>
+                      <span className="text-foreground">
+                        {financialInputsProvidedCount} of {FINANCIAL_INPUT_KEYS.length} provided
+                      </span>
                     </div>
                   </div>
                 </div>

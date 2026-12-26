@@ -3,6 +3,7 @@ import { apiFetch } from '@/lib/api/client';
 
 import { useEffect, useMemo, useState } from 'react';
 import PageHero from '@/components/ui/PageHero';
+import SpecialistAgentsPanel, { type SpecialistAgentsMetadataLike } from '@/components/advisory/SpecialistAgentsPanel';
 import { APP_IMAGES } from '@/lib/visual-assets';
 import ThemeSelector from '@/components/ui-theme/ThemeSelector';
 
@@ -88,6 +89,7 @@ interface AdvisoryReport {
     risk_engine?: RiskEngine;
     action_matrix?: ActionItem[];
     generated_from_mode?: string;
+    specialist_agents?: SpecialistAgentsMetadataLike;
   };
 }
 
@@ -426,6 +428,11 @@ export default function AdvisoryPage({ params }: { params: Promise<{ id: string 
                 </p>
               </article>
             </section>
+
+            <SpecialistAgentsPanel
+              specialistAgents={report.metadata?.specialist_agents}
+              language={language}
+            />
 
             <section className="rounded-xl border border-border bg-card p-6 shadow-sm">
               <h2 className="mb-4 text-lg font-bold text-foreground">{copy.risk}</h2>

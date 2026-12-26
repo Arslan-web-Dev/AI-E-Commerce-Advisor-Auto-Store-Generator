@@ -11,6 +11,7 @@ import Reveal from '@/components/ui/Reveal';
 import PageHero from '@/components/ui/PageHero';
 import { getCategoryImage } from '@/lib/visual-assets';
 import ThemeSelector from '@/components/ui-theme/ThemeSelector';
+import ProjectWorkflowStatusPanel from '@/components/projects/ProjectWorkflowStatusPanel';
 
 export default function ProjectDetailPage() {
   const params = useParams();
@@ -363,6 +364,9 @@ export default function ProjectDetailPage() {
               </div>
             </div>
           </div>
+
+          {/* Workflow status, stored stage summary & next recommended action */}
+          <ProjectWorkflowStatusPanel project={project} />
 
           {/* Advanced Profile & Document Details */}
           <div className="bg-surface-low border border-border/60 rounded-xl p-6 shadow-sm flex flex-col gap-4">

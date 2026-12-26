@@ -9,6 +9,7 @@ import { containsUrduScript, delimitUntrustedText, numbersAreGrounded } from '@/
 import { DEFAULT_RISK_THRESHOLDS, classifyRisk } from '@/lib/ml/scoring-contract';
 import { evaluateRisk, type RiskLevel } from './risk-engine';
 import { buildActionMatrix } from './action-matrix';
+import { buildAdvisoryAgentContext, orchestrateAdvisoryAgents } from './agents';
 import {
   asAttemptSupabase,
   getAttempt,
@@ -337,6 +338,35 @@ export async function generateAdvisoryReport(
   };
 
   const actionMatrix = buildActionMatrix(riskEvaluation, trustedFacts);
+
+  // Specialist agents run over the same validated context in parallel and feed
+  // the structured report sections stored with the advisory report. By default
+  // they run deterministic evidence-bound rules; when AI_ADVISORY_AGENTS_MODE=model
+  // each specialist independently calls the AI gateway with its own task policy,
+  // prompt and schemas, validates the model output and degrades honestly to the
+  // deterministic analyst on provider failure. The bilingual narrative gateway
+  // call below remains the single summary writer.
+  const agentContext = buildAdvisoryAgentContext({
+    project: project as unknown as Record<string, unknown>,
+    feasibility: {
+      id: feasibilityRunId,
+      score_value: feasibility.score_value,
+      classification: feasibility.classification,
+      scoring_mode: feasibility.scoring_mode,
+      risk_level: feasibility.risk_level,
+    },
+    features: features as unknown as Record<string, unknown>,
+    riskEvaluation,
+    actionMatrix,
+    budget: {
+      total: finiteNumber(budgetTotal),
+      currency: budgetCurrency,
+      allocations: budgetAllocations as unknown as Record<string, number>,
+    },
+    processingRunId: typeof processingRunId === 'string' ? processingRunId : null,
+    ownerId,
+  });
+  const agentOrchestration = await orchestrateAdvisoryAgents(agentContext);
   const deterministicSummary: LocalizedSummary = {
     en: `This ${feasibility.classification} assessment is based on stored market indicators, the budget ratio and the reviewed risk flags. Check the evidence and checklist before deciding.`,
     ur_roman: `Yeh ${feasibility.classification} assessment stored market indicators, budget ratio aur reviewed risk flags par mabni hai. Faisla karne se pehle evidence aur checklist dekhein.`,
@@ -411,7 +441,7 @@ export async function generateAdvisoryReport(
     budget_currency: budgetCurrency,
     budget_total: budgetTotal,
     budget_allocations: budgetAllocations,
-    advisory_version: 'v2.0-module6',
+    advisory_version: 'v2.1-module6',
     status: 'completed',
     error_log: null,
     insights: {
@@ -430,6 +460,17 @@ export async function generateAdvisoryReport(
       risk_engine: riskEvaluation,
       action_matrix: actionMatrix,
       simulation_scope: 'stored_analysis_only',
+      specialist_agents: {
+        orchestration_version: agentOrchestration.orchestration_version,
+        status: agentOrchestration.status,
+        execution: agentOrchestration.execution,
+        agents: agentOrchestration.agents,
+        combined: agentOrchestration.combined,
+        sections: agentOrchestration.sections,
+        provenance: agentOrchestration.provenance,
+        errors: agentOrchestration.errors,
+        duplicate_claims_removed: agentOrchestration.duplicate_claims_removed,
+      },
     },
   };
   if (attemptRecord) {

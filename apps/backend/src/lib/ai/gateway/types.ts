@@ -3,7 +3,13 @@
 export type AIProviderName = 'openai' | 'gemini' | 'groq';
 
 /** Tasks use distinct policies so that a theme request cannot inherit advisory routing. */
-export type AITask = 'advisory' | 'theme' | 'product_description';
+export type AITask =
+  | 'advisory'
+  | 'theme'
+  | 'product_description'
+  | 'advisory_market_research'
+  | 'advisory_financial_feasibility'
+  | 'advisory_business_strategy';
 
 export type AILanguage = 'en' | 'ur_roman';
 

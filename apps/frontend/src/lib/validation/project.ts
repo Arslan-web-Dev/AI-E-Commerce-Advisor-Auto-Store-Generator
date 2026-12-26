@@ -9,6 +9,7 @@ import {
   getRegisteredCategoryNames,
   isRegisteredCategory,
 } from '@/lib/categories/registry';
+import { validateFinancialInputs } from '@/lib/finance/financial-inputs';
 import {
   PAKISTAN_COUNTRY,
   PAKISTAN_BOUNDS,
@@ -228,6 +229,27 @@ export function validateProjectFields(
     const validFootprints: StorefrontFootprint[] = ['kiosk', 'boutique', 'commercial', 'flagship'];
     if (!validFootprints.includes(data.storefront_footprint as StorefrontFootprint)) {
       errors.storefront_footprint = 'Invalid storefront footprint selection.';
+    }
+  }
+
+  // Itemized financial / operational inputs (14 fields). All are optional for a
+  // draft and never coerced: blank/null means unavailable, supplied values must
+  // be valid numbers for the field's unit and contract bounds.
+  const rawData = data as Record<string, unknown>;
+  const metadataObj =
+    rawData.metadata && typeof rawData.metadata === 'object' && !Array.isArray(rawData.metadata)
+      ? (rawData.metadata as Record<string, unknown>)
+      : null;
+  const rawFinancialInputs =
+    rawData.financial_inputs !== undefined
+      ? rawData.financial_inputs
+      : metadataObj && metadataObj.financial_inputs !== undefined
+        ? metadataObj.financial_inputs
+        : undefined;
+  if (rawFinancialInputs !== undefined) {
+    const financialValidation = validateFinancialInputs(rawFinancialInputs);
+    if (!financialValidation.valid) {
+      Object.assign(errors, financialValidation.errors);
     }
   }
 

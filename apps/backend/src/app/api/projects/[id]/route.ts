@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { validateProjectFields } from '@/lib/validation/project';
+import { validateFinancialInputs } from '@/lib/finance/financial-inputs';
 import { apiError, readJsonBody, supabaseErrorToHttp } from '@/lib/api/errors';
 import { BENCHMARK_EXCHANGE_RATE, convertUsdToPkr } from '@/lib/currency/exchange-rate';
 import {
@@ -220,20 +221,46 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
       const parsedStep = Number(body.current_step);
       updates.current_step = Number.isFinite(parsedStep) ? Math.min(3, Math.max(1, Math.round(parsedStep))) : 1;
     }
+    const existingMetadata =
+      existingProject.metadata &&
+      typeof existingProject.metadata === 'object' &&
+      !Array.isArray(existingProject.metadata)
+        ? (existingProject.metadata as Record<string, unknown>)
+        : {};
+
     if (body.metadata !== undefined) {
-      const nextMetadata =
+      const incomingMetadata =
         body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)
-          ? { ...(body.metadata as Record<string, unknown>) }
+          ? (body.metadata as Record<string, unknown>)
           : {};
-      // Preserve server-managed metadata (draft idempotency marker) across rewrites.
-      const existingMetadata =
-        existingProject.metadata && typeof existingProject.metadata === 'object'
-          ? (existingProject.metadata as Record<string, unknown>)
-          : {};
-      if (existingMetadata.draft_idempotency_key && !nextMetadata.draft_idempotency_key) {
+      // Merge rather than replace so server-managed metadata already stored on the
+      // project (e.g. the `geo` coverage snapshot) is preserved across draft writes.
+      const nextMetadata: Record<string, unknown> = { ...existingMetadata, ...incomingMetadata };
+      // Preserve server-managed draft idempotency marker across rewrites.
+      if (existingMetadata.draft_idempotency_key) {
         nextMetadata.draft_idempotency_key = existingMetadata.draft_idempotency_key;
       }
+      if (Object.prototype.hasOwnProperty.call(incomingMetadata, 'financial_inputs')) {
+        const financialValidation = validateFinancialInputs(incomingMetadata.financial_inputs);
+        if (!financialValidation.valid) {
+          return apiError('Validation failed', 400, { details: financialValidation.errors });
+        }
+        nextMetadata.financial_inputs = financialValidation.value;
+      }
       updates.metadata = nextMetadata;
+    }
+
+    // Itemized financial inputs sent at the top level (wizard draft payload):
+    // validate and persist under `metadata.financial_inputs`, keeping all other
+    // metadata (geo, draft idempotency key) intact.
+    if (body.financial_inputs !== undefined) {
+      const financialValidation = validateFinancialInputs(body.financial_inputs);
+      if (!financialValidation.valid) {
+        return apiError('Validation failed', 400, { details: financialValidation.errors });
+      }
+      const baseMetadata =
+        (updates.metadata as Record<string, unknown> | undefined) ?? { ...existingMetadata };
+      updates.metadata = { ...baseMetadata, financial_inputs: financialValidation.value };
     }
 
     // Refresh the geographic coverage snapshot in `metadata` whenever any

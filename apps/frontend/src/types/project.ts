@@ -1,3 +1,7 @@
+import type { FinancialInputs } from '../lib/finance/financial-inputs';
+
+export type { FinancialInputs, FinancialInputKey } from '../lib/finance/financial-inputs';
+
 export type ProjectStatus = 'draft' | 'preliminary_ready' | 'submitted' | 'analyzing' | 'completed' | 'failed';
 export type BusinessScale = 'small' | 'medium' | 'large';
 export type BusinessModel = 'd2c' | 'hybrid' | 'physical';
@@ -79,6 +83,9 @@ export interface ProjectFormData {
   product_file_url?: string;
   product_file_name?: string;
   product_file_size?: number;
+  // Itemized financial/operational inputs (14 fields). Persisted in
+  // `projects.metadata.financial_inputs`; missing values are never imputed.
+  financial_inputs?: FinancialInputs;
   current_step: number;
 }
 

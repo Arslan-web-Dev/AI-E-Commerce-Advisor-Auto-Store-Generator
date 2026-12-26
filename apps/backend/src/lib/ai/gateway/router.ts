@@ -32,10 +32,30 @@ const TASK_POLICIES: Record<AITask, AITaskPolicy> = {
     timeoutMs: 20_000,
     maxAttemptsPerProvider: 1,
   },
+  // Model-backed specialist advisory agents each have an independent task
+  // policy so one specialist's routing cannot affect the narrative or a sibling.
+  advisory_market_research: {
+    providers: ['openai', 'gemini', 'groq'],
+    timeoutMs: 20_000,
+    maxAttemptsPerProvider: 1,
+  },
+  advisory_financial_feasibility: {
+    providers: ['openai', 'gemini', 'groq'],
+    timeoutMs: 20_000,
+    maxAttemptsPerProvider: 1,
+  },
+  advisory_business_strategy: {
+    providers: ['openai', 'gemini', 'groq'],
+    timeoutMs: 20_000,
+    maxAttemptsPerProvider: 1,
+  },
 };
 
 const PROVIDER_ORDER_ENV: Partial<Record<AITask, string>> = {
   advisory: 'AI_ADVISORY_PROVIDERS',
+  advisory_market_research: 'AI_ADVISORY_MARKET_PROVIDERS',
+  advisory_financial_feasibility: 'AI_ADVISORY_FINANCIAL_PROVIDERS',
+  advisory_business_strategy: 'AI_ADVISORY_STRATEGY_PROVIDERS',
 };
 
 function parseProviderOverride(task: AITask): readonly AIProviderName[] | null {

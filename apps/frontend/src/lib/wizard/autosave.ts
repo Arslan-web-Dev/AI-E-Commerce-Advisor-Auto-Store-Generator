@@ -7,6 +7,11 @@
  * and idempotent project creation.
  */
 
+import {
+  financialInputsFingerprint,
+  hasAnyFinancialInput,
+} from '../finance/financial-inputs';
+
 export const AUTOSAVE_DEBOUNCE_MS = 1500;
 export const AUTOSAVE_MAX_RETRIES = 3;
 export const AUTOSAVE_RETRY_DELAYS_MS = [1000, 2000, 4000] as const;
@@ -60,7 +65,12 @@ export function hasMeaningfulDraftData(formData: Record<string, unknown> | null 
     (typeof f.category === 'string' && f.category.trim()) ||
       (typeof f.title === 'string' && f.title.trim()) ||
       (typeof f.target_location === 'string' && f.target_location.trim()) ||
-      (Number.isFinite(budget) && budget > 0)
+      (Number.isFinite(budget) && budget > 0) ||
+      hasAnyFinancialInput(
+        f.financial_inputs && typeof f.financial_inputs === 'object'
+          ? (f.financial_inputs as Record<string, unknown>)
+          : null
+      )
   );
 }
 
@@ -136,6 +146,11 @@ export function computeDraftFingerprint(formData: Record<string, unknown> | null
     f.product_file_url ?? null,
     f.product_file_name ?? null,
     f.product_file_size ?? null,
+    financialInputsFingerprint(
+      f.financial_inputs && typeof f.financial_inputs === 'object'
+        ? (f.financial_inputs as Record<string, unknown>)
+        : null
+    ),
   ]);
 }
 

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { validateProjectFields } from '@/lib/validation/project';
+import { validateFinancialInputs } from '@/lib/finance/financial-inputs';
 import { apiError, readJsonBody, supabaseErrorToHttp } from '@/lib/api/errors';
 import { BENCHMARK_EXCHANGE_RATE, convertUsdToPkr } from '@/lib/currency/exchange-rate';
 import {
@@ -160,6 +161,24 @@ export async function POST(request: NextRequest) {
     // Geographic identity and data coverage stay separate; no new columns/tables.
     const metadata: Record<string, unknown> =
       body.metadata && typeof body.metadata === 'object' ? { ...(body.metadata as Record<string, unknown>) } : {};
+
+    // Itemized financial inputs (14 fields): accept the top-level wizard field or
+    // `metadata.financial_inputs`, validate, and persist the normalized object so
+    // unavailable inputs stay explicit and are never coerced to zero.
+    const rawFinancialInputs =
+      body.financial_inputs !== undefined
+        ? body.financial_inputs
+        : metadata.financial_inputs !== undefined
+          ? metadata.financial_inputs
+          : undefined;
+    if (rawFinancialInputs !== undefined) {
+      const financialValidation = validateFinancialInputs(rawFinancialInputs);
+      if (!financialValidation.valid) {
+        return apiError('Validation failed', 400, { details: financialValidation.errors });
+      }
+      metadata.financial_inputs = financialValidation.value;
+    }
+
     metadata.geo = buildCoverageSnapshot({ region: regionName, district, city: parsedCity });
     if (draftIdempotencyKey) {
       metadata.draft_idempotency_key = draftIdempotencyKey;
